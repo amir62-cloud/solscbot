@@ -1,5 +1,9 @@
 import { EventEmitter } from 'events';
 import { BotManager } from './bot-manager';
+/**
+ * سیستم زمان‌بندی سفارشات
+ * Order Scheduling System with Auto-Sell Timer
+ */
 export interface ScheduledOrder {
     id: string;
     positionId: string;

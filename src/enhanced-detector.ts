@@ -229,7 +229,7 @@ export class EnhancedTokenDetector extends EventEmitter {
     private addToBuyList(tokenAddress: string): void {
         this.buyList.add(tokenAddress);
         
-        // Emit event to trigger buy process
+        // Emit event - خرید باید در جای دیگر انجام شود
         this.emit('tokenAddedToBuyList', {
             tokenAddress,
             timestamp: Date.now()

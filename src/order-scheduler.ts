@@ -1,13 +1,11 @@
 import { EventEmitter } from 'events';
 import { BotManager } from './bot-manager';
-import { Logger } from './logger';
+import { logger } from './shared/logger';
 
 /**
  * سیستم زمان‌بندی سفارشات
  * Order Scheduling System with Auto-Sell Timer
  */
-
-const logger = new Logger();
 
 export interface ScheduledOrder {
     id: string;

@@ -6,7 +6,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.classifyAndReportError = exports.reportError = exports.errorManager = exports.AdvancedErrorManager = exports.ErrorSeverity = exports.ErrorType = void 0;
-const logger_1 = require("./logger");
+const logger_1 = require("./shared/logger");
 // انواع خطاها
 var ErrorType;
 (function (ErrorType) {

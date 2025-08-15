@@ -4,7 +4,7 @@
  * 📊 ردیابی، دسته‌بندی و گزارش خطاها
  */
 
-import { logger } from './logger';
+import { logger } from './shared/logger';
 
 // انواع خطاها
 export enum ErrorType {

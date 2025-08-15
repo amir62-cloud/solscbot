@@ -67,6 +67,20 @@ export declare class BotManager {
      */
     buyToken(tokenAddress: string, amount?: number, userKeypair?: Keypair): Promise<TradeResult>;
     /**
+     * 💰 Handle immediate buy request from enhanced detector
+     */
+    processBuyRequest(request: {
+        tokenAddress: string;
+        timestamp: number;
+        priority: 'immediate' | 'normal';
+    }): Promise<{
+        success: boolean;
+        signature?: string;
+        amount?: number;
+        price?: number;
+        error?: string;
+    }>;
+    /**
      * 🚀 Concurrent buy token - اضافه کردن به صف معاملات موازی
      */
     concurrentBuyToken(tokenAddress: string, userKeypair: Keypair, userId: number, amount?: number, profitTarget?: number, stopLoss?: number): Promise<string>;

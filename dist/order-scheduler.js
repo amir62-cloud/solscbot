@@ -2,12 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OrderScheduler = void 0;
 const events_1 = require("events");
-const logger_1 = require("./logger");
-/**
- * سیستم زمان‌بندی سفارشات
- * Order Scheduling System with Auto-Sell Timer
- */
-const logger = new logger_1.Logger();
+const logger_1 = require("./shared/logger");
 class OrderScheduler extends events_1.EventEmitter {
     constructor(botManager, config = {
         defaultSellTimeoutSeconds: 300,
@@ -35,7 +30,7 @@ class OrderScheduler extends events_1.EventEmitter {
         this.checkInterval = setInterval(() => {
             this.checkOrders();
         }, this.config.checkIntervalMs);
-        logger.info('🕒 Order Scheduler started');
+        logger_1.logger.info('🕒 Order Scheduler started');
         console.log('🕒 سیستم زمان‌بندی سفارشات شروع شد');
     }
     /**
@@ -66,7 +61,7 @@ class OrderScheduler extends events_1.EventEmitter {
         this.activeOrders.set(orderId, order);
         // تنظیم تایمر فروش اجباری
         this.setOrderTimer(order);
-        logger.info(`📅 Scheduled order created: ${orderId}`, {
+        logger_1.logger.info(`📅 Scheduled order created: ${orderId}`, {
             tokenAddress: params.tokenAddress,
             sellTimeoutSeconds,
             scheduledSellTime: scheduledSellTime.toISOString()
@@ -101,7 +96,7 @@ class OrderScheduler extends events_1.EventEmitter {
             return;
         try {
             console.log(`⏰ زمان فروش رسید: ${order.tokenAddress}`);
-            logger.info(`⏰ Executing timed sell for order: ${order.id}`);
+            logger_1.logger.info(`⏰ Executing timed sell for order: ${order.id}`);
             // اجرای فروش
             const sellResult = await this.botManager.sell({
                 tokenAddress: order.tokenAddress,
@@ -120,11 +115,11 @@ class OrderScheduler extends events_1.EventEmitter {
             }
             else {
                 console.log(`❌ خطا در فروش زمان‌بندی: ${order.tokenAddress}`);
-                logger.error(`Failed to execute timed sell for order: ${order.id}`, sellResult.error);
+                logger_1.logger.error(`Failed to execute timed sell for order: ${order.id}`, sellResult.error);
             }
         }
         catch (error) {
-            logger.error(`Error executing timed sell for order: ${order.id}`, error);
+            logger_1.logger.error(`Error executing timed sell for order: ${order.id}`, error);
             console.log(`❌ خطا در فروش: ${error.message}`);
         }
         finally {
@@ -157,7 +152,7 @@ class OrderScheduler extends events_1.EventEmitter {
                 }
             }
             catch (error) {
-                logger.error(`Error checking order: ${orderId}`, error);
+                logger_1.logger.error(`Error checking order: ${orderId}`, error);
             }
         }
     }
@@ -211,7 +206,7 @@ class OrderScheduler extends events_1.EventEmitter {
             return Math.random() * 100; // Mock price
         }
         catch (error) {
-            logger.error(`Error fetching price for token: ${tokenAddress}`, error);
+            logger_1.logger.error(`Error fetching price for token: ${tokenAddress}`, error);
             return null;
         }
     }
@@ -310,7 +305,7 @@ class OrderScheduler extends events_1.EventEmitter {
         }
         this.timers.clear();
         console.log('🛑 سیستم زمان‌بندی سفارشات متوقف شد');
-        logger.info('🛑 Order Scheduler stopped');
+        logger_1.logger.info('🛑 Order Scheduler stopped');
     }
 }
 exports.OrderScheduler = OrderScheduler;

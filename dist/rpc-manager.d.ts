@@ -31,7 +31,6 @@ export interface RPCManagerConfig {
 }
 export declare class RPCConnectionManager extends EventEmitter {
     private config;
-    private logger;
     private endpoints;
     private currentConnection;
     private currentEndpoint;

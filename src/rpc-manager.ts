@@ -1,6 +1,6 @@
 import { Connection, ConnectionConfig } from '@solana/web3.js';
 import { EventEmitter } from 'events';
-import { Logger } from './logger';
+import { logger } from './shared/logger';
 
 /**
  * سیستم مدیریت اتصال RPC و تلاش مجدد
@@ -36,7 +36,7 @@ export interface RPCManagerConfig {
 }
 
 export class RPCConnectionManager extends EventEmitter {
-    private logger = new Logger();
+    // Using shared logger instance
     private endpoints: RPCEndpoint[] = [];
     private currentConnection: Connection | null = null;
     private currentEndpoint: RPCEndpoint | null = null;
@@ -112,7 +112,7 @@ export class RPCConnectionManager extends EventEmitter {
         this.endpoints.sort((a, b) => a.priority - b.priority);
         
         console.log(`✅ RPC endpoint اضافه شد: ${endpoint.name}`);
-        this.logger.info(`Added RPC endpoint: ${endpoint.name} - ${endpoint.url}`);
+        logger.info(`Added RPC endpoint: ${endpoint.name} - ${endpoint.url}`);
         
         this.emit('endpointAdded', newEndpoint);
     }
@@ -172,7 +172,7 @@ export class RPCConnectionManager extends EventEmitter {
                 this.retryCount = 0;
 
                 console.log(`✅ اتصال موفق به ${endpoint.name} (${responseTime}ms)`);
-                this.logger.info(`Connected to RPC: ${endpoint.name} - Response time: ${responseTime}ms`);
+                logger.info(`Connected to RPC: ${endpoint.name} - Response time: ${responseTime}ms`);
                 
                 this.emit('connected', {
                     endpoint,
@@ -187,7 +187,7 @@ export class RPCConnectionManager extends EventEmitter {
                 endpoint.lastChecked = new Date();
                 
                 console.log(`❌ خطا در اتصال به ${endpoint.name}: ${error.message}`);
-                this.logger.error(`RPC connection failed: ${endpoint.name}`, error);
+                logger.error(`RPC connection failed: ${endpoint.name}`, error);
                 
                 this.emit('connectionFailed', {
                     endpoint,
@@ -235,7 +235,7 @@ export class RPCConnectionManager extends EventEmitter {
 
         if (this.retryCount >= this.config.maxRetries) {
             console.log(`❌ پس از ${this.config.maxRetries} بار تلاش، اتصال برقرار نشد`);
-            this.logger.error(`Max retries (${this.config.maxRetries}) reached. Connection failed.`);
+            logger.error(`Max retries (${this.config.maxRetries}) reached. Connection failed.`);
             
             this.isRetrying = false;
             this.emit('maxRetriesReached', this.retryCount);
@@ -267,7 +267,7 @@ export class RPCConnectionManager extends EventEmitter {
 
         } catch (error: any) {
             this.isRetrying = false;
-            this.logger.error(`Retry attempt ${this.retryCount} failed:`, error);
+            logger.error(`Retry attempt ${this.retryCount} failed:`, error);
             return this.retry();
         }
     }
@@ -316,7 +316,7 @@ export class RPCConnectionManager extends EventEmitter {
                 
             } catch (error: any) {
                 console.log(`💔 بررسی سلامت ناموفق: ${this.currentEndpoint.name}`);
-                this.logger.error(`Health check failed for ${this.currentEndpoint.name}:`, error);
+                logger.error(`Health check failed for ${this.currentEndpoint.name}:`, error);
                 
                 this.emit('healthCheckFailed', {
                     endpoint: this.currentEndpoint,

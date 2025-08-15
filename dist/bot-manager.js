@@ -266,6 +266,41 @@ class BotManager {
         }
     }
     /**
+     * 💰 Handle immediate buy request from enhanced detector
+     */
+    async processBuyRequest(request) {
+        try {
+            if (!this.isInitialized || !this.pumpExecutor) {
+                return { success: false, error: 'Bot not initialized' };
+            }
+            console.log(`🔥 Processing immediate buy request for ${request.tokenAddress}`);
+            // Load config
+            const { CONFIG, TRADING } = await getConfigModule();
+            // Execute buy with high priority
+            const buyResult = await this.buyToken(request.tokenAddress, CONFIG.TRADE_AMOUNT || 0.01);
+            if (buyResult.success) {
+                console.log('✅ Immediate buy executed successfully:', {
+                    token: request.tokenAddress,
+                    amount: buyResult.amount,
+                    signature: buyResult.signature
+                });
+                // Update stats
+                this.totalTrades++;
+            }
+            else {
+                console.warn('❌ Immediate buy execution failed:', buyResult.error);
+            }
+            return buyResult;
+        }
+        catch (error) {
+            console.error('Error processing buy request:', error);
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error'
+            };
+        }
+    }
+    /**
      * 🚀 Concurrent buy token - اضافه کردن به صف معاملات موازی
      */
     async concurrentBuyToken(tokenAddress, userKeypair, userId, amount, profitTarget, stopLoss) {
