@@ -1,0 +1,38 @@
+{
+  "name": "pumpfun-sniper-bot",
+  "version": "1.0.0",
+  "description": "A sniper bot for Pump.fun pools",
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "ts-node src/index.ts",
+    "build": "tsc",
+    "test": "ts-node src/test.ts",
+    "telegram": "ts-node src/test-telegram.ts",
+    "bot": "ts-node src/telegram-bot.ts",
+    "send-test": "ts-node src/send-test.ts"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "^0.31.1",
+    "@project-serum/anchor": "^0.26.0",
+    "@project-serum/borsh": "^0.2.5",
+    "@solana/spl-token": "^0.4.13",
+    "@solana/web3.js": "^1.98.4",
+    "@types/bn.js": "^5.2.0",
+    "@types/bs58": "^5.0.0",
+    "axios": "^1.11.0",
+    "bn.js": "^5.2.2",
+    "bs58": "^6.0.0",
+    "dotenv": "^17.2.1",
+    "https-proxy-agent": "^7.0.6",
+    "node-telegram-bot-api": "^0.66.0",
+    "socks-proxy-agent": "^8.0.5",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.2.1",
+    "@types/node-telegram-bot-api": "^0.64.10",
+    "@types/ws": "^8.18.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  }
+}
