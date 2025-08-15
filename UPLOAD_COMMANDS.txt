@@ -1,0 +1,30 @@
+# 🚀 دستورات آپلود به GitHub
+
+## مرحله 1: اضافه کردن remote با authentication
+cd "c:\Users\chain fintech\Downloads\Pumpfun-Sniper-bot-with-Gemini-version-1-main"
+git remote add origin https://YOUR_TOKEN@github.com/morison000001-pixel/sniper-bot.git
+
+## مرحله 2: آپلود کد
+git push -u origin main
+
+## مثال کامل:
+# جایگزین YOUR_TOKEN با Personal Access Token خودتان کنید
+git remote add origin https://ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@github.com/morison000001-pixel/sniper-bot.git
+git push -u origin main
+
+## روش جایگزین: استفاده از GitHub Desktop
+1. GitHub Desktop را باز کنید
+2. Add an Existing Repository from Hard Disk را انتخاب کنید
+3. پوشه پروژه را انتخاب کنید
+4. Repository > Repository Settings > Remote
+5. Primary remote repository: https://github.com/morison000001-pixel/sniper-bot.git
+6. Publish repository
+
+## روش سوم: استفاده از GitHub CLI (اگر نصب است)
+gh auth login
+gh repo create morison000001-pixel/sniper-bot --private --source=. --remote=origin --push
+
+## توجه امنیتی:
+- هرگز token را در فایل‌های عمومی قرار ندهید
+- پس از آپلود، token را از history پاک کنید:
+git config --global credential.helper cache --timeout=0
