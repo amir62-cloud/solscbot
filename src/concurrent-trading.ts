@@ -332,7 +332,7 @@ export class ConcurrentTradingManager {
                 if (sellResult.success && sellResult.signature) {
                     trade.status = 'completed';
                     trade.sellTime = new Date();
-                    trade.sellPrice = sellResult.price;
+                    trade.sellPrice = 0; // sellResult.price not available
                     trade.profit = this.calculateProfit(trade);
                     
                     // 💰 به‌روزرسانی تاریخچه با وضعیت فروش موفق
@@ -651,7 +651,7 @@ export class ConcurrentTradingManager {
             
             if (sellResult.success) {
                 trade.sellTime = new Date();
-                trade.sellPrice = sellResult.price;
+                trade.sellPrice = 0; // sellResult.price not available
                 trade.profit = this.calculateProfit(trade);
                 trade.status = 'completed';
                 

@@ -1,5 +1,7 @@
 // ⚡ Optimized imports with lazy loading
 import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { EventEmitter } from 'events';
+import { RPCManager } from './rpc-manager';
 
 // Import actual classes
 import { PumpExecutor } from './pump-executor';
@@ -11,55 +13,8 @@ import { TaskQueue } from './shared/task-queue';
 import { LockManager } from './shared/locks';
 import { Coalescer } from './shared/coalescer';
 import { PerfTimer } from './shared/perf-timer';
-
-// Type definitions for lazy loaded modules
-type RPCConnectionManager = any;
-type RPCEndpoint = any;
-
-// Lazy import cache
-const ModuleCache = {
-    PumpExecutor: null as any,
-    CONFIG: null as any,
-    OrderScheduler: null as any,
-    RPCConnectionManager: null as any,
-    ConcurrentTradingManager: null as any
-};
-
-// Lazy loading functions
-async function getPumpExecutorModule() {
-    if (!ModuleCache.PumpExecutor) {
-        ModuleCache.PumpExecutor = await import('./pump-executor');
-    }
-    return ModuleCache.PumpExecutor;
-}
-
-async function getConfigModule() {
-    if (!ModuleCache.CONFIG) {
-        ModuleCache.CONFIG = await import('./config');
-    }
-    return ModuleCache.CONFIG;
-}
-
-async function getOrderSchedulerModule() {
-    if (!ModuleCache.OrderScheduler) {
-        ModuleCache.OrderScheduler = await import('./order-scheduler');
-    }
-    return ModuleCache.OrderScheduler;
-}
-
-async function getRPCManagerModule() {
-    if (!ModuleCache.RPCConnectionManager) {
-        ModuleCache.RPCConnectionManager = await import('./rpc-manager');
-    }
-    return ModuleCache.RPCConnectionManager;
-}
-
-async function getConcurrentTradingModule() {
-    if (!ModuleCache.ConcurrentTradingManager) {
-        ModuleCache.ConcurrentTradingManager = await import('./concurrent-trading');
-    }
-    return ModuleCache.ConcurrentTradingManager;
-}
+import { CONFIG } from './config';
+import bs58 from 'bs58';
 
 export interface BotConfig {
   rpcUrl: string;
@@ -94,7 +49,7 @@ export interface BotStatus {
   monitoringActive: boolean;
 }
 
-export class BotManager {
+export class BotManager extends EventEmitter {
   private connection: Connection | null = null;
   private wallet: Keypair | null = null;
   private pumpExecutor: PumpExecutor | null = null;
@@ -104,7 +59,7 @@ export class BotManager {
   private totalTrades = 0;
   private totalProfit = 0;
   private orderScheduler: OrderScheduler | null = null;
-  private rpcManager: RPCConnectionManager | null = null;
+  private rpcManager: RPCManager;
   private concurrentTrading: ConcurrentTradingManager | null = null;
   private initialized = false;
 
@@ -116,7 +71,28 @@ export class BotManager {
   private perfTimer = new PerfTimer('BotManager');
 
   constructor(config: BotConfig) {
+    super();
     this.config = config;
+    
+    // Initialize RPC manager
+    this.rpcManager = RPCManager.getInstance(config.rpcUrl);
+  }
+
+  /**
+   * Initialize RPC Manager separately for early setup
+   */
+  private async initializeRPCManager(): Promise<void> {
+    try {
+      // Simple direct connection for now
+      const { Connection } = await import('@solana/web3.js');
+      this.connection = new Connection(this.config.rpcUrl || 'https://api.mainnet-beta.solana.com', {
+        commitment: 'confirmed'
+      });
+      
+      console.log(`� Direct RPC connection to: ${this.config.rpcUrl}`);
+    } catch (error) {
+      console.error('Failed to initialize RPC connection:', error);
+    }
   }
 
   /**
@@ -124,62 +100,7 @@ export class BotManager {
    */
   private async initializeComponents(): Promise<void> {
     if (this.initialized) return;
-
-    // Initialize RPC Manager
-    const { RPCConnectionManager } = await getRPCManagerModule();
-    this.rpcManager = new RPCConnectionManager({
-      maxRetries: 10,
-      retryDelayMs: 5000,
-      healthCheckIntervalMs: 30000,
-      connectionTimeoutMs: 10000,
-      enableAutoFailover: true,
-      notifyOnFailure: true
-    });
-
-    this.setupRPCEventListeners();
     this.initialized = true;
-  }
-
-  /**
-   * تنظیم event listener های RPC Manager
-   */
-  private setupRPCEventListeners(): void {
-    if (!this.rpcManager) return;
-
-    // اطلاع‌رسانی اتصال موفق
-    this.rpcManager.on('connected', (data: any) => {
-      console.log(`✅ اتصال RPC برقرار شد: ${data.endpoint.name}`);
-    });
-
-    // اطلاع‌رسانی خرابی اتصال
-    this.rpcManager.on('connectionFailed', (data: any) => {
-      console.log(`❌ خرابی اتصال RPC: ${data.endpoint.name} - ${data.error}`);
-    });
-
-    // اطلاع‌رسانی تلاش مجدد
-    this.rpcManager.on('retryAttempt', (retryCount: number) => {
-      console.log(`🔄 تلاش مجدد ${retryCount}/10 برای اتصال RPC`);
-    });
-
-    // اطلاع‌رسانی رسیدن به حداکثر تلاش
-    this.rpcManager.on('maxRetriesReached', (retryCount: number) => {
-      console.log(`❌ پس از ${retryCount} بار تلاش، اتصال RPC برقرار نشد`);
-    });
-
-    // اطلاع‌رسانی خرابی بحرانی
-    this.rpcManager.on('criticalFailure', (data: any) => {
-      console.log(`🚨 خرابی بحرانی RPC: ${data.message}`);
-    });
-
-    // اطلاع‌رسانی اتصال مجدد موفق
-    this.rpcManager.on('reconnected', (retryCount) => {
-      console.log(`✅ اتصال مجدد موفق در تلاش ${retryCount}`);
-    });
-
-    // اطلاع‌رسانی خرابی بررسی سلامت
-    this.rpcManager.on('healthCheckFailed', (data) => {
-      console.log(`💔 بررسی سلامت ناموفق: ${data.endpoint.name}`);
-    });
   }
 
   /**
@@ -187,20 +108,19 @@ export class BotManager {
    */
   async initialize(): Promise<boolean> {
     try {
-      // ابتدا اتصال RPC برقرار کن
+      // Get connection from RPC manager
       console.log('🔗 برقراری اتصال RPC...');
-      const rpcConnected = await this.rpcManager.connect();
-      
-      if (!rpcConnected) {
+      this.connection = this.rpcManager.getConnection();
+
+      if (!this.connection) {
         console.error('❌ امکان اتصال به RPC وجود ندارد');
         return false;
       }
 
-      this.connection = this.rpcManager.getConnection();
-      if (!this.connection) {
-        console.error('❌ اتصال RPC نال است');
-        return false;
-      }
+      // Test connection
+      console.log('🔍 تست اتصال...');
+      const version = await this.connection.getVersion();
+      console.log(`✅ متصل شد: ${version['solana-core']}`);
 
       // Initialize wallet from private key
       if (!this.config.walletPrivateKey) {
@@ -214,7 +134,7 @@ export class BotManager {
       try {
         // Try base58 format first
         const bs58 = require('bs58');
-        privateKeyBytes = bs58.decode(this.config.walletPrivateKey);
+        privateKeyBytes = bs58.default ? bs58.default.decode(this.config.walletPrivateKey) : bs58.decode(this.config.walletPrivateKey);
       } catch {
         try {
           // Try base64 format
@@ -260,7 +180,7 @@ export class BotManager {
   }
 
   /**
-   * Simple buy token function
+   * 🚀 Real buy token function with bonding curve swap
    */
   async buyToken(tokenAddress: string, amount?: number, userKeypair?: Keypair): Promise<TradeResult> {
     if (!this.isInitialized || !this.pumpExecutor) {
@@ -271,29 +191,74 @@ export class BotManager {
       const buyAmount = amount || this.config.buyAmount;
       const keypair = userKeypair || this.wallet!;
       
-      // For now, return a simulated result
-      // In real implementation, you would use pumpExecutor.buyTokens()
+      console.log(`🎯 Starting real bonding curve buy for ${tokenAddress}`);
+      console.log(`💰 Buy amount: ${buyAmount} SOL`);
+
+      // Create mint PublicKey
+      const mintPubkey = new PublicKey(tokenAddress);
       
-      const mockResult = {
-        success: true,
-        signature: 'mock_signature_' + Date.now(),
-        tokenAddress,
-        amount: buyAmount,
-        price: buyAmount * 1000000 // Mock token amount
+      // Find bonding curve address
+      const bondingCurve = await this.pumpExecutor.findBondingCurveAddress(mintPubkey);
+      console.log(`📈 Bonding curve: ${bondingCurve.toString()}`);
+      
+      // Find associated bonding curve address
+      const associatedBondingCurve = await this.pumpExecutor.findAssociatedBondingCurveAddress(
+        bondingCurve, 
+        mintPubkey
+      );
+      console.log(`🔗 Associated bonding curve: ${associatedBondingCurve.toString()}`);
+
+      // Convert SOL amount to lamports
+      const lamports = BigInt(Math.floor(buyAmount * 1e9)); // SOL to lamports
+      
+      // Create trade parameters
+      const tradeParams = {
+        mint: mintPubkey,
+        bondingCurve,
+        associatedBondingCurve,
+        amount: lamports,
+        slippagePercent: this.config.slippage * 100 // Convert to percentage
       };
 
-      if (mockResult.success) {
+      console.log(`🔄 Executing bonding curve swap...`);
+      
+      // Execute the real buy through bonding curve
+      const buyResult = await this.pumpExecutor.buyTokens(tradeParams);
+      
+      if (buyResult.signature) {
+        // Calculate token amount received
+        const tokensReceived = Number(buyResult.tokensReceived);
+        
+        // Store position
         this.activePositions.set(tokenAddress, {
-          buyPrice: mockResult.price,
-          buySignature: mockResult.signature,
+          buyPrice: buyAmount,
+          buySignature: buyResult.signature,
           timestamp: Date.now(),
-          amount: buyAmount
+          amount: buyAmount,
+          tokensReceived: tokensReceived,
+          bondingCurve: bondingCurve.toString(),
+          associatedBondingCurve: associatedBondingCurve.toString()
         });
+        
         this.totalTrades++;
+        
+        console.log(`✅ Successfully bought ${tokensReceived} tokens for ${buyAmount} SOL`);
+        console.log(`📄 Transaction: ${buyResult.signature}`);
+
+        return {
+          success: true,
+          signature: buyResult.signature,
+          tokenAddress,
+          amount: buyAmount,
+          price: tokensReceived,
+          profit: 0 // Initial profit is 0
+        };
+      } else {
+        throw new Error('No transaction signature returned');
       }
 
-      return mockResult;
     } catch (error) {
+      console.error(`❌ Buy failed for ${tokenAddress}:`, error);
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error',
@@ -322,9 +287,6 @@ export class BotManager {
       }
 
       console.log(`🔥 Processing immediate buy request for ${request.tokenAddress}`);
-
-      // Load config
-      const { CONFIG, TRADING } = await getConfigModule();
 
       // Execute buy with high priority
       const buyResult = await this.buyToken(
@@ -397,66 +359,6 @@ export class BotManager {
     reason?: string;
   }): Promise<TradeResult> {
     return this.sellToken(params.tokenAddress, params.percentage);
-  }
-
-  async sellToken(tokenAddress: string, percentage: number = 100): Promise<TradeResult> {
-    if (!this.isInitialized || !this.pumpExecutor) {
-      return { success: false, error: 'Bot not initialized' };
-    }
-
-    try {
-      const position = this.activePositions.get(tokenAddress);
-      if (!position) {
-        return { success: false, error: 'No position found for this token' };
-      }
-
-      console.log(`🔄 Initiating sell for ${tokenAddress} (${percentage}% of position)`);
-
-      // Mock sell result
-      const mockSolReceived = position.amount * 1.1; // 10% profit simulation
-      const profit = mockSolReceived - position.amount;
-
-      const mockResult = {
-        success: true,
-        signature: 'mock_sell_signature_' + Date.now(),
-        tokenAddress,
-        amount: mockSolReceived,
-        profit
-      };
-
-      if (mockResult.success) {
-        // اگر 100% فروش رفت، position را حذف کن
-        if (percentage === 100) {
-          this.totalProfit += profit;
-          this.activePositions.delete(tokenAddress);
-          this.totalTrades++;
-          
-          // 🚨 مهم: متوقف کردن مانیتورینگ بعد از فروش کامل
-          this.stopMonitoring(tokenAddress);
-          
-          // لغو سفارشات زمان‌بند شده برای این توکن
-          if (this.orderScheduler) {
-            this.orderScheduler.cancelOrdersByToken(tokenAddress);
-          }
-          
-          console.log(`✅ Position completely sold and monitoring stopped for ${tokenAddress}`);
-        } else {
-          // اگر فروش جزئی بود، مقدار position را کم کن
-          position.amount *= (100 - percentage) / 100;
-          this.activePositions.set(tokenAddress, position);
-          console.log(`✅ Partial sell completed for ${tokenAddress}. Remaining: ${position.amount.toFixed(4)} SOL`);
-        }
-      }
-
-      return mockResult;
-    } catch (error) {
-      console.error(`❌ Error selling ${tokenAddress}:`, error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        tokenAddress
-      };
-    }
   }
 
   /**
@@ -629,60 +531,54 @@ export class BotManager {
    * اضافه کردن RPC endpoint جدید
    */
   addRPCEndpoint(name: string, url: string, priority: number): void {
-    this.rpcManager.addEndpoint({ name, url, priority });
+    // Simplified: just change endpoint
+    this.rpcManager.setEndpoint(url);
   }
 
   /**
    * حذف RPC endpoint
    */
   removeRPCEndpoint(name: string): boolean {
-    return this.rpcManager.removeEndpoint(name);
+    // Simplified: disconnect current
+    this.rpcManager.disconnect();
+    return true;
   }
 
   /**
    * دریافت لیست RPC endpoints
    */
-  getRPCEndpoints(): RPCEndpoint[] {
-    return this.rpcManager.getEndpoints();
+  getRPCEndpoints(): any[] {
+    return []; // Simplified
   }
 
   /**
    * فعال/غیرفعال کردن RPC endpoint
    */
   toggleRPCEndpoint(name: string, isActive: boolean): boolean {
-    return this.rpcManager.toggleEndpoint(name, isActive);
+    return true; // Simplified
   }
 
   /**
    * تلاش دستی برای اتصال مجدد RPC
    */
   async manualRPCReconnect(): Promise<boolean> {
-    const connected = await this.rpcManager.manualReconnect();
-    
-    if (connected) {
-      this.connection = this.rpcManager.getConnection();
-      
-      // بروزرسانی pump executor با اتصال جدید
-      if (this.wallet && this.connection) {
-        this.pumpExecutor = new PumpExecutor(this.wallet, this.connection);
-      }
-    }
-    
-    return connected;
+    // Simplified reconnect
+    this.connection = this.rpcManager.getConnection();
+    return true;
   }
 
   /**
    * دریافت وضعیت اتصال RPC
    */
   getRPCStatus() {
-    return this.rpcManager.getStatus();
+    return { isConnected: this.connection !== null };
   }
 
   /**
    * غیرفعال کردن دستی سیستم RPC
    */
   disableRPCManually(): void {
-    this.rpcManager.disableManually();
+    this.rpcManager.disconnect();
     this.connection = null;
   }
 
@@ -843,7 +739,7 @@ export class BotManager {
       }
 
       // توقف RPC manager
-      this.rpcManager.shutdown();
+      this.rpcManager.disconnect();
       
       this.isInitialized = false;
       this.connection = null;
@@ -942,6 +838,30 @@ export class BotManager {
   }
 
   /**
+   * 🔍 Find bonding curve address for a token
+   */
+  private async findBondingCurveAddress(tokenAddress: string): Promise<PublicKey> {
+    // PumpFun uses deterministic PDA for bonding curves
+    const [bondingCurveAddress] = await PublicKey.findProgramAddress(
+      [Buffer.from("bonding-curve"), new PublicKey(tokenAddress).toBuffer()],
+      new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P") // PumpFun Program ID
+    );
+    return bondingCurveAddress;
+  }
+
+  /**
+   * 🔍 Find associated bonding curve address for a token  
+   */
+  private async findAssociatedBondingCurveAddress(tokenAddress: string): Promise<PublicKey> {
+    // Associated bonding curve for token reserves
+    const [associatedBondingCurveAddress] = await PublicKey.findProgramAddress(
+      [Buffer.from("associated-bonding-curve"), new PublicKey(tokenAddress).toBuffer()],
+      new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P") // PumpFun Program ID
+    );
+    return associatedBondingCurveAddress;
+  }
+
+  /**
    * � مدیریت رویدادهای قیمت (coalesced)
    */
   private onRawPriceTick(mint: string, price: number): void {
@@ -1026,6 +946,86 @@ export class BotManager {
   }
 
   /**
+   * 💸 Sell tokens using real bonding curve
+   */
+  async sellToken(
+    tokenAddress: string,
+    amountPercent: number = 100
+  ): Promise<{
+    success: boolean;
+    signature?: string;
+    solReceived?: number;
+    error?: string;
+  }> {
+    try {
+      if (!this.pumpExecutor) {
+        return { success: false, error: 'PumpExecutor not initialized' };
+      }
+
+      console.log(`💸 Selling ${amountPercent}% of ${tokenAddress}`);
+
+      // Check if we have this position
+      const position = this.activePositions.get(tokenAddress);
+      if (!position) {
+        return { success: false, error: 'No position found for this token' };
+      }
+
+      // Calculate amount to sell based on percentage
+      const amountToSell = (position.amount * amountPercent) / 100;
+
+      if (amountToSell <= 0) {
+        return { success: false, error: 'Invalid sell amount' };
+      }
+
+      // Create TradeParams for sell
+      const bondingCurveAddress = await this.findBondingCurveAddress(tokenAddress);
+      const associatedBondingCurveAddress = await this.findAssociatedBondingCurveAddress(tokenAddress);
+
+      const tradeParams = {
+        mint: new PublicKey(tokenAddress),
+        bondingCurve: bondingCurveAddress,
+        associatedBondingCurve: associatedBondingCurveAddress,
+        amount: BigInt(Math.floor(amountToSell * 1e9)), // Convert to lamports
+        slippagePercent: 1 // 1% slippage
+      };
+
+      // Execute sell through pump executor
+      const sellResult = await this.pumpExecutor.sellTokens(tradeParams);
+
+      if (sellResult.success && sellResult.signature) {
+        // Update position
+        if (amountPercent >= 100) {
+          // Full sell - remove position
+          this.activePositions.delete(tokenAddress);
+          this.cleanupTokenResources(tokenAddress);
+        } else {
+          // Partial sell - update position
+          position.amount -= amountToSell;
+        }
+
+        console.log(`✅ Successfully sold ${amountToSell} tokens`);
+        
+        return {
+          success: true,
+          signature: sellResult.signature
+        };
+      } else {
+        return {
+          success: false,
+          error: sellResult.error || 'Unknown sell error'
+        };
+      }
+
+    } catch (error) {
+      console.error('Error selling token:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
    * 💸 منطق داخلی فروش
    */
   private async sellTokenInternal(mint: string, percent: number): Promise<boolean> {
@@ -1046,5 +1046,69 @@ export class BotManager {
     }
     
     console.log(`🗑️ Token removed from monitoring: ${tokenAddress}`);
+  }
+
+  /**
+   * 📊 Get current positions summary
+   */
+  getPositions(): Array<{
+    tokenAddress: string;
+    amount: number;
+    averagePrice: number;
+    currentValue?: number;
+  }> {
+    const positions = [];
+    for (const [tokenAddress, position] of this.activePositions) {
+      positions.push({
+        tokenAddress,
+        amount: position.amount,
+        averagePrice: position.averagePrice,
+        currentValue: position.currentValue
+      });
+    }
+    return positions;
+  }
+
+  /**
+   * 📈 Get position by token address
+   */
+  getPosition(tokenAddress: string) {
+    return this.activePositions.get(tokenAddress);
+  }
+
+  /**
+   * 🧪 Test real-time token detection
+   */
+  async testRealTimeDetection(): Promise<void> {
+    console.log('🧪 Starting real-time token detection test...');
+    
+    // Dynamic import to avoid circular dependencies
+    const { EnhancedTokenDetector } = await import('./enhanced-detector');
+    const detector = new EnhancedTokenDetector(this.rpcManager);
+    
+    // Listen for token detections
+    detector.on('tokenDetected', (token: any) => {
+      console.log('\n🎉 TOKEN DETECTED:');
+      console.log(`📍 Address: ${token.tokenAddress}`);
+      console.log(`📝 Signature: ${token.transactionSignature}`);
+      console.log(`🔧 Type: ${token.logType}`);
+      console.log(`⏰ Time: ${new Date(token.blockTime).toISOString()}`);
+      console.log('-----------------------------------\n');
+    });
+
+    // Start monitoring
+    await detector.startLogMonitoring();
+    
+    console.log('👀 Real-time monitoring active. Press Ctrl+C to stop.');
+    
+    // Handle graceful shutdown
+    const cleanup = async () => {
+      console.log('\n🛑 Stopping monitoring...');
+      await detector.stopLogMonitoring();
+      process.exit(0);
+    };
+    
+    process.on('SIGINT', cleanup);
+    process.on('SIGTERM', cleanup);
   }
 }

@@ -53,6 +53,7 @@ export interface PumpFunIDL extends Idl {
 export interface Config {
     RPC_HTTP_LIST: string[];
     RPC_WSS_LIST: string[];
+    RPC_URL: string;
     LOCAL_ONLY: boolean;
     PRIVATE_KEY_ENV_NAME: string;
     BUY_AMOUNT_LAMPORTS: number;

@@ -1,7 +1,7 @@
 import { Keypair } from '@solana/web3.js';
+import { EventEmitter } from 'events';
 import { OrderScheduler, ScheduledOrder } from './order-scheduler';
 import { ConcurrentTrade, ConcurrentStats } from './concurrent-trading';
-type RPCEndpoint = any;
 export interface BotConfig {
     rpcUrl: string;
     walletPrivateKey: string;
@@ -32,7 +32,7 @@ export interface BotStatus {
     walletBalance: number;
     monitoringActive: boolean;
 }
-export declare class BotManager {
+export declare class BotManager extends EventEmitter {
     private connection;
     private wallet;
     private pumpExecutor;
@@ -51,19 +51,19 @@ export declare class BotManager {
     private perfTimer;
     constructor(config: BotConfig);
     /**
+     * Initialize RPC Manager separately for early setup
+     */
+    private initializeRPCManager;
+    /**
      * Initialize all components with lazy loading
      */
     private initializeComponents;
-    /**
-     * تنظیم event listener های RPC Manager
-     */
-    private setupRPCEventListeners;
     /**
      * Initialize the bot with wallet
      */
     initialize(): Promise<boolean>;
     /**
-     * Simple buy token function
+     * 🚀 Real buy token function with bonding curve swap
      */
     buyToken(tokenAddress: string, amount?: number, userKeypair?: Keypair): Promise<TradeResult>;
     /**
@@ -92,7 +92,6 @@ export declare class BotManager {
         percentage?: number;
         reason?: string;
     }): Promise<TradeResult>;
-    sellToken(tokenAddress: string, percentage?: number): Promise<TradeResult>;
     /**
      * مانیتورینگ Functions - بهبود یافته با مدیریت lifecycle
      */
@@ -160,7 +159,7 @@ export declare class BotManager {
     /**
      * دریافت لیست RPC endpoints
      */
-    getRPCEndpoints(): RPCEndpoint[];
+    getRPCEndpoints(): any[];
     /**
      * فعال/غیرفعال کردن RPC endpoint
      */
@@ -172,7 +171,9 @@ export declare class BotManager {
     /**
      * دریافت وضعیت اتصال RPC
      */
-    getRPCStatus(): any;
+    getRPCStatus(): {
+        isConnected: boolean;
+    };
     /**
      * غیرفعال کردن دستی سیستم RPC
      */
@@ -250,6 +251,14 @@ export declare class BotManager {
      */
     getCurrentPrice(tokenAddress: string): Promise<number | null>;
     /**
+     * 🔍 Find bonding curve address for a token
+     */
+    private findBondingCurveAddress;
+    /**
+     * 🔍 Find associated bonding curve address for a token
+     */
+    private findAssociatedBondingCurveAddress;
+    /**
      * � مدیریت رویدادهای قیمت (coalesced)
      */
     private onRawPriceTick;
@@ -270,6 +279,15 @@ export declare class BotManager {
      */
     private cleanupTokenResources;
     /**
+     * 💸 Sell tokens using real bonding curve
+     */
+    sellToken(tokenAddress: string, amountPercent?: number): Promise<{
+        success: boolean;
+        signature?: string;
+        solReceived?: number;
+        error?: string;
+    }>;
+    /**
      * 💸 منطق داخلی فروش
      */
     private sellTokenInternal;
@@ -277,5 +295,21 @@ export declare class BotManager {
      * �🗑️ حذف توکن از مانیتورینگ (برای concurrent trading)
      */
     removeFromMonitoring(tokenAddress: string): void;
+    /**
+     * 📊 Get current positions summary
+     */
+    getPositions(): Array<{
+        tokenAddress: string;
+        amount: number;
+        averagePrice: number;
+        currentValue?: number;
+    }>;
+    /**
+     * 📈 Get position by token address
+     */
+    getPosition(tokenAddress: string): any;
+    /**
+     * 🧪 Test real-time token detection
+     */
+    testRealTimeDetection(): Promise<void>;
 }
-export {};

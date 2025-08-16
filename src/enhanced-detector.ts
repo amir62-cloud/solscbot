@@ -1,268 +1,149 @@
 /**
- * 🎯 Enhanced Token Detection with Log Monitoring
+ * 🎯 Enhanced Token Detection with Real-time RPC Logs
  * این فایل منطق جدید برای پیدا کردن توکن‌های جدید را پیاده می‌کند
- * بر اساس monitoring logs شبکه و اضافه کردن به لیست خرید
+ * بر اساس RPC connection و onLogs monitoring
  */
 
-import { Connection, PublicKey, ConfirmedSignatureInfo } from '@solana/web3.js';
 import { EventEmitter } from 'events';
-import { logger } from './shared/logger';
-import { CONFIG, PROGRAM_ID } from './config';
+import { PublicKey, Logs } from '@solana/web3.js';
+import { RPCManager } from './rpc-manager';
 
-export interface NewTokenDetectionResult {
-    tokenMint: PublicKey;
-    bondingCurve: PublicKey;
-    creator: PublicKey;
-    signature: string;
-    slot: number;
+export interface TokenDetection {
+    tokenAddress: string;
+    transactionSignature: string;
     blockTime: number;
-    shouldBuy: boolean;
+    logType: 'mint' | 'mint2' | 'create';
 }
 
 export class EnhancedTokenDetector extends EventEmitter {
-    private connection: Connection;
+    private logsSubscriptionId: number | null = null;
     private isRunning = false;
-    private buyList = new Set<string>();
-    private processedSignatures = new Set<string>();
-    
-    constructor() {
+    private detectedTokens = new Set<string>();
+    private rpcManager: RPCManager;
+
+    constructor(rpcManager?: RPCManager) {
         super();
-        this.connection = new Connection(CONFIG.RPC_HTTP_LIST[0], 'confirmed');
+        this.rpcManager = rpcManager || RPCManager.getInstance();
     }
 
-    /**
-     * 🚀 Start enhanced token detection using logs monitoring
-     */
     async startLogMonitoring(): Promise<void> {
-        if (this.isRunning) {
-            logger.warn('Log monitoring already running');
+        if (this.isRunning || this.logsSubscriptionId !== null) {
+            console.log('⚠️ Log monitoring already running');
             return;
         }
 
-        this.isRunning = true;
-        logger.info('🔍 Starting enhanced log monitoring for new tokens...');
+        console.log('🚀 Starting real-time Solana network logs monitoring via RPC...');
+        
+        try {
+            const connection = this.rpcManager.getConnection();
+            this.isRunning = true;
 
-        // Start monitoring loop
-        this.monitorNetworkLogs();
-    }
+            this.logsSubscriptionId = connection.onLogs(
+                'all',
+                (logs: Logs, context) => {
+                    this.processLogs(logs);
+                },
+                'confirmed'
+            );
 
-    /**
-     * 📊 Monitor network logs for new token creation
-     */
-    private async monitorNetworkLogs(): Promise<void> {
-        while (this.isRunning) {
-            try {
-                // Get recent signatures for PumpFun program
-                const signatures = await this.connection.getSignaturesForAddress(
-                    new PublicKey(PROGRAM_ID),
-                    {
-                        limit: 50
-                        // Note: commitment is handled at connection level
-                    }
-                );
+            console.log('✅ Real-time RPC logs monitoring started');
+            console.log('👀 Watching for token creation operations...');
 
-                // Process new signatures
-                for (const sigInfo of signatures) {
-                    if (!this.processedSignatures.has(sigInfo.signature)) {
-                        await this.processSignature(sigInfo);
-                        this.processedSignatures.add(sigInfo.signature);
-                    }
-                }
-
-                // Clean old processed signatures (keep last 1000)
-                if (this.processedSignatures.size > 1000) {
-                    const sigArray = Array.from(this.processedSignatures);
-                    sigArray.slice(0, -500).forEach(sig => {
-                        this.processedSignatures.delete(sig);
-                    });
-                }
-
-                // Wait before next check
-                await this.sleep(2000); // Check every 2 seconds
-
-            } catch (error) {
-                logger.error('Error monitoring network logs:', error);
-                await this.sleep(5000); // Wait longer on error
-            }
+        } catch (error) {
+            console.error('❌ Error starting log monitoring:', error);
+            this.isRunning = false;
         }
     }
 
-    /**
-     * 🔍 Process individual signature to detect new token creation
-     */
-    private async processSignature(sigInfo: ConfirmedSignatureInfo): Promise<void> {
+    private processLogs(logs: Logs): void {
         try {
-            // Get transaction details
-            const transaction = await this.connection.getTransaction(sigInfo.signature, {
-                commitment: 'confirmed',
-                maxSupportedTransactionVersion: 0
+            if (this.isTokenCreationLog(logs)) {
+                this.extractTokenFromLogs(logs);
+            }
+        } catch (error) {
+            // Silently skip malformed logs
+        }
+    }
+
+    private isTokenCreationLog(logs: Logs): boolean {
+        const logMessages = logs.logs;
+        
+        return logMessages.some(log => 
+            log.includes('Program log: Instruction: Create') ||
+            log.includes('mint') ||
+            log.includes('Mint') ||
+            log.includes('Initialize') ||
+            log.includes('CreateMetadataAccountV3') ||
+            log.includes('InitializeMint')
+        );
+    }
+
+    private async extractTokenFromLogs(logs: Logs): Promise<void> {
+        try {
+            const connection = this.rpcManager.getConnection();
+            
+            const transaction = await connection.getTransaction(logs.signature, {
+                maxSupportedTransactionVersion: 0,
+                commitment: 'confirmed'
             });
 
             if (!transaction || !transaction.meta) {
                 return;
             }
 
-            // Check if this is a token creation transaction
-            const result = await this.analyzeTransactionForTokenCreation(transaction, sigInfo);
-            
-            if (result) {
-                logger.info('🎯 New token detected from logs:', {
-                    mint: result.tokenMint.toString(),
-                    creator: result.creator.toString().slice(0, 8) + '...',
-                    signature: result.signature.slice(0, 8) + '...',
-                    slot: result.slot
-                });
+            const postTokenBalances = transaction.meta.postTokenBalances || [];
+            const preTokenBalances = transaction.meta.preTokenBalances || [];
 
-                // Add to buy list if criteria met
-                if (result.shouldBuy) {
-                    this.addToBuyList(result.tokenMint.toString());
-                    logger.info('💰 Token added to buy list:', result.tokenMint.toString());
+            const preMints = new Set(preTokenBalances.map(b => b.mint));
+            
+            for (const postBalance of postTokenBalances) {
+                if (postBalance.mint && !preMints.has(postBalance.mint)) {
+                    if (!this.detectedTokens.has(postBalance.mint)) {
+                        this.detectedTokens.add(postBalance.mint);
+                        
+                        const tokenInfo: TokenDetection = {
+                            tokenAddress: postBalance.mint,
+                            transactionSignature: logs.signature,
+                            blockTime: transaction.blockTime || Date.now() / 1000,
+                            logType: 'create'
+                        };
+
+                        console.log(`🎯 NEW TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
+                        
+                        this.emit('tokenDetected', tokenInfo);
+                        
+                        if (this.detectedTokens.size > 1000) {
+                            const firstItem = this.detectedTokens.values().next().value;
+                            this.detectedTokens.delete(firstItem);
+                        }
+                    }
                 }
-
-                // Emit event for further processing
-                this.emit('newTokenDetected', result);
             }
-
+            
         } catch (error) {
-            logger.error('Error processing signature:', { 
-                signature: sigInfo.signature,
-                error: error 
-            });
+            // Skip rate limited requests
         }
     }
 
-    /**
-     * 🧮 Analyze transaction for token creation
-     */
-    private async analyzeTransactionForTokenCreation(
-        transaction: any,
-        sigInfo: ConfirmedSignatureInfo
-    ): Promise<NewTokenDetectionResult | null> {
-        try {
-            // Check if transaction involves PumpFun program
-            const programIds = transaction.transaction.message.staticAccountKeys
-                .map((key: any) => key.toString());
-            
-            if (!programIds.includes(PROGRAM_ID)) {
-                return null;
-            }
-
-            // Look for "create" instruction in logs
-            const logs = transaction.meta.logMessages || [];
-            const hasCreateInstruction = logs.some((log: string) => 
-                log.includes('invoke') && log.includes('create')
-            );
-
-            if (!hasCreateInstruction) {
-                return null;
-            }
-
-            // Extract mint and creator from account keys
-            const accountKeys = transaction.transaction.message.staticAccountKeys;
-            
-            // First account after program is usually the mint
-            const tokenMint = accountKeys[1];
-            const creator = accountKeys[0]; // Signer is usually creator
-            
-            // Look for bonding curve in account keys
-            let bondingCurve = accountKeys.find((key: any, index: number) => 
-                index > 1 && index < 10 // Bonding curve is usually in first few accounts
-            );
-
-            if (!bondingCurve) {
-                bondingCurve = accountKeys[2]; // Fallback
-            }
-
-            // Determine if we should buy this token
-            const shouldBuy = await this.evaluateBuyCriteria(tokenMint, creator, transaction);
-
-            return {
-                tokenMint,
-                bondingCurve,
-                creator,
-                signature: sigInfo.signature,
-                slot: sigInfo.slot || 0,
-                blockTime: sigInfo.blockTime || Date.now() / 1000,
-                shouldBuy
-            };
-
-        } catch (error) {
-            logger.error('Error analyzing transaction:', error);
-            return null;
-        }
-    }
-
-    /**
-     * 📝 Evaluate criteria for buying new token
-     */
-    private async evaluateBuyCriteria(
-        tokenMint: PublicKey,
-        creator: PublicKey,
-        transaction: any
-    ): Promise<boolean> {
-        try {
-            // Criteria 1: Check if creator is not blacklisted
-            // (Add your blacklist logic here)
-
-            // Criteria 2: Check initial liquidity
-            const logs = transaction.meta.logMessages || [];
-            const hasInitialLiquidity = logs.some((log: string) => 
-                log.includes('transfer') || log.includes('deposit')
-            );
-
-            // Criteria 3: Quick initial checks
-            const shouldBuy = hasInitialLiquidity && 
-                             CONFIG.AUTO_TRADE_ENABLED &&
-                             !this.buyList.has(tokenMint.toString());
-
-            return shouldBuy;
-
-        } catch (error) {
-            logger.error('Error evaluating buy criteria:', error);
-            return false;
-        }
-    }
-
-    /**
-     * 💰 Add token to buy list
-     */
-    private addToBuyList(tokenAddress: string): void {
-        this.buyList.add(tokenAddress);
-        
-        // Emit event - خرید باید در جای دیگر انجام شود
-        this.emit('tokenAddedToBuyList', {
-            tokenAddress,
-            timestamp: Date.now()
-        });
-
-        // Auto-remove from buy list after timeout (prevent stale buys)
-        setTimeout(() => {
-            this.buyList.delete(tokenAddress);
-            logger.debug('Token removed from buy list due to timeout:', tokenAddress);
-        }, 30000); // 30 seconds timeout
-    }
-
-    /**
-     * 📋 Get current buy list
-     */
-    getBuyList(): string[] {
-        return Array.from(this.buyList);
-    }
-
-    /**
-     * 🛑 Stop log monitoring
-     */
     async stopLogMonitoring(): Promise<void> {
+        console.log('🛑 Stopping log monitoring...');
+        
         this.isRunning = false;
-        this.buyList.clear();
-        this.processedSignatures.clear();
-        logger.info('Log monitoring stopped');
+        
+        if (this.logsSubscriptionId !== null) {
+            const connection = this.rpcManager.getConnection();
+            await connection.removeOnLogsListener(this.logsSubscriptionId);
+            this.logsSubscriptionId = null;
+        }
+        
+        console.log('✅ Log monitoring stopped');
     }
 
-    /**
-     * 💤 Sleep utility
-     */
-    private sleep(ms: number): Promise<void> {
-        return new Promise(resolve => setTimeout(resolve, ms));
+    isMonitoring(): boolean {
+        return this.isRunning && this.logsSubscriptionId !== null;
+    }
+
+    getDetectedCount(): number {
+        return this.detectedTokens.size;
     }
 }

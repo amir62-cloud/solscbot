@@ -8,6 +8,7 @@ exports.TelegramWalletManager = void 0;
 const node_telegram_bot_api_1 = __importDefault(require("node-telegram-bot-api"));
 const web3_js_1 = require("@solana/web3.js");
 const events_1 = require("events");
+const rpc_manager_1 = require("./rpc-manager");
 class TelegramWalletManager extends events_1.EventEmitter {
     constructor(config) {
         super();
@@ -15,7 +16,8 @@ class TelegramWalletManager extends events_1.EventEmitter {
         this.isInitialized = false;
         this.config = config;
         this.bot = new node_telegram_bot_api_1.default(config.botToken, { polling: true });
-        this.connection = new web3_js_1.Connection(config.rpcUrl, 'confirmed');
+        this.rpcManager = rpc_manager_1.RPCManager.getInstance();
+        this.connection = this.rpcManager.getConnection();
         // Initialize wallet
         this.initializeWallet();
         // Setup commands

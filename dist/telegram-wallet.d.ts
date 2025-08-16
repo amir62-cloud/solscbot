@@ -25,6 +25,7 @@ export declare class TelegramWalletManager extends EventEmitter {
     private bot;
     private config;
     private connection;
+    private rpcManager;
     private wallet;
     private commands;
     private isInitialized;

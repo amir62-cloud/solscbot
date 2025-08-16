@@ -29,6 +29,7 @@ exports.CONFIG = {
     // Network configuration - HELIUS RPC
     RPC_HTTP_LIST: ["https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f"],
     RPC_WSS_LIST: ["wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f"],
+    RPC_URL: process.env.SOLANA_RPC_URL || "https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f",
     LOCAL_ONLY: false,
     PRIVATE_KEY_ENV_NAME: "SOLANA_PRIVATE_KEY",
     BUY_AMOUNT_LAMPORTS: 100000, // 0.0001 SOL = 0.01 cent

@@ -2,6 +2,7 @@
 import TelegramBot from 'node-telegram-bot-api';
 import { Keypair, Connection, PublicKey } from '@solana/web3.js';
 import { EventEmitter } from 'events';
+import { RPCManager } from './rpc-manager';
 
 export interface WalletCommand {
     command: string;
@@ -32,6 +33,7 @@ export class TelegramWalletManager extends EventEmitter {
     private bot: TelegramBot;
     private config: TelegramWalletConfig;
     private connection: Connection;
+    private rpcManager: RPCManager;
     private wallet: Keypair;
     private commands: Map<string, WalletCommand> = new Map();
     private isInitialized = false;
@@ -40,7 +42,8 @@ export class TelegramWalletManager extends EventEmitter {
         super();
         this.config = config;
         this.bot = new TelegramBot(config.botToken, { polling: true });
-        this.connection = new Connection(config.rpcUrl, 'confirmed');
+        this.rpcManager = RPCManager.getInstance();
+        this.connection = this.rpcManager.getConnection();
         
         // Initialize wallet
         this.initializeWallet();

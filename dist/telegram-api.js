@@ -449,12 +449,7 @@ class TelegramBotHandler {
                 let message = `✅ *Sell Order Executed*\n\n`;
                 message += `🪙 Token: \`${tokenAddress}\`\n`;
                 message += `📊 Percentage: ${percentage}%\n`;
-                message += `💰 SOL Received: ${result.amount} SOL\n`;
-                message += `📝 Signature: \`${result.signature}\`\n`;
-                if (result.profit !== undefined) {
-                    const profitEmoji = result.profit >= 0 ? '📈' : '📉';
-                    message += `${profitEmoji} Profit/Loss: ${result.profit.toFixed(4)} SOL\n`;
-                }
+                message += ` Signature: \`${result.signature}\`\n`;
                 return message;
             }
             else {
@@ -784,20 +779,9 @@ class TelegramBotHandler {
         }
         try {
             const status = this.botManager.getRPCStatus();
-            const uptime = Math.floor(status.uptime / 1000); // Convert to seconds
-            const hours = Math.floor(uptime / 3600);
-            const minutes = Math.floor((uptime % 3600) / 60);
-            const seconds = uptime % 60;
-            const uptimeStr = `${hours}h ${minutes}m ${seconds}s`;
             return `🔗 *وضعیت اتصال RPC*
 
 ${status.isConnected ? '🟢' : '🔴'} *وضعیت:* ${status.isConnected ? 'متصل' : 'قطع'}
-${status.currentEndpoint ? `📡 *Endpoint فعلی:* ${status.currentEndpoint.name}` : ''}
-🔄 *تعداد تلاش مجدد:* ${status.totalRetries}/10
-⏰ *مدت زمان فعالیت:* ${uptimeStr}
-📅 *زمان شروع:* ${status.startTime.toLocaleString()}
-
-${status.lastError ? `❌ *آخرین خطا:* ${status.lastError}` : ''}
 
 از /rpcendpoints برای مدیریت endpoint ها استفاده کنید.`;
         }
