@@ -17,7 +17,7 @@
     "check-balance": "ts-node -e \"import('./src/utils/devnet-airdrop.ts')\"",
     "dev": "ts-node bin/cli.ts",
     "build": "tsc",
-    "prebuild": "rm -rf dist",
+    "prebuild": "rmdir /s /q dist 2>nul || echo \"\"",
     "postbuild": "echo 'Build complete!'",
     "test": "echo 'Tests not implemented yet'",
     "test-cli": "ts-node src/test-cli.ts",

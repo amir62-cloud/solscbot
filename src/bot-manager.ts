@@ -5,6 +5,7 @@ import { RPCManager } from './rpc-manager';
 import { PumpExecutor } from './pump-executor';
 import { CONFIG } from './config';
 import bs58 from 'bs58';
+import { BN } from '@coral-xyz/anchor';
 
 export interface BotConfig {
   rpcUrl: string;
@@ -98,7 +99,7 @@ export class BotManager extends EventEmitter {
 
       // Initialize PumpExecutor
       if (this.wallet && this.connection) {
-        this.pumpExecutor = new PumpExecutor(this.connection, this.wallet);
+        this.pumpExecutor = new PumpExecutor(this.wallet, this.connection);
         console.log('💰 PumpExecutor initialized');
       }
 
@@ -124,7 +125,7 @@ export class BotManager extends EventEmitter {
 
       try {
         // Try base58 first (most common format)
-        privateKeyBytes = bs58.default ? bs58.default.decode(this.config.walletPrivateKey) : bs58.decode(this.config.walletPrivateKey);
+        privateKeyBytes = Buffer.from(bs58.decode(this.config.walletPrivateKey));
       } catch {
         try {
           // Try base64
@@ -230,25 +231,24 @@ export class BotManager extends EventEmitter {
 
       const buyAmount = amount || this.config.buyAmount;
       console.log(`🛒 Buying ${buyAmount} SOL worth of ${tokenAddress}`);
+      console.log(`💰 Amount in lamports: ${Math.floor(buyAmount * LAMPORTS_PER_SOL)}`);
 
-      const result = await this.pumpExecutor.executeBuy({
-        tokenMint: new PublicKey(tokenAddress),
-        solAmountIn: buyAmount * LAMPORTS_PER_SOL,
-        slippagePercent: this.config.slippage * 100 // Convert to percentage
+      const mint = new PublicKey(tokenAddress);
+
+      const result = await this.pumpExecutor.buyTokens({
+        mint,
+        amount: new BN(Math.floor(buyAmount * LAMPORTS_PER_SOL)),
+        slippagePercent: this.config.slippage
       });
 
-      if (result.success && result.signature) {
-        this.stats.tradesSucceeded++;
-        console.log(`✅ Buy successful: ${result.signature}`);
-        
-        return {
-          success: true,
-          signature: result.signature
-        };
-      } else {
-        this.stats.tradesFailed++;
-        throw new Error(result.error || 'Unknown buy error');
-      }
+      this.stats.tradesSucceeded++;
+      console.log(`✅ Buy successful: ${result.signature}`);
+      console.log(`💰 Tokens received: ${result.tokensReceived}`);
+      
+      return {
+        success: true,
+        signature: result.signature
+      };
 
     } catch (error) {
       this.stats.tradesFailed++;
