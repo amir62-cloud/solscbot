@@ -1,65 +1,209 @@
-import { Config, NetworkConfig, TradingConfig, MemoryConfig } from './types';
+/**
+ * 🚀 PumpFun Sniper Bot - Optimized Configuration
+ * ⚡ Type-safe, Environment-aware, Performance-optimized
+ */
 
-// Network configuration
-export const NETWORK: NetworkConfig = {
-    MAX_CONNECTIONS: 5,
-    RECONNECT_DELAY: 100,
-    BATCH_SIZE: 10
+import { PublicKey } from '@solana/web3.js';
+
+// 🔧 Environment Variables Helper
+const getEnvVar = (key: string, defaultValue: string): string => 
+    process.env[key] || defaultValue;
+
+const getEnvNumber = (key: string, defaultValue: number): number => 
+    Number(process.env[key]) || defaultValue;
+
+const getEnvBoolean = (key: string, defaultValue: boolean): boolean => 
+    process.env[key] ? process.env[key] === 'true' : defaultValue;
+
+//  Program Constants - PumpFun Protocol
+export const PROGRAM_ID = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
+export const BONDING_CURVE_PROGRAM = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
+export const POOL_DISCRIMINATOR = Buffer.from([99, 117, 114, 118, 101, 95, 112, 111]); // curve_pool
+
+// 🚀 RPC Configuration - Multi-provider Setup for Reliability
+const RPC_PROVIDERS = {
+    HELIUS: {
+        HTTP: getEnvVar('HELIUS_RPC_URL', 'https://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY'),
+        WSS: getEnvVar('HELIUS_WSS_URL', 'wss://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY')
+    },
+    QUICKNODE: {
+        HTTP: getEnvVar('QUICKNODE_RPC_URL', 'https://api.mainnet-beta.solana.com'),
+        WSS: getEnvVar('QUICKNODE_WSS_URL', 'wss://api.mainnet-beta.solana.com')
+    },
+    ALCHEMY: {
+        HTTP: getEnvVar('ALCHEMY_RPC_URL', 'https://solana-mainnet.g.alchemy.com/v2/YOUR_API_KEY'),
+        WSS: getEnvVar('ALCHEMY_WSS_URL', 'wss://solana-mainnet.g.alchemy.com/v2/YOUR_API_KEY')
+    }
 };
 
-// Trading configuration - FIXED: Normalized percentages
-export const TRADING: TradingConfig = {
-    MAX_SLIPPAGE: 0.05, // 5% as decimal (was 0.5 = 50%)
-    EXECUTION_TIMEOUT: 500,
-    MAX_RETRIES: 2,
-    TAKE_PROFIT: 0.02, // 2% as decimal (was 5.0 = 500%)
-    STOP_LOSS: -0.02 // -2% as decimal (was -2.0 = -200%)
-};
-
-// Memory configuration
-export const MEMORY: MemoryConfig = {
-    CACHE_SIZE: 1000,
-    POOL_SIZE: 100,
-    GC_INTERVAL: 60000
-};
-
-// Program constants - FIXED: Correct pump.fun program ID
-export const PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
-export const POOL_DISCRIMINATOR = [99, 117, 114, 118, 101, 95, 112, 111]; // curve_pool
-
-// Main configuration
-export const CONFIG: Config = {
-    // Network configuration - HELIUS RPC
-    RPC_HTTP_LIST: ["https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f"],
-    RPC_WSS_LIST: ["wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f"],
-    RPC_URL: process.env.SOLANA_RPC_URL || "https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f",
-    LOCAL_ONLY: false,
-    PRIVATE_KEY_ENV_NAME: "SOLANA_PRIVATE_KEY",
-    BUY_AMOUNT_LAMPORTS: 100000, // 0.0001 SOL = 0.01 cent
+// 📊 Main Configuration - Environment-driven with Smart Defaults
+export const CONFIG = {
+    // 🌐 Network Settings
+    RPC_HTTP_LIST: [
+        RPC_PROVIDERS.HELIUS.HTTP,
+        RPC_PROVIDERS.QUICKNODE.HTTP,
+        RPC_PROVIDERS.ALCHEMY.HTTP
+    ],
+    RPC_WSS_LIST: [
+        RPC_PROVIDERS.HELIUS.WSS,
+        RPC_PROVIDERS.QUICKNODE.WSS,
+        RPC_PROVIDERS.ALCHEMY.WSS
+    ],
+    RPC_URL: getEnvVar('SOLANA_RPC_URL', RPC_PROVIDERS.HELIUS.HTTP),
     
-    // Trading parameters - FIXED: Normalized percentages
-    PRICE_CHANGE_THRESHOLD: 0.01, // 1% price change threshold (as decimal 0.01)
-    BUY_THRESHOLD: 0.005, // 0.5% buy threshold (as decimal 0.005)
-    AUTO_TRADE_ENABLED: true, // ENABLED for real trading
-    MAX_TRADES_PER_DAY: 1000, // High limit for 5-minute test
-    TRADE_AMOUNT: 0.01, // 0.01 SOL per trade
-    TAKE_PROFIT_PERCENTAGE: 0.02, // 2% profit target (as decimal 0.02)
-    STOP_LOSS_PERCENTAGE: -0.02, // 2% stop loss (as decimal -0.02)
-    MAX_RETRIES: 3,
-    RETRY_DELAY: 1000, // 1 second
-    AUTO_SELL_TIMEOUT: 10000, // 10 seconds timer
+    // 🔐 Security Settings
+    PRIVATE_KEY_ENV_NAME: 'SOLANA_PRIVATE_KEY',
+    LOCAL_ONLY: getEnvBoolean('LOCAL_ONLY', false),
+    
+    // 💰 Trading Parameters - Optimized for PumpFun
+    BUY_AMOUNT_LAMPORTS: getEnvNumber('BUY_AMOUNT_LAMPORTS', 50000), // 0.00005 SOL (~$0.01)
+    TRADE_AMOUNT: getEnvNumber('TRADE_AMOUNT', 0.005), // 0.005 SOL per trade
+    MAX_TRADES_PER_DAY: getEnvNumber('MAX_TRADES_PER_DAY', 100), // Conservative limit
+    
+    // 📈 Profit/Loss Management
+    TAKE_PROFIT_PERCENTAGE: getEnvNumber('TAKE_PROFIT', 0.25), // 25% profit target
+    STOP_LOSS_PERCENTAGE: getEnvNumber('STOP_LOSS', -0.15), // -15% stop loss
+    PRICE_CHANGE_THRESHOLD: getEnvNumber('PRICE_THRESHOLD', 0.02), // 2% threshold
+    BUY_THRESHOLD: getEnvNumber('BUY_THRESHOLD', 0.01), // 1% buy threshold
+    
+    // ⚡ Performance Settings
+    MAX_RETRIES: getEnvNumber('MAX_RETRIES', 3), // Better retry logic
+    RETRY_DELAY: getEnvNumber('RETRY_DELAY', 500), // 500ms between retries
+    AUTO_SELL_TIMEOUT: getEnvNumber('AUTO_SELL_TIMEOUT', 30000), // 30s auto-sell
+    EXECUTION_TIMEOUT: getEnvNumber('EXECUTION_TIMEOUT', 2000), // 2s for reliability
+    
+    // 🔄 Connection Management
+    WS_RECONNECT_INTERVAL: getEnvNumber('WS_RECONNECT_INTERVAL', 3000), // 3s reconnect
+    CONNECTION_TIMEOUT: getEnvNumber('CONNECTION_TIMEOUT', 10000), // 10s timeout
+    
+    // 💾 Cache & Memory
+    MAX_CACHE_SIZE: getEnvNumber('CACHE_SIZE', 2000), // Increased cache
+    CACHE_CLEANUP_INTERVAL: getEnvNumber('CACHE_CLEANUP', 300000), // 5 minutes
+    
+    // 📍 Position Management
+    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION', 0.01), // 0.01 SOL base
+    MAX_POSITION_SIZE: getEnvNumber('MAX_POSITION', 0.1), // 0.1 SOL max
+    MAX_CONCURRENT_POSITIONS: getEnvNumber('MAX_POSITIONS', 5), // Max 5 positions
+    
+    // 🎯 Trading Modes
+    AUTO_TRADE_ENABLED: getEnvBoolean('AUTO_TRADE', false), // Disabled by default for safety
+    SIMULATION_MODE: getEnvBoolean('SIMULATION_MODE', true), // Enabled by default
+    DRY_RUN: getEnvBoolean('DRY_RUN', true), // Safe mode
+    
+    // 📊 Monitoring
+    MONITORING_INTERVAL: getEnvNumber('MONITORING_INTERVAL', 1000), // 1s monitoring
+    STATS_UPDATE_INTERVAL: getEnvNumber('STATS_INTERVAL', 5000), // 5s stats
+    
+    // 🔍 Detection Settings
+    MIN_LIQUIDITY: getEnvNumber('MIN_LIQUIDITY', 1000), // Minimum $1000 liquidity
+    MAX_MARKET_CAP: getEnvNumber('MAX_MARKET_CAP', 100000), // Max $100k market cap
+    
+    // 🛡️ Risk Management
+    MAX_SLIPPAGE: getEnvNumber('MAX_SLIPPAGE', 0.03), // 3% - optimized for pump.fun
+    EMERGENCY_STOP_LOSS: getEnvNumber('EMERGENCY_STOP', -0.50), // -50% emergency stop
+    DAILY_LOSS_LIMIT: getEnvNumber('DAILY_LOSS_LIMIT', -0.10), // -10% daily loss limit
+    
+    // 🚨 Alert Settings
+    TELEGRAM_ENABLED: getEnvBoolean('TELEGRAM_ENABLED', false),
+    TELEGRAM_BOT_TOKEN: getEnvVar('TELEGRAM_BOT_TOKEN', ''),
+    TELEGRAM_CHAT_ID: getEnvVar('TELEGRAM_CHAT_ID', ''),
+    
+    // 🔧 Advanced Settings
+    PRIORITY_FEE: getEnvNumber('PRIORITY_FEE', 0.0001), // 0.0001 SOL priority fee
+    COMPUTE_UNIT_LIMIT: getEnvNumber('COMPUTE_UNITS', 200000), // 200k compute units
+    COMPUTE_UNIT_PRICE: getEnvNumber('COMPUTE_PRICE', 1), // 1 micro-lamport per unit
+} as const;
 
-    // WebSocket configuration
-    WS_RECONNECT_INTERVAL: 5000, // 5 seconds
+// 📡 RPC Endpoint (Backward Compatibility)
+export const RPC_ENDPOINT = CONFIG.RPC_HTTP_LIST[0];
 
-    // Cache configuration
-    MAX_CACHE_SIZE: 1000,
-    CACHE_CLEANUP_INTERVAL: 3600000, // 1 hour
+// 🎯 Program IDs Export
+export const PUMP_PROGRAM_ID = PROGRAM_ID.toString();
+export const PUMP_BONDING_CURVE = BONDING_CURVE_PROGRAM.toString();
 
-    // Position sizing
-    BASE_POSITION_SIZE: 1.0, // Base position size in SOL
-    MAX_POSITION_SIZE: 10.0 // Maximum position size in SOL
+// 🔍 Configuration Validation Helper
+export const validateConfig = (): { isValid: boolean; errors: string[] } => {
+    const errors: string[] = [];
+    
+    // Check required environment variables
+    if (!process.env.SOLANA_PRIVATE_KEY) {
+        errors.push('❌ SOLANA_PRIVATE_KEY environment variable is required');
+    }
+    
+    // Validate trading parameters
+    if (CONFIG.TAKE_PROFIT_PERCENTAGE <= 0) {
+        errors.push('❌ TAKE_PROFIT_PERCENTAGE must be positive');
+    }
+    
+    if (CONFIG.STOP_LOSS_PERCENTAGE >= 0) {
+        errors.push('❌ STOP_LOSS_PERCENTAGE must be negative');
+    }
+    
+    if (CONFIG.MAX_SLIPPAGE <= 0 || CONFIG.MAX_SLIPPAGE > 1) {
+        errors.push('❌ MAX_SLIPPAGE must be between 0 and 1');
+    }
+    
+    // Validate RPC URLs format
+    const urlPattern = /^(https?|wss?):\/\/.+/;
+    if (!urlPattern.test(CONFIG.RPC_HTTP_LIST[0])) {
+        errors.push('❌ Invalid RPC HTTP endpoint format');
+    }
+    
+    // Check position sizes
+    if (CONFIG.BASE_POSITION_SIZE <= 0) {
+        errors.push('❌ BASE_POSITION_SIZE must be positive');
+    }
+    
+    if (CONFIG.MAX_POSITION_SIZE < CONFIG.BASE_POSITION_SIZE) {
+        errors.push('❌ MAX_POSITION_SIZE must be >= BASE_POSITION_SIZE');
+    }
+    
+    return {
+        isValid: errors.length === 0,
+        errors
+    };
 };
 
-// Export RPC_ENDPOINT for backward compatibility
-export const RPC_ENDPOINT = CONFIG.RPC_HTTP_LIST[0];
+// 📊 Export Development vs Production Configs
+export const isDevelopment = process.env.NODE_ENV === 'development';
+export const isProduction = process.env.NODE_ENV === 'production';
+
+// 🛡️ Safe Config for Different Environments
+export const SAFE_CONFIG = {
+    DEVELOPMENT: {
+        ...CONFIG,
+        AUTO_TRADE_ENABLED: false,
+        SIMULATION_MODE: true,
+        DRY_RUN: true,
+        TRADE_AMOUNT: 0.001, // Smaller amounts in dev
+        MAX_TRADES_PER_DAY: 10
+    },
+    PRODUCTION: {
+        ...CONFIG,
+        SIMULATION_MODE: false,
+        DRY_RUN: false
+    }
+};
+
+// 🎯 Get Environment-specific Config
+export const getConfig = () => {
+    if (isDevelopment) return SAFE_CONFIG.DEVELOPMENT;
+    if (isProduction) return SAFE_CONFIG.PRODUCTION;
+    return CONFIG; // Default config
+};
+
+// 📝 Config Summary for Logging
+export const getConfigSummary = () => ({
+    environment: process.env.NODE_ENV || 'development',
+    autoTradeEnabled: CONFIG.AUTO_TRADE_ENABLED,
+    simulationMode: CONFIG.SIMULATION_MODE,
+    dryRun: CONFIG.DRY_RUN,
+    tradeAmount: CONFIG.TRADE_AMOUNT,
+    profitTarget: `${(CONFIG.TAKE_PROFIT_PERCENTAGE * 100).toFixed(1)}%`,
+    stopLoss: `${(CONFIG.STOP_LOSS_PERCENTAGE * 100).toFixed(1)}%`,
+    maxSlippage: `${(CONFIG.MAX_SLIPPAGE * 100).toFixed(1)}%`,
+    maxPositions: CONFIG.MAX_CONCURRENT_POSITIONS,
+    rpcProvider: CONFIG.RPC_HTTP_LIST[0].includes('helius') ? 'Helius' : 
+                 CONFIG.RPC_HTTP_LIST[0].includes('quicknode') ? 'QuickNode' :
+                 CONFIG.RPC_HTTP_LIST[0].includes('alchemy') ? 'Alchemy' : 'Custom'
+});

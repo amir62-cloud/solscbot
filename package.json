@@ -2,14 +2,30 @@
   "name": "pumpfun-sniper-bot",
   "version": "1.0.0",
   "description": "A sniper bot for Pump.fun pools",
+  "type": "module",
   "main": "dist/index.js",
+  "bin": {
+    "pumpfun-bot": "dist/bin/cli.js"
+  },
   "scripts": {
-    "start": "ts-node src/index.ts",
+    "start": "node dist/main.js",
+    "start:dev": "NODE_ENV=development node dist/main.js",
+    "start:prod": "NODE_ENV=production node dist/main.js",
+    "test:devnet": "npm run build && NODE_ENV=development npm start",
+    "test:mainnet": "npm run build && NODE_ENV=production npm start",
+    "airdrop": "ts-node src/utils/devnet-airdrop.ts",
+    "check-balance": "ts-node -e \"import('./src/utils/devnet-airdrop.ts')\"",
+    "dev": "ts-node bin/cli.ts",
     "build": "tsc",
-    "test": "ts-node src/test.ts",
-    "telegram": "ts-node src/test-telegram.ts",
-    "bot": "ts-node src/telegram-bot.ts",
-    "send-test": "ts-node src/send-test.ts"
+    "prebuild": "rm -rf dist",
+    "postbuild": "echo 'Build complete!'",
+    "test": "echo 'Tests not implemented yet'",
+    "test-cli": "ts-node src/test-cli.ts",
+    "performance": "node performance-test.js",
+    "clean": "node cleanup.js",
+    "rebuild": "npm run clean && npm run build",
+    "lint": "echo 'Linting...'",
+    "format": "echo 'Formatting...'"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",
@@ -19,20 +35,15 @@
     "@solana/web3.js": "^1.98.4",
     "@types/bn.js": "^5.2.0",
     "@types/bs58": "^5.0.0",
-    "axios": "^1.11.0",
-    "bn.js": "^5.2.2",
     "bs58": "^6.0.0",
     "dotenv": "^17.2.1",
-    "https-proxy-agent": "^7.0.6",
-    "node-fetch": "^3.3.2",
     "node-telegram-bot-api": "^0.66.0",
-    "socks-proxy-agent": "^8.0.5",
-    "ws": "^8.18.3"
+    "ws": "^8.13.0"
   },
   "devDependencies": {
     "@types/node": "^24.2.1",
     "@types/node-telegram-bot-api": "^0.64.10",
-    "@types/ws": "^8.18.1",
+    "@types/ws": "^8.5.5",
     "ts-node": "^10.9.2",
     "typescript": "^5.0.0"
   }

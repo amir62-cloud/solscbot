@@ -1,237 +1,234 @@
-import { PublicKey, Transaction } from "@solana/web3.js";
-import { Idl } from "@project-serum/anchor";
+// Type definitions for PumpFun Sniper Bot
+import { Keypair } from '@solana/web3.js';
 
-export interface IdlField {
-    name: string;
-    type: string;
-    index: boolean;
+export interface StartupConfig {
+    walletPrivateKey: string;
+    rpcHttpList: string[];
+    rpcWsList: string[];
+    rpcHttpIndex: number;
+    rpcWsIndex: number;
+    tradeAmount: number;
+    buySlippage: number;
+    sellSlippage: number;
+    maxRetries: number;
+    profitTarget: number;
+    stopLoss: number;
+    maxPositions: number;
+    tradeTimeout: number;
+    monitoringInterval: number;
+    telegramBotToken?: string;
+    telegramChatId?: string;
+    autoTradeEnabled: boolean;
+    enableLogs: boolean;
+    enableTelegram: boolean;
+    // Legacy compatibility
+    rpcUrl?: string;
+    buyAmount?: number;
+    slippage?: number;
+    priorityFee?: number;
 }
 
-// PumpFun Pool and Token Detection Types
-export interface PumpFunPool {
-    mint: PublicKey;
-    bondingCurve: PublicKey;
-    associatedBondingCurve: PublicKey;
-    creator: PublicKey;
-    virtualTokenReserves: bigint;
-    virtualSolReserves: bigint;
-    realTokenReserves: bigint;
-    realSolReserves: bigint;
-    tokenTotalSupply: bigint;
-    complete: boolean;
+export interface BotConfig {
+    rpcUrl: string;
+    walletPrivateKey: string;
+    profitTarget: number;
+    stopLoss: number;
+    buyAmount: number;
+    slippage: number;
+    priorityFee?: number; // Priority fee in SOL
+    maxRetries: number;
+    retryDelay: number;
+    monitoringEnabled: boolean;
+    ataReclaimEnabled: boolean;
 }
 
-export interface DetectedToken {
-    address: string;
-    mint: PublicKey;
-    bondingCurve: PublicKey;
-    associatedBondingCurve: PublicKey;
-    creator: PublicKey;
-    virtualTokenReserves: bigint;
-    virtualSolReserves: bigint;
-    realTokenReserves: bigint;
-    realSolReserves: bigint;
-    tokenTotalSupply: bigint;
-    complete: boolean;
-    detectedAt: number;
-    slot: number;
+export interface RPCStatus {
+    isConnected: boolean;
+    totalRetries: number;
+    currentEndpoint?: { 
+        name: string; 
+        url: string; 
+    };
 }
 
-export interface IdlEvent {
-    name: string;
-    fields: IdlField[];
+export interface OrderSchedulerStats {
+    scheduled: number;
+    executed: number;
+    canceled: number;
+    avgLatencyMs?: number;
 }
 
-export interface PumpFunIDL extends Idl {
-    version: string;
-    name: string;
-    instructions: never[];
-    accounts: never[];
-    events: Array<{
-        name: "Create" | "Buy" | "Sell";
-        fields: Array<{
-            name: "user" | "mint" | "bondingCurve" | "virtualSolReserves" | "virtualTokenReserves";
-            type: "publicKey" | "u64";
-            index: false;
-        }>;
-    }>;
+export interface ConcurrentTradingStats {
+    activeTrades: number;
+    totalTrades: number;
+    completedTrades: number;
+    failedTrades: number;
+    totalProfit: number;
+    successRate: number;
+    tradesPerMinute: number;
+    averageTradeTime: number;
 }
 
-export interface Config {
-    RPC_HTTP_LIST: string[];
-    RPC_WSS_LIST: string[];
-    RPC_URL: string;
-    LOCAL_ONLY: boolean;
-    PRIVATE_KEY_ENV_NAME: string;
-    BUY_AMOUNT_LAMPORTS: number;
-    PRICE_CHANGE_THRESHOLD: number;
-    BUY_THRESHOLD: number;
-    AUTO_TRADE_ENABLED: boolean;
-    WS_RECONNECT_INTERVAL: number;
-    MAX_CACHE_SIZE: number;
-    CACHE_CLEANUP_INTERVAL: number;
-    BASE_POSITION_SIZE: number;
-    MAX_POSITION_SIZE: number;
-    MAX_TRADES_PER_DAY: number;
-    TRADE_AMOUNT: number;
-    TAKE_PROFIT_PERCENTAGE: number;
-    STOP_LOSS_PERCENTAGE: number;
-    MAX_RETRIES: number;
-    RETRY_DELAY: number;
-    AUTO_SELL_TIMEOUT: number; // Timer for auto-sell if not profitable
-}
-
-// Pump.fun Event Interface
-export interface PumpEvent {
-    tokenMint: PublicKey;
-    poolAddress: PublicKey;
-    priceChange: number;
-    volume: number;
-    timestamp: number;
-}
-
-export interface PumpFunEvent {
-    type: 'create' | 'buy' | 'sell';
-    signature: string;
-    tokenMint: PublicKey;
-    user: PublicKey;
-    timestamp: number;
-}
-
-export interface PoolState {
-    tokenMint: PublicKey;
-    bondingCurve: PublicKey;
-    virtualSolReserves: bigint;
-    virtualTokenReserves: bigint;
-    user: PublicKey;
-}
-
-export interface SimulationResult {
-    success: boolean;
-    estimatedProfitSol: number;
-    error?: string;
-}
-
-export interface BuiltTransaction {
-  transaction: Transaction;
-  lastValidBlockHeight: number;
-}
-
-export interface NetworkConfig {
-    MAX_CONNECTIONS: number;
-    RECONNECT_DELAY: number;
-    BATCH_SIZE: number;
-}
-
-export interface TradingConfig {
-    MAX_SLIPPAGE: number;
-    EXECUTION_TIMEOUT: number;
-    MAX_RETRIES: number;
-    TAKE_PROFIT: number;
-    STOP_LOSS: number;
-}
-
-export interface MemoryConfig {
-    CACHE_SIZE: number;
-    POOL_SIZE: number;
-    GC_INTERVAL: number;
-}
-
-export interface OrderParams {
-    tokenMint: PublicKey;
-    size: number;
-    price: number;
-    type: 'buy' | 'sell';
-    timestamp?: number;
-    priority?: number;
-    callback?: (txId: string) => void;
+export interface BotStats {
+    isRunning: boolean;
+    totalTrades: number;
+    successfulTrades: number;
+    failedTrades: number;
+    totalProfit: number;
+    totalLoss: number;
+    netProfit: number;
+    successRate: number;
+    uptime: number;
+    currentBalance: number;
+    startTime: number;
+    lastTradeTime?: number;
+    activePositions: number;
+    totalVolume: number;
+    walletAddress: string;
+    rpcStatus: RPCStatus;
+    orderScheduler?: OrderSchedulerStats | null;
+    concurrentTrading?: ConcurrentTradingStats | null;
+    configuration: {
+        profitTarget: number;
+        stopLoss: number;
+        buyAmount: number;
+        slippage: number;
+        priorityFee?: number;
+    };
 }
 
 export interface TradeResult {
     success: boolean;
-    txId?: string;
-    error?: string;
-}
-
-// Position interface for real-time monitoring
-export interface Position {
-    id: string;
-    mintAddress: string;
-    bondingCurve: string;
-    tokenAmount: bigint | number;  // Support both for compatibility
-    solAmountPaid: number;
-    usdAmountPaid: number;
-    buyPrice: number;
-    buyPriceUSD: number;
-    buyTimestamp: number;
-    profitTargetPercent: number;
-    stopLossPercent: number;
-    status: 'active' | 'closed' | 'pending_sell';
-}
-
-export interface TokenInfo {
-    mintAddress: string;
-    bondingCurve: PublicKey;
-    symbol: string;
-    name: string;
-    image?: string;
-    metadata?: any;
-}
-
-export interface TradeParameters {
-    mintAddress: string;
-    bondingCurve: string;
-    solAmount: number;
-    maxSlippagePercent?: number;
-}
-
-export interface ExecutionResult {
-    success: boolean;
     signature?: string;
     error?: string;
-    executionTime: number;
-    tokenAmount?: number;
-    solAmount?: number;
+    tokenAddress?: string;
+    amount?: number;
+    price?: number;
+    profit?: number;
 }
 
-export interface Alert {
-    type: 'info' | 'warning' | 'error' | 'success';
-    message: string;
-    timestamp: number;
-    data?: any;
+// Interface contracts for components
+export interface IBotManager {
+    initialize(): Promise<void>;
+    shutdown(): Promise<void>;
+    startConcurrentTrading(): void;
+    getIsInitialized(): boolean;
+    getTotalTrades(): number;
+    getTotalProfit(): number;
+    getActivePositionsCount(): number;
+    getRPCStatus(): RPCStatus;
+    getOrderScheduler(): IOrderScheduler | null;
+    getConcurrentTradingStats(): ConcurrentTradingStats | null;
 }
 
-// Priority Queue interface (simple implementation)
-export interface PriorityQueue<T> {
-    enqueue(item: T): void;
-    dequeue(): T | undefined;
-    isEmpty(): boolean;
-    size(): number;
+export interface IOrderScheduler {
+    getActiveOrders(): Array<{ id: string; mint: string; dueAt: number }>;
+    getStats(): OrderSchedulerStats;
+    cancelOrdersByToken(mint: string): Promise<void>;
 }
 
-// Simple Priority Queue implementation
-export class SimplePriorityQueue<T> implements PriorityQueue<T> {
-    private items: T[] = [];
-    private compareFn: (a: T, b: T) => number;
+export interface IWalletManager {
+    createWallet(userId: string, username: string): Promise<any>;
+    getWallet(userId: string): Promise<any>;
+    exportWallet(userId: string, password: string): Promise<any>;
+    importWallet(userId: string, privateKey: string, password: string): Promise<any>;
+    deleteWallet(userId: string): Promise<any>;
+    listWallets(): Promise<any[]>;
+}
 
-    constructor(compareFn: (a: T, b: T) => number) {
-        this.compareFn = compareFn;
-    }
+export interface ITelegramBotHandler {
+    setWalletManager(walletManager: IWalletManager): void;
+    setBotManager?(botManager: IBotManager): void;
+    start?(): Promise<void>;
+}
 
-    enqueue(item: T): void {
-        this.items.push(item);
-        this.items.sort(this.compareFn);
-    }
+// Task Queue interface for concurrency management
+export interface ITaskQueue {
+    enqueue<T>(task: () => Promise<T>): Promise<T>;
+    getQueueSize(): number;
+    getRunningTasks(): number;
+}
 
-    dequeue(): T | undefined {
-        return this.items.shift();
-    }
+// Configuration service interface
+export interface IConfigService {
+    getConfig(): StartupConfig;
+    updateConfig(newConfig: Partial<StartupConfig>): void;
+    validateConfig(): boolean;
+}
 
-    isEmpty(): boolean {
-        return this.items.length === 0;
-    }
+// Logger interface
+export interface ILogger {
+    info(message: string, meta?: any): void;
+    warn(message: string, meta?: any): void;
+    error(message: string, meta?: any): void;
+    debug(message: string, meta?: any): void;
+}
 
-    size(): number {
-        return this.items.length;
-    }
+// Trade Orchestrator states
+export enum TradeState {
+    NEW = 'NEW',
+    BUYING = 'BUYING', 
+    HOLDING = 'HOLDING',
+    SELLING = 'SELLING',
+    CLOSED = 'CLOSED',
+    RECLAIMED = 'RECLAIMED',
+    FAILED = 'FAILED'
+}
+
+export interface Position {
+    id: string;
+    tokenAddress: string;
+    state: TradeState;
+    buySignature?: string;
+    sellSignature?: string;
+    amount: number;
+    buyPrice: number;
+    sellPrice?: number;
+    profit?: number;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface ITradeOrchestrator {
+    createPosition(tokenAddress: string, amount: number): Promise<Position>;
+    updatePositionState(positionId: string, newState: TradeState): Promise<void>;
+    getPosition(positionId: string): Promise<Position | null>;
+    getActivePositions(): Promise<Position[]>;
+    executeOrder(positionId: string): Promise<TradeResult>;
+}
+
+export interface RetryPolicy {
+    maxRetries: number;
+    baseDelay: number;
+    maxDelay: number;
+    backoffMultiplier: number;
+}
+
+// 🤖 Bot Manager Interface
+export interface IBotManager {
+    initialize(config: StartupConfig): Promise<void>;
+    start(): Promise<void>;
+    stop(): Promise<void>;
+    getStats(): BotStats;
+    isRunning(): boolean;
+}
+
+// 💼 Wallet Manager Interface  
+export interface IWalletManager {
+    initialize(privateKey: string): Promise<void>;
+    getBalance(): Promise<number>;
+    getWalletAddress(): string;
+    getWallet(): import('@solana/web3.js').Keypair;
+}
+
+// 📱 Telegram Bot Interface
+export interface ITelegramBotHandler {
+    initialize(botToken: string, chatId: string): Promise<void>;
+    sendMessage(message: string): Promise<void>;
+}
+
+export interface CircuitBreakerConfig {
+    failureThreshold: number;
+    recoveryTimeout: number;
+    monitoringPeriod: number;
 }
