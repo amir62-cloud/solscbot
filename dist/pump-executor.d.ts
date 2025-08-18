@@ -1,5 +1,6 @@
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
 import { BN } from '@coral-xyz/anchor';
+import { SignatureProvider } from './wallet-manager';
 export interface BondingCurveState {
     virtualTokenReserves: BN;
     virtualSolReserves: BN;
@@ -12,6 +13,7 @@ export interface TradeParams {
     mint: PublicKey;
     amount: BN;
     slippagePercent: number;
+    signatureProvider?: SignatureProvider;
 }
 /**
  * 🚀 Pump.fun Buy-Only Trade Executor (No Selling)

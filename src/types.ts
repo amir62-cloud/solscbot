@@ -1,5 +1,22 @@
 // Type definitions for PumpFun Sniper Bot
-import { Keypair } from '@solana/web3.js';
+import { Keypair, Transaction } from '@solana/web3.js';
+
+/**
+ * 🔐 اینترفیس برای ارائه‌دهنده امضای امن
+ */
+export interface SignatureProvider {
+  publicKey: string;
+  signTransaction(transaction: Transaction): Promise<Transaction>;
+}
+
+/**
+ * 🏦 اینترفیس پیکربندی WalletManager
+ */
+export interface WalletConfig {
+  encryptedPrivateKey: string;
+  label?: string;
+  isActive: boolean;
+}
 
 export interface StartupConfig {
     walletPrivateKey: string;

@@ -42,6 +42,7 @@ const web3_js_1 = require("@solana/web3.js");
 const events_1 = require("events");
 const rpc_manager_1 = require("./rpc-manager");
 const pump_executor_1 = require("./pump-executor");
+const wallet_manager_1 = require("./wallet-manager");
 const bs58_1 = __importDefault(require("bs58"));
 const anchor_1 = require("@coral-xyz/anchor");
 class BotManager extends events_1.EventEmitter {
@@ -191,6 +192,82 @@ class BotManager extends events_1.EventEmitter {
             return {
                 success: false,
                 error: String(error)
+            };
+        }
+    }
+    /**
+     * Execute buy transaction from ALL wallets simultaneously
+     */
+    async buyTokenParallel(tokenAddress, amount) {
+        try {
+            if (!this.pumpExecutor) {
+                throw new Error('PumpExecutor not initialized');
+            }
+            const buyAmount = amount || this.config.buyAmount;
+            const mint = new web3_js_1.PublicKey(tokenAddress);
+            // دریافت تمام wallet های فعال
+            const walletManager = wallet_manager_1.WalletManager.getInstance();
+            const signatureProviders = walletManager.getAllSignatureProviders();
+            if (signatureProviders.length === 0) {
+                throw new Error('No active wallets available');
+            }
+            console.log(`🎯 PARALLEL BUY: ${buyAmount} SOL from ${signatureProviders.length} wallets for ${tokenAddress}`);
+            this.stats.tradesInitiated++;
+            // اجرای همزمان خرید از تمام wallet ها
+            const buyPromises = signatureProviders.map(async (provider) => {
+                try {
+                    const result = await this.pumpExecutor.buyTokens({
+                        mint,
+                        amount: new anchor_1.BN(Math.floor(buyAmount * web3_js_1.LAMPORTS_PER_SOL)),
+                        slippagePercent: this.config.slippage,
+                        signatureProvider: provider // ارسال signature provider
+                    });
+                    return {
+                        wallet: provider.publicKey,
+                        success: true,
+                        signature: result.signature
+                    };
+                }
+                catch (error) {
+                    return {
+                        wallet: provider.publicKey,
+                        success: false,
+                        error: String(error)
+                    };
+                }
+            });
+            // منتظر تکمیل تمام transaction ها
+            const results = await Promise.allSettled(buyPromises);
+            // تجزیه نتایج
+            const processedResults = results.map(result => result.status === 'fulfilled' ? result.value : {
+                wallet: 'unknown',
+                success: false,
+                error: result.reason
+            });
+            const successfulTransactions = processedResults.filter(r => r.success).length;
+            const totalAttempts = processedResults.length;
+            console.log(`🎊 PARALLEL RESULT: ${successfulTransactions}/${totalAttempts} successful transactions`);
+            if (successfulTransactions > 0) {
+                this.stats.tradesSucceeded++;
+            }
+            else {
+                this.stats.tradesFailed++;
+            }
+            return {
+                success: successfulTransactions > 0,
+                results: processedResults,
+                successfulTransactions,
+                totalAttempts
+            };
+        }
+        catch (error) {
+            this.stats.tradesFailed++;
+            console.error('❌ Parallel buy failed:', error);
+            return {
+                success: false,
+                results: [],
+                successfulTransactions: 0,
+                totalAttempts: 0
             };
         }
     }

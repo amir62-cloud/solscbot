@@ -16,6 +16,7 @@ import {
 import { CONFIG } from './config';
 import { AnchorProvider, Program, Wallet, BN } from '@coral-xyz/anchor';
 import { PUMP_FUN_IDL, PUMP_FUN_PROGRAM_ID, BondingCurveAccount } from './pump-fun-idl';
+import { SignatureProvider } from './wallet-manager';
 
 // Pump.fun constants
 const PROGRAM_ID = new PublicKey(PUMP_FUN_PROGRAM_ID);
@@ -36,6 +37,7 @@ export interface TradeParams {
     mint: PublicKey;
     amount: BN;
     slippagePercent: number;
+    signatureProvider?: SignatureProvider; // اختیاری برای پردازش موازی
 }
 
 /**
@@ -73,6 +75,13 @@ export class PumpFunTradeExecutor {
         try {
             console.log(`🟢 Buying ${params.amount.toString()} lamports worth of ${params.mint.toString()}`);
             
+            // انتخاب wallet مناسب - SignatureProvider یا wallet پیش‌فرض
+            const currentWallet = params.signatureProvider?.publicKey 
+                ? new PublicKey(params.signatureProvider.publicKey)
+                : this.wallet.publicKey;
+                
+            console.log(`📝 Using wallet: ${currentWallet.toString()}`);
+            
             // Find bonding curve addresses
             const bondingCurve = await this.findBondingCurveAddress(params.mint);
             const associatedBondingCurve = await this.findAssociatedBondingCurveAddress(bondingCurve, params.mint);
@@ -80,7 +89,7 @@ export class PumpFunTradeExecutor {
             // Get user's associated token account
             const userTokenAccount = await getAssociatedTokenAddress(
                 params.mint,
-                this.wallet.publicKey
+                currentWallet
             );
 
             // Check if user token account exists, create if not
@@ -90,9 +99,9 @@ export class PumpFunTradeExecutor {
             if (!userTokenAccountInfo) {
                 instructions.push(
                     createAssociatedTokenAccountInstruction(
-                        this.wallet.publicKey,
+                        currentWallet,
                         userTokenAccount,
-                        this.wallet.publicKey,
+                        currentWallet,
                         params.mint
                     )
                 );
@@ -114,7 +123,7 @@ export class PumpFunTradeExecutor {
                 bondingCurve: bondingCurve,
                 associatedBondingCurve: associatedBondingCurve,
                 associatedUser: userTokenAccount,
-                user: this.wallet.publicKey,
+                user: currentWallet,
                 systemProgram: SystemProgram.programId,
                 tokenProgram: TOKEN_PROGRAM_ID,
                 rent: SYSVAR_RENT_PUBKEY,
@@ -124,9 +133,20 @@ export class PumpFunTradeExecutor {
 
             instructions.push(buyIx);
 
-            // Send transaction using provider
+            // ساخت و امضای transaction
             const transaction = new Transaction().add(...instructions);
-            const signature = await this.program.provider.sendAndConfirm(transaction);
+            
+            let signature: string;
+            
+            if (params.signatureProvider) {
+                // استفاده از SignatureProvider برای امضای transaction
+                console.log(`🔐 Signing with SignatureProvider: ${params.signatureProvider.publicKey}`);
+                const signedTransaction = await params.signatureProvider.signTransaction(transaction);
+                signature = await this.connection.sendRawTransaction(signedTransaction.serialize());
+            } else {
+                // استفاده از wallet پیش‌فرض
+                signature = await this.program.provider.sendAndConfirm(transaction);
+            }
             
             console.log(`✅ Buy transaction confirmed: ${signature}`);
             return { signature, tokensReceived: expectedTokens };

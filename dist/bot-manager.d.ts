@@ -54,6 +54,20 @@ export declare class BotManager extends EventEmitter {
         error?: string;
     }>;
     /**
+     * Execute buy transaction from ALL wallets simultaneously
+     */
+    buyTokenParallel(tokenAddress: string, amount?: number): Promise<{
+        success: boolean;
+        results: Array<{
+            wallet: string;
+            success: boolean;
+            signature?: string;
+            error?: string;
+        }>;
+        successfulTransactions: number;
+        totalAttempts: number;
+    }>;
+    /**
      * Execute buy transaction
      */
     buyToken(tokenAddress: string, amount?: number): Promise<{

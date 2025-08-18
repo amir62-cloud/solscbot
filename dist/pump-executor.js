@@ -33,16 +33,21 @@ class PumpFunTradeExecutor {
     async buyTokens(params) {
         try {
             console.log(`🟢 Buying ${params.amount.toString()} lamports worth of ${params.mint.toString()}`);
+            // انتخاب wallet مناسب - SignatureProvider یا wallet پیش‌فرض
+            const currentWallet = params.signatureProvider?.publicKey
+                ? new web3_js_1.PublicKey(params.signatureProvider.publicKey)
+                : this.wallet.publicKey;
+            console.log(`📝 Using wallet: ${currentWallet.toString()}`);
             // Find bonding curve addresses
             const bondingCurve = await this.findBondingCurveAddress(params.mint);
             const associatedBondingCurve = await this.findAssociatedBondingCurveAddress(bondingCurve, params.mint);
             // Get user's associated token account
-            const userTokenAccount = await (0, spl_token_1.getAssociatedTokenAddress)(params.mint, this.wallet.publicKey);
+            const userTokenAccount = await (0, spl_token_1.getAssociatedTokenAddress)(params.mint, currentWallet);
             // Check if user token account exists, create if not
             const userTokenAccountInfo = await this.connection.getAccountInfo(userTokenAccount);
             const instructions = [];
             if (!userTokenAccountInfo) {
-                instructions.push((0, spl_token_1.createAssociatedTokenAccountInstruction)(this.wallet.publicKey, userTokenAccount, this.wallet.publicKey, params.mint));
+                instructions.push((0, spl_token_1.createAssociatedTokenAccountInstruction)(currentWallet, userTokenAccount, currentWallet, params.mint));
             }
             // Calculate slippage protection
             const curveState = await this.getBondingCurveState(bondingCurve);
@@ -56,7 +61,7 @@ class PumpFunTradeExecutor {
                 bondingCurve: bondingCurve,
                 associatedBondingCurve: associatedBondingCurve,
                 associatedUser: userTokenAccount,
-                user: this.wallet.publicKey,
+                user: currentWallet,
                 systemProgram: web3_js_1.SystemProgram.programId,
                 tokenProgram: spl_token_1.TOKEN_PROGRAM_ID,
                 rent: web3_js_1.SYSVAR_RENT_PUBKEY,
@@ -64,9 +69,19 @@ class PumpFunTradeExecutor {
                 program: PROGRAM_ID,
             }).instruction();
             instructions.push(buyIx);
-            // Send transaction using provider
+            // ساخت و امضای transaction
             const transaction = new web3_js_1.Transaction().add(...instructions);
-            const signature = await this.program.provider.sendAndConfirm(transaction);
+            let signature;
+            if (params.signatureProvider) {
+                // استفاده از SignatureProvider برای امضای transaction
+                console.log(`🔐 Signing with SignatureProvider: ${params.signatureProvider.publicKey}`);
+                const signedTransaction = await params.signatureProvider.signTransaction(transaction);
+                signature = await this.connection.sendRawTransaction(signedTransaction.serialize());
+            }
+            else {
+                // استفاده از wallet پیش‌فرض
+                signature = await this.program.provider.sendAndConfirm(transaction);
+            }
             console.log(`✅ Buy transaction confirmed: ${signature}`);
             return { signature, tokensReceived: expectedTokens };
         }
