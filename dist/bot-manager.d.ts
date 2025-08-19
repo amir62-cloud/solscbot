@@ -1,94 +1,72 @@
 import { EventEmitter } from 'events';
+import { WalletManager } from './wallet-manager';
 export interface BotConfig {
-    rpcUrl: string;
-    walletPrivateKey: string;
-    profitTarget: number;
-    stopLoss: number;
-    buyAmount: number;
-    slippage: number;
+    buyAmountSol: number;
+    slippagePercent: number;
+    maxPositionsPerWallet: number;
+    enableParallelTrading: boolean;
     priorityFee?: number;
-    maxRetries: number;
-    retryDelay: number;
-    monitoringEnabled: boolean;
-    ataReclaimEnabled: boolean;
 }
-export interface BotStats {
-    tradesInitiated: number;
-    tradesSucceeded: number;
-    tradesFailed: number;
-    netProfit: number;
-    solBalance: number;
-    activePositions: number;
+export interface TradeResult {
+    walletAddress: string;
+    mintAddress: string;
+    signature: string;
+    tokensReceived: string;
+    solAmount: number;
+    success: boolean;
+    error?: string;
 }
+/**
+ * Main bot manager coordinating all components for parallel trading
+ * Manages token detection, wallet coordination, and trade execution
+ */
 export declare class BotManager extends EventEmitter {
+    private walletManager;
+    private executors;
     private connection;
-    private wallet;
-    private pumpExecutor;
     private config;
-    private isInitialized;
-    private rpcManager;
-    private stats;
-    constructor(config: BotConfig);
+    private isRunning;
+    private activePositions;
+    constructor(walletManager: WalletManager, config: BotConfig);
     /**
-     * Initialize RPC Manager separately for early setup
+     * Public method for handling detected tokens from external detector
      */
-    private initializeRPCManager;
+    handleDetectedToken(tokenData: any): Promise<void>;
     /**
-     * Initialize the bot manager and all components
+     * Initialize trade executors for all wallets from WalletManager
      */
-    initialize(): Promise<void>;
+    private initializeExecutors;
     /**
-     * Initialize wallet from private key
+     * Execute trades in parallel across all wallets
      */
-    private initializeWallet;
+    private executeParallelTrades;
     /**
-     * Process buy request from token detector
+     * Execute trades sequentially (fallback mode)
      */
-    processBuyRequest(request: {
-        tokenAddress: string;
-        timestamp: number;
-        priority: 'immediate' | 'normal';
-    }): Promise<{
-        success: boolean;
-        signature?: string;
-        error?: string;
-    }>;
+    private executeSequentialTrades;
     /**
-     * Execute buy transaction from ALL wallets simultaneously
+     * Execute single trade for a specific wallet with retry logic
      */
-    buyTokenParallel(tokenAddress: string, amount?: number): Promise<{
-        success: boolean;
-        results: Array<{
-            wallet: string;
-            success: boolean;
-            signature?: string;
-            error?: string;
-        }>;
-        successfulTransactions: number;
-        totalAttempts: number;
-    }>;
+    private executeTrade;
     /**
-     * Execute buy transaction
+     * Get wallets available for trading (not at position limit)
      */
-    buyToken(tokenAddress: string, amount?: number): Promise<{
-        success: boolean;
-        signature?: string;
-        error?: string;
-    }>;
+    private getAvailableWallets;
     /**
-     * Get bot statistics
+     * Start the bot
      */
-    getStats(): BotStats;
+    start(): Promise<void>;
     /**
-     * Get wallet address
+     * Stop the bot
      */
-    getWalletAddress(): string;
+    stop(): Promise<void>;
     /**
-     * Shutdown bot manager
+     * Get bot status
      */
-    shutdown(): Promise<void>;
+    getStatus(): any;
     /**
-     * Test connection and basic functionality
+     * Update bot configuration
      */
-    testConnection(): Promise<void>;
+    updateConfig(newConfig: Partial<BotConfig>): void;
 }
+export default BotManager;

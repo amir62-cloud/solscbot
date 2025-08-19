@@ -1,10 +1,10 @@
 // TypeScript types for Pump.fun program
 export interface BondingCurveAccount {
-  virtualSolReserves: number;
-  virtualTokenReserves: number;
-  realSolReserves: number;
-  realTokenReserves: number;
-  tokenTotalSupply: number;
+  virtualSolReserves: string;
+  virtualTokenReserves: string;
+  realSolReserves: string;
+  realTokenReserves: string;
+  tokenTotalSupply: string;
   complete: boolean;
 }
 
@@ -12,11 +12,11 @@ export interface BuyEvent {
   user: string;
   mint: string;
   bondingCurve: string;
-  virtualSolReserves: number;
-  virtualTokenReserves: number;
+  virtualSolReserves: string;
+  virtualTokenReserves: string;
 }
 
-// Simplified IDL for buy instruction only
+// Complete IDL for Pump.fun program
 export const PUMP_FUN_PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
 
 export const PUMP_FUN_IDL = {
@@ -38,21 +38,29 @@ export const PUMP_FUN_IDL = {
         { name: "user", isMut: true, isSigner: true },
         { name: "systemProgram", isMut: false, isSigner: false },
         { name: "tokenProgram", isMut: false, isSigner: false },
+        { name: "associatedTokenProgram", isMut: false, isSigner: false },
         { name: "rent", isMut: false, isSigner: false },
         { name: "eventAuthority", isMut: false, isSigner: false },
         { name: "program", isMut: false, isSigner: false }
       ],
       args: [
-        { name: "solAmount", type: "u64" },
-        { name: "minTokenAmount", type: "u64" }
+        { name: "amount", type: "u64" },
+        { name: "maxSolCost", type: "u64" }
       ]
     }
   ],
   accounts: [
     {
-      name: "bondingCurve",
+      name: "global",
       type: {
         kind: "struct",
+        fields: [{ name: "discriminator", type: "u64" }]
+      }
+    },
+    {
+      name: "bondingCurve",
+      type: {
+        kind: "struct", 
         fields: [
           { name: "virtualSolReserves", type: "u64" },
           { name: "virtualTokenReserves", type: "u64" },

@@ -1,17 +1,17 @@
 export interface BondingCurveAccount {
-    virtualSolReserves: number;
-    virtualTokenReserves: number;
-    realSolReserves: number;
-    realTokenReserves: number;
-    tokenTotalSupply: number;
+    virtualSolReserves: string;
+    virtualTokenReserves: string;
+    realSolReserves: string;
+    realTokenReserves: string;
+    tokenTotalSupply: string;
     complete: boolean;
 }
 export interface BuyEvent {
     user: string;
     mint: string;
     bondingCurve: string;
-    virtualSolReserves: number;
-    virtualTokenReserves: number;
+    virtualSolReserves: string;
+    virtualTokenReserves: string;
 }
 export declare const PUMP_FUN_PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
 export declare const PUMP_FUN_IDL: {
@@ -59,6 +59,10 @@ export declare const PUMP_FUN_IDL: {
             readonly isMut: false;
             readonly isSigner: false;
         }, {
+            readonly name: "associatedTokenProgram";
+            readonly isMut: false;
+            readonly isSigner: false;
+        }, {
             readonly name: "rent";
             readonly isMut: false;
             readonly isSigner: false;
@@ -72,14 +76,23 @@ export declare const PUMP_FUN_IDL: {
             readonly isSigner: false;
         }];
         readonly args: readonly [{
-            readonly name: "solAmount";
+            readonly name: "amount";
             readonly type: "u64";
         }, {
-            readonly name: "minTokenAmount";
+            readonly name: "maxSolCost";
             readonly type: "u64";
         }];
     }];
     readonly accounts: readonly [{
+        readonly name: "global";
+        readonly type: {
+            readonly kind: "struct";
+            readonly fields: readonly [{
+                readonly name: "discriminator";
+                readonly type: "u64";
+            }];
+        };
+    }, {
         readonly name: "bondingCurve";
         readonly type: {
             readonly kind: "struct";

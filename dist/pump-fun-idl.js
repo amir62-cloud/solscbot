@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PUMP_FUN_IDL = exports.PUMP_FUN_PROGRAM_ID = void 0;
-// Simplified IDL for buy instruction only
+// Complete IDL for Pump.fun program
 exports.PUMP_FUN_PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
 exports.PUMP_FUN_IDL = {
     version: "0.1.0",
@@ -22,17 +22,25 @@ exports.PUMP_FUN_IDL = {
                 { name: "user", isMut: true, isSigner: true },
                 { name: "systemProgram", isMut: false, isSigner: false },
                 { name: "tokenProgram", isMut: false, isSigner: false },
+                { name: "associatedTokenProgram", isMut: false, isSigner: false },
                 { name: "rent", isMut: false, isSigner: false },
                 { name: "eventAuthority", isMut: false, isSigner: false },
                 { name: "program", isMut: false, isSigner: false }
             ],
             args: [
-                { name: "solAmount", type: "u64" },
-                { name: "minTokenAmount", type: "u64" }
+                { name: "amount", type: "u64" },
+                { name: "maxSolCost", type: "u64" }
             ]
         }
     ],
     accounts: [
+        {
+            name: "global",
+            type: {
+                kind: "struct",
+                fields: [{ name: "discriminator", type: "u64" }]
+            }
+        },
         {
             name: "bondingCurve",
             type: {

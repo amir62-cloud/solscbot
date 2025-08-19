@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RPCManager = void 0;
+exports.ConnectionManager = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const events_1 = require("events");
 const config_1 = require("./config");
@@ -8,7 +8,7 @@ const config_1 = require("./config");
  * Simple singleton RPC Manager
  * مدیریت ساده و مرکزی RPC
  */
-class RPCManager extends events_1.EventEmitter {
+class ConnectionManager extends events_1.EventEmitter {
     constructor(rpcUrl) {
         super();
         this.connection = null;
@@ -18,7 +18,7 @@ class RPCManager extends events_1.EventEmitter {
     }
     static getInstance(rpcUrl) {
         if (!this.instance) {
-            this.instance = new RPCManager(rpcUrl);
+            this.instance = new ConnectionManager(rpcUrl);
         }
         return this.instance;
     }
@@ -46,7 +46,18 @@ class RPCManager extends events_1.EventEmitter {
         this.emit('disconnected');
         console.log('🔌 RPC connection closed');
     }
+    async testConnection() {
+        try {
+            const connection = this.getConnection();
+            await connection.getSlot();
+            return true;
+        }
+        catch (error) {
+            console.error('❌ Connection test failed:', error);
+            return false;
+        }
+    }
 }
-exports.RPCManager = RPCManager;
-RPCManager.instance = null;
-//# sourceMappingURL=rpc-manager.js.map
+exports.ConnectionManager = ConnectionManager;
+ConnectionManager.instance = null;
+//# sourceMappingURL=connection.js.map

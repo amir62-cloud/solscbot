@@ -6,8 +6,8 @@ import { CONFIG } from './config';
  * Simple singleton RPC Manager
  * مدیریت ساده و مرکزی RPC
  */
-export class RPCManager extends EventEmitter {
-    private static instance: RPCManager | null = null;
+export class ConnectionManager extends EventEmitter {
+    private static instance: ConnectionManager | null = null;
     private connection: Connection | null = null;
     private currentUrl: string;
 
@@ -18,9 +18,9 @@ export class RPCManager extends EventEmitter {
         console.log(`🔗 RPC Manager initialized with: ${this.currentUrl}`);
     }
 
-    static getInstance(rpcUrl?: string): RPCManager {
+    static getInstance(rpcUrl?: string): ConnectionManager {
         if (!this.instance) {
-            this.instance = new RPCManager(rpcUrl);
+            this.instance = new ConnectionManager(rpcUrl);
         }
         return this.instance;
     }
@@ -50,5 +50,16 @@ export class RPCManager extends EventEmitter {
         this.connection = null;
         this.emit('disconnected');
         console.log('🔌 RPC connection closed');
+    }
+
+    async testConnection(): Promise<boolean> {
+        try {
+            const connection = this.getConnection();
+            await connection.getSlot();
+            return true;
+        } catch (error) {
+            console.error('❌ Connection test failed:', error);
+            return false;
+        }
     }
 }

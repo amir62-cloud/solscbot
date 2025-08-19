@@ -18,7 +18,7 @@ export interface TradeParams {
 /**
  * 🚀 Pump.fun Buy-Only Trade Executor (No Selling)
  */
-export declare class PumpFunTradeExecutor {
+export declare class PumpExecutor {
     private connection;
     private wallet;
     private program;
@@ -51,4 +51,3 @@ export declare class PumpFunTradeExecutor {
      */
     findAssociatedBondingCurveAddress(bondingCurve: PublicKey, mint: PublicKey): Promise<PublicKey>;
 }
-export { PumpFunTradeExecutor as PumpExecutor };

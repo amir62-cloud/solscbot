@@ -1,352 +1,245 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BotManager = void 0;
-// ⚡ Simplified BotManager - Core functionality only
-const web3_js_1 = require("@solana/web3.js");
 const events_1 = require("events");
-const rpc_manager_1 = require("./rpc-manager");
-const pump_executor_1 = require("./pump-executor");
-const wallet_manager_1 = require("./wallet-manager");
-const bs58_1 = __importDefault(require("bs58"));
+const web3_js_1 = require("@solana/web3.js");
 const anchor_1 = require("@coral-xyz/anchor");
+const pump_executor_1 = require("./pump-executor");
+const connection_1 = require("./connection");
+const error_handler_1 = require("./error-handler");
+const config_1 = require("./config");
+/**
+ * Main bot manager coordinating all components for parallel trading
+ * Manages token detection, wallet coordination, and trade execution
+ */
 class BotManager extends events_1.EventEmitter {
-    constructor(config) {
+    constructor(walletManager, config) {
         super();
-        this.connection = null;
-        this.wallet = null;
-        this.pumpExecutor = null;
-        this.isInitialized = false;
-        // Internal stats
-        this.stats = {
-            tradesInitiated: 0,
-            tradesSucceeded: 0,
-            tradesFailed: 0,
-            netProfit: 0,
-            solBalance: 0,
-            activePositions: 0
-        };
+        this.executors = new Map();
+        this.isRunning = false;
+        this.activePositions = new Map(); // wallet -> mints
+        this.walletManager = walletManager;
         this.config = config;
-        this.rpcManager = rpc_manager_1.RPCManager.getInstance(config.rpcUrl);
+        this.connection = connection_1.ConnectionManager.getInstance();
+        // Initialize executors for each wallet
+        this.initializeExecutors();
+        console.log(`🤖 BotManager initialized with ${this.executors.size} wallets`);
     }
     /**
-     * Initialize RPC Manager separately for early setup
+     * Public method for handling detected tokens from external detector
      */
-    async initializeRPCManager() {
+    async handleDetectedToken(tokenData) {
+        if (!this.isRunning)
+            return;
+        const mintAddress = tokenData?.tokenAddress || tokenData?.mint || '';
+        if (!mintAddress) {
+            console.warn('⚠️ Detected token event missing mint address:', tokenData);
+            return;
+        }
+        console.log(`🎯 New token detected: ${mintAddress}`);
+        if (this.config.enableParallelTrading) {
+            await this.executeParallelTrades(mintAddress);
+        }
+        else {
+            await this.executeSequentialTrades(mintAddress);
+        }
+    }
+    /**
+     * Initialize trade executors for all wallets from WalletManager
+     */
+    async initializeExecutors() {
         try {
-            // Use RPC URL from config only - no hardcoded fallback
-            const { Connection } = await Promise.resolve().then(() => __importStar(require('@solana/web3.js')));
-            if (!this.config.rpcUrl) {
-                throw new Error('RPC URL not provided in config');
+            const keypairs = await this.walletManager.getKeypairs();
+            if (keypairs.length === 0) {
+                console.error('❌ No wallets found in WalletManager. Please check your configuration.');
+                return;
             }
-            this.connection = new Connection(this.config.rpcUrl, {
-                commitment: 'confirmed'
-            });
-            console.log(`🌐 RPC connection established: ${this.config.rpcUrl}`);
+            for (const keypair of keypairs) {
+                try {
+                    const executor = new pump_executor_1.PumpExecutor(keypair, this.connection.getConnection());
+                    const walletAddress = keypair.publicKey.toString();
+                    this.executors.set(walletAddress, executor);
+                    this.activePositions.set(walletAddress, new Set());
+                    console.log(`✅ Executor initialized for wallet: ${walletAddress}`);
+                }
+                catch (error) {
+                    console.error(`❌ Failed to initialize executor for wallet:`, error);
+                }
+            }
         }
         catch (error) {
-            console.error('❌ Failed to initialize RPC connection:', error);
-            throw error; // Re-throw to prevent bot from starting with invalid RPC
+            console.error('❌ Failed to initialize executors:', error);
         }
     }
     /**
-     * Initialize the bot manager and all components
+     * Execute trades in parallel across all wallets
      */
-    async initialize() {
-        if (this.isInitialized) {
-            console.log('⚠️ BotManager already initialized');
+    async executeParallelTrades(mintAddress) {
+        const availableWallets = this.getAvailableWallets();
+        if (availableWallets.length === 0) {
+            console.log('⚠️ No available wallets for trading');
+            return;
+        }
+        console.log(`🚀 Executing parallel trades on ${availableWallets.length} wallets`);
+        // Create trade promises for all available wallets
+        const tradePromises = availableWallets.map(walletAddress => this.executeTrade(walletAddress, mintAddress));
+        // Execute all trades in parallel
+        const results = await Promise.allSettled(tradePromises);
+        // Process results
+        results.forEach((result, index) => {
+            const walletAddress = availableWallets[index];
+            if (result.status === 'fulfilled') {
+                console.log(`✅ Trade successful for wallet ${walletAddress}:`, result.value);
+                this.emit('tradeSuccess', result.value);
+            }
+            else {
+                // لاگ کردن خطای کامل (BotError object) به جای فقط message
+                console.error(`❌ Trade failed for wallet ${walletAddress}:`, result.reason);
+                this.emit('tradeFailed', {
+                    walletAddress,
+                    mintAddress,
+                    error: result.reason?.message || 'Unknown error'
+                });
+            }
+        });
+    }
+    /**
+     * Execute trades sequentially (fallback mode)
+     */
+    async executeSequentialTrades(mintAddress) {
+        const availableWallets = this.getAvailableWallets();
+        for (const walletAddress of availableWallets) {
+            try {
+                const result = await this.executeTrade(walletAddress, mintAddress);
+                console.log(`✅ Sequential trade successful for ${walletAddress}:`, result);
+                this.emit('tradeSuccess', result);
+                // Small delay between trades to avoid overwhelming RPC
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            catch (error) {
+                console.error(`❌ Sequential trade failed for ${walletAddress}:`, error);
+                this.emit('tradeFailed', {
+                    walletAddress,
+                    mintAddress,
+                    error: error instanceof Error ? error.message : 'Unknown error'
+                });
+            }
+        }
+    }
+    /**
+     * Execute single trade for a specific wallet with retry logic
+     */
+    async executeTrade(walletAddress, mintAddress) {
+        const executor = this.executors.get(walletAddress);
+        if (!executor) {
+            throw new Error(`No executor found for wallet ${walletAddress}`);
+        }
+        // Check position limits
+        const activePositions = this.activePositions.get(walletAddress);
+        if (activePositions && activePositions.size >= this.config.maxPositionsPerWallet) {
+            throw new Error(`Wallet ${walletAddress} has reached max positions limit`);
+        }
+        // از ErrorHandler.withRetry برای افزایش پایداری استفاده می‌کنیم
+        return error_handler_1.ErrorHandler.withRetry(async () => {
+            // تبدیل دقیق SOL به lamports
+            const lamports = Math.floor(this.config.buyAmountSol * 1e9);
+            const tradeParams = {
+                mint: new web3_js_1.PublicKey(mintAddress),
+                amount: new anchor_1.BN(lamports),
+                slippagePercent: this.config.slippagePercent
+            };
+            // Execute the trade
+            const result = await executor.buyTokens(tradeParams);
+            // Track position
+            activePositions?.add(mintAddress);
+            return {
+                walletAddress,
+                mintAddress,
+                signature: result.signature,
+                tokensReceived: result.tokensReceived.toString(),
+                solAmount: this.config.buyAmountSol,
+                success: true
+            };
+        }, config_1.CONFIG.MAX_RETRIES || 3, { context: `buy-${mintAddress}`, wallet: walletAddress });
+    }
+    /**
+     * Get wallets available for trading (not at position limit)
+     */
+    getAvailableWallets() {
+        const available = [];
+        for (const [walletAddress, positions] of this.activePositions) {
+            if (positions.size < this.config.maxPositionsPerWallet) {
+                available.push(walletAddress);
+            }
+        }
+        return available;
+    }
+    /**
+     * Start the bot
+     */
+    async start() {
+        if (this.isRunning) {
+            console.log('⚠️ Bot is already running');
             return;
         }
         try {
-            // Initialize RPC connection first
-            await this.initializeRPCManager();
-            if (!this.connection) {
-                throw new Error('❌ امکان اتصال به RPC وجود ندارد');
-            }
-            // Initialize wallet
-            await this.initializeWallet();
-            // Initialize PumpExecutor
-            if (this.wallet && this.connection) {
-                this.pumpExecutor = new pump_executor_1.PumpExecutor(this.wallet, this.connection);
-                console.log('💰 PumpExecutor initialized');
-            }
-            this.isInitialized = true;
-            console.log('✅ BotManager initialized successfully');
-        }
-        catch (error) {
-            console.error('❌ Failed to initialize BotManager:', error);
-            throw error;
-        }
-    }
-    /**
-     * Initialize wallet from private key
-     */
-    async initializeWallet() {
-        try {
-            if (!this.config.walletPrivateKey) {
-                throw new Error('💰 Private key not provided');
-            }
-            let privateKeyBytes;
-            try {
-                // Try base58 first (most common format)
-                privateKeyBytes = Buffer.from(bs58_1.default.decode(this.config.walletPrivateKey));
-            }
-            catch {
-                try {
-                    // Try base64
-                    privateKeyBytes = Buffer.from(this.config.walletPrivateKey, 'base64');
-                }
-                catch {
-                    try {
-                        // Try hex
-                        privateKeyBytes = Buffer.from(this.config.walletPrivateKey, 'hex');
-                    }
-                    catch {
-                        throw new Error('💰 Invalid private key format. Use base58, base64, or hex.');
-                    }
-                }
-            }
-            this.wallet = web3_js_1.Keypair.fromSecretKey(privateKeyBytes);
-            console.log(`💰 Wallet loaded: ${this.wallet.publicKey.toString()}`);
-        }
-        catch (error) {
-            console.error('❌ Failed to initialize wallet:', error);
-            throw error;
-        }
-    }
-    /**
-     * Process buy request from token detector
-     */
-    async processBuyRequest(request) {
-        try {
-            console.log(`🔥 Processing immediate buy request for ${request.tokenAddress}`);
-            // Execute buy with configured amount
-            const buyResult = await this.buyToken(request.tokenAddress, this.config.buyAmount);
-            if (buyResult.success) {
-                console.log('✅ Immediate buy executed successfully:', {
-                    token: request.tokenAddress,
-                    signature: buyResult.signature
-                });
-                this.emit('buySuccess', {
-                    mint: request.tokenAddress,
-                    signature: buyResult.signature
-                });
-                return {
-                    success: true,
-                    signature: buyResult.signature
-                };
-            }
-            else {
-                console.log('❌ Buy failed:', buyResult.error);
-                this.emit('buyFailed', {
-                    mint: request.tokenAddress,
-                    error: buyResult.error
-                });
-                return {
-                    success: false,
-                    error: buyResult.error
-                };
-            }
-        }
-        catch (error) {
-            console.error('❌ Error processing buy request:', error);
-            this.emit('buyFailed', {
-                mint: request.tokenAddress,
-                error: error
-            });
-            return {
-                success: false,
-                error: String(error)
-            };
-        }
-    }
-    /**
-     * Execute buy transaction from ALL wallets simultaneously
-     */
-    async buyTokenParallel(tokenAddress, amount) {
-        try {
-            if (!this.pumpExecutor) {
-                throw new Error('PumpExecutor not initialized');
-            }
-            const buyAmount = amount || this.config.buyAmount;
-            const mint = new web3_js_1.PublicKey(tokenAddress);
-            // دریافت تمام wallet های فعال
-            const walletManager = wallet_manager_1.WalletManager.getInstance();
-            const signatureProviders = walletManager.getAllSignatureProviders();
-            if (signatureProviders.length === 0) {
-                throw new Error('No active wallets available');
-            }
-            console.log(`🎯 PARALLEL BUY: ${buyAmount} SOL from ${signatureProviders.length} wallets for ${tokenAddress}`);
-            this.stats.tradesInitiated++;
-            // اجرای همزمان خرید از تمام wallet ها
-            const buyPromises = signatureProviders.map(async (provider) => {
-                try {
-                    const result = await this.pumpExecutor.buyTokens({
-                        mint,
-                        amount: new anchor_1.BN(Math.floor(buyAmount * web3_js_1.LAMPORTS_PER_SOL)),
-                        slippagePercent: this.config.slippage,
-                        signatureProvider: provider // ارسال signature provider
-                    });
-                    return {
-                        wallet: provider.publicKey,
-                        success: true,
-                        signature: result.signature
-                    };
-                }
-                catch (error) {
-                    return {
-                        wallet: provider.publicKey,
-                        success: false,
-                        error: String(error)
-                    };
-                }
-            });
-            // منتظر تکمیل تمام transaction ها
-            const results = await Promise.allSettled(buyPromises);
-            // تجزیه نتایج
-            const processedResults = results.map(result => result.status === 'fulfilled' ? result.value : {
-                wallet: 'unknown',
-                success: false,
-                error: result.reason
-            });
-            const successfulTransactions = processedResults.filter(r => r.success).length;
-            const totalAttempts = processedResults.length;
-            console.log(`🎊 PARALLEL RESULT: ${successfulTransactions}/${totalAttempts} successful transactions`);
-            if (successfulTransactions > 0) {
-                this.stats.tradesSucceeded++;
-            }
-            else {
-                this.stats.tradesFailed++;
-            }
-            return {
-                success: successfulTransactions > 0,
-                results: processedResults,
-                successfulTransactions,
-                totalAttempts
-            };
-        }
-        catch (error) {
-            this.stats.tradesFailed++;
-            console.error('❌ Parallel buy failed:', error);
-            return {
-                success: false,
-                results: [],
-                successfulTransactions: 0,
-                totalAttempts: 0
-            };
-        }
-    }
-    /**
-     * Execute buy transaction
-     */
-    async buyToken(tokenAddress, amount) {
-        try {
-            if (!this.pumpExecutor) {
-                throw new Error('PumpExecutor not initialized');
-            }
-            this.stats.tradesInitiated++;
-            const buyAmount = amount || this.config.buyAmount;
-            console.log(`🛒 Buying ${buyAmount} SOL worth of ${tokenAddress}`);
-            console.log(`💰 Amount in lamports: ${Math.floor(buyAmount * web3_js_1.LAMPORTS_PER_SOL)}`);
-            const mint = new web3_js_1.PublicKey(tokenAddress);
-            const result = await this.pumpExecutor.buyTokens({
-                mint,
-                amount: new anchor_1.BN(Math.floor(buyAmount * web3_js_1.LAMPORTS_PER_SOL)),
-                slippagePercent: this.config.slippage
-            });
-            this.stats.tradesSucceeded++;
-            console.log(`✅ Buy successful: ${result.signature}`);
-            console.log(`💰 Tokens received: ${result.tokensReceived}`);
-            return {
-                success: true,
-                signature: result.signature
-            };
-        }
-        catch (error) {
-            this.stats.tradesFailed++;
-            console.error('❌ Buy transaction failed:', error);
-            return {
-                success: false,
-                error: String(error)
-            };
-        }
-    }
-    /**
-     * Get bot statistics
-     */
-    getStats() {
-        return { ...this.stats };
-    }
-    /**
-     * Get wallet address
-     */
-    getWalletAddress() {
-        return this.wallet?.publicKey.toString() || 'Not initialized';
-    }
-    /**
-     * Shutdown bot manager
-     */
-    async shutdown() {
-        console.log('🛑 Shutting down BotManager...');
-        this.isInitialized = false;
-        console.log('✅ BotManager shut down');
-    }
-    /**
-     * Test connection and basic functionality
-     */
-    async testConnection() {
-        console.log('🧪 Testing RPC connection and basic functionality...');
-        try {
-            if (!this.connection || !this.wallet) {
-                throw new Error('Connection or wallet not initialized');
-            }
             // Test connection
-            const balance = await this.connection.getBalance(this.wallet.publicKey);
-            console.log(`✅ Connection successful. Wallet balance: ${balance / 1e9} SOL`);
-            // Test config
-            console.log(`📡 RPC Endpoint: ${this.config.rpcUrl}`);
-            console.log(`💰 Trade Amount: ${this.config.buyAmount} SOL`);
-            console.log(`🎯 Profit Target: ${this.config.profitTarget}%`);
+            const isHealthy = await this.connection.testConnection();
+            if (!isHealthy) {
+                throw new Error('Connection health check failed');
+            }
+            this.isRunning = true;
+            console.log('🟢 Bot started successfully');
+            this.emit('started');
         }
         catch (error) {
-            console.error('❌ Connection test failed:', error);
+            console.error('❌ Failed to start bot:', error);
+            this.emit('error', error);
+            throw error;
         }
+    }
+    /**
+     * Stop the bot
+     */
+    async stop() {
+        if (!this.isRunning) {
+            console.log('⚠️ Bot is not running');
+            return;
+        }
+        try {
+            this.isRunning = false;
+            console.log('🔴 Bot stopped');
+            this.emit('stopped');
+        }
+        catch (error) {
+            console.error('❌ Error stopping bot:', error);
+            this.emit('error', error);
+        }
+    }
+    /**
+     * Get bot status
+     */
+    getStatus() {
+        return {
+            isRunning: this.isRunning,
+            totalWallets: this.executors.size,
+            availableWallets: this.getAvailableWallets().length,
+            activePositions: Array.from(this.activePositions.entries()).map(([wallet, positions]) => ({
+                wallet,
+                positionCount: positions.size
+            })),
+            config: this.config
+        };
+    }
+    /**
+     * Update bot configuration
+     */
+    updateConfig(newConfig) {
+        this.config = { ...this.config, ...newConfig };
+        console.log('⚙️ Bot configuration updated:', this.config);
+        this.emit('configUpdated', this.config);
     }
 }
 exports.BotManager = BotManager;
+exports.default = BotManager;
 //# sourceMappingURL=bot-manager.js.map

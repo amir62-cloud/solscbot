@@ -1,30 +1,16 @@
 "use strict";
 /**
  * 🎯 Enhanced Token Detection with Solana CLI Logs
- * این فایل منطق جدید برای پیدا کردن توکن‌های جدید را پیاده می‌کند
- * بر اساس so                const tokenInfo: TokenDetection = {
-                    tokenAddress: cleanAddress,
-                    transactionSignature: signature || '',
-                    blockTime: Date.now(),
-                    logType: this.determineLogType(line)
-                };
-
-                // فیلتر زمانی: فقط توکن‌های جدید (بعد از شروع مانیتورینگ)
-                const timeDiff = tokenInfo.blockTime - this.startTime;
-                if (timeDiff < -60000) { // 1 دقیقه tolerance
-                    console.log(`⏭️ توکن قدیمی نادیده گرفته شد: ${cleanAddress}`);
-                    return;
-                }
-
-                console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
-                
-                // ارسال رویداد
-                this.emit('tokenDetected', tokenInfo);LI command
+ * - منبع: solana logs (برای بیشینه سرعت)
+ * - تریگر: "Program data: Create"
+ * - استخراج mint: از داده Base64 با offset=8 و طول 32 بایت
+ * - جلوگیری از تکرار: Set + پاکسازی دوره‌ای هر ۱۰ دقیقه
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EnhancedTokenDetector = void 0;
 const events_1 = require("events");
 const child_process_1 = require("child_process");
+const web3_js_1 = require("@solana/web3.js");
 class EnhancedTokenDetector extends events_1.EventEmitter {
     constructor() {
         super();
@@ -33,7 +19,11 @@ class EnhancedTokenDetector extends events_1.EventEmitter {
         this.detectedTokens = new Set();
         this.restartAttempts = 0;
         this.maxRestartAttempts = 5;
-        this.startTime = Date.now(); // زمان شروع مانیتورینگ
+        this.cleanupInterval = null;
+        // تنظیم پاکسازی دوره‌ای حافظه هر ۱۰ دقیقه
+        this.cleanupInterval = setInterval(() => {
+            this.clearDetectedTokens();
+        }, 10 * 60 * 1000); // ۱۰ دقیقه
     }
     async startLogMonitoring() {
         if (this.isRunning || this.solanaLogsProcess !== null) {
@@ -95,7 +85,10 @@ class EnhancedTokenDetector extends events_1.EventEmitter {
             const lines = data.split('\n');
             for (const line of lines) {
                 if (line.trim()) {
-                    this.analyzeLogLine(line.trim());
+                    // بررسی برای وجود رشته "Program data: Create"
+                    if (line.includes('Program data: Create')) {
+                        this.extractTokenFromProgramData(line.trim());
+                    }
                 }
             }
         }
@@ -103,104 +96,41 @@ class EnhancedTokenDetector extends events_1.EventEmitter {
             // Silently skip malformed data
         }
     }
-    analyzeLogLine(line) {
+    extractTokenFromProgramData(line) {
         try {
-            // جستجو برای الگوی ایجاد توکن در Pump.fun
-            if (this.isTokenCreationLog(line)) {
-                this.extractTokenFromLine(line);
-            }
-        }
-        catch (error) {
-            // Silently skip malformed logs
-        }
-    }
-    isTokenCreationLog(line) {
-        // الگوهای کلیدی مربوط به ایجاد توکن در Pump.fun
-        return line.includes('Program log: Instruction: Create') ||
-            line.includes('Program log: Instruction: InitializeMint') ||
-            line.includes('CreateMetadataAccountV3') ||
-            line.includes('mint') ||
-            line.includes('Mint') ||
-            line.includes('Initialize');
-    }
-    extractTokenFromLine(line) {
-        try {
-            // استخراج آدرس توکن از خط لاگ
-            const tokenAddress = this.extractTokenAddress(line);
-            if (tokenAddress && !this.detectedTokens.has(tokenAddress)) {
-                this.detectedTokens.add(tokenAddress);
-                const tokenInfo = {
-                    tokenAddress: tokenAddress,
-                    transactionSignature: this.extractTransactionSignature(line) || '',
-                    blockTime: Date.now(),
-                    logType: this.determineLogType(line)
-                };
-                console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
-                // ارسال رویداد
-                this.emit('tokenDetected', tokenInfo);
-                // محدود کردن حافظه
-                if (this.detectedTokens.size > 1000) {
-                    const firstItem = this.detectedTokens.values().next().value;
-                    this.detectedTokens.delete(firstItem);
+            // استخراج رشته Base64 بعد از "Program data: Create"
+            const programDataIndex = line.indexOf('Program data: Create');
+            if (programDataIndex === -1)
+                return;
+            const afterProgramData = line.substring(programDataIndex + 'Program data: Create'.length).trim();
+            // حذف کاراکترهای غیر base64 برای استحکام بیشتر
+            const match = afterProgramData.match(/[A-Za-z0-9+/=]+/);
+            const base64Data = match?.[0];
+            if (!base64Data)
+                return;
+            // تبدیل Base64 به Buffer
+            const buffer = Buffer.from(base64Data, 'base64');
+            // استخراج آدرس mint از بایت هشتم (offset: 8)
+            if (buffer.length >= 40) { // حداقل 32 بایت برای آدرس + 8 بایت offset
+                const mintBytes = buffer.slice(8, 40); // 32 بایت آدرس mint
+                const tokenAddress = new web3_js_1.PublicKey(mintBytes).toString(); // تبدیل به آدرس Solana
+                if (tokenAddress && !this.detectedTokens.has(tokenAddress)) {
+                    this.detectedTokens.add(tokenAddress);
+                    const tokenInfo = {
+                        tokenAddress: tokenAddress,
+                        transactionSignature: '',
+                        blockTime: Date.now(),
+                        logType: 'create'
+                    };
+                    console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
+                    // ارسال رویداد
+                    this.emit('tokenDetected', tokenInfo);
                 }
             }
         }
         catch (error) {
             // Skip extraction errors
         }
-    }
-    extractTokenAddress(line) {
-        try {
-            // الگوهای مختلف برای پیدا کردن آدرس توکن
-            const patterns = [
-                /mint\s+([A-Za-z0-9]{32,44})/i,
-                /create\s+([A-Za-z0-9]{32,44})/i,
-                /token\s+([A-Za-z0-9]{32,44})/i,
-                /([A-Za-z0-9]{32,44})/g // عمومی برای آدرس‌های سولانا
-            ];
-            for (const pattern of patterns) {
-                const matches = line.match(pattern);
-                if (matches) {
-                    for (let i = 1; i < matches.length; i++) {
-                        const address = matches[i];
-                        if (address && this.isValidSolanaAddress(address)) {
-                            return address;
-                        }
-                    }
-                }
-            }
-            return null;
-        }
-        catch (error) {
-            return null;
-        }
-    }
-    isValidSolanaAddress(address) {
-        // Simple validation - Solana addresses are base58 and 32-44 characters
-        const base58Regex = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-        return base58Regex.test(address);
-    }
-    extractTransactionSignature(line) {
-        try {
-            // جستجو برای transaction signature در خط
-            const sigPattern = /([A-Za-z0-9]{64,88})/g;
-            const matches = line.match(sigPattern);
-            if (matches) {
-                // احتمالاً اولین match طولانی transaction signature است
-                return matches.find(match => match.length >= 64) || null;
-            }
-            return null;
-        }
-        catch (error) {
-            return null;
-        }
-    }
-    determineLogType(line) {
-        if (line.toLowerCase().includes('mint2'))
-            return 'mint2';
-        if (line.toLowerCase().includes('mint'))
-            return 'mint';
-        return 'create';
     }
     async stopLogMonitoring() {
         console.log('🛑 Stopping log monitoring...');
@@ -209,7 +139,19 @@ class EnhancedTokenDetector extends events_1.EventEmitter {
             this.solanaLogsProcess.kill('SIGTERM');
             this.solanaLogsProcess = null;
         }
+        // پاکسازی تایمر دوره‌ای برای جلوگیری از memory leak
+        if (this.cleanupInterval) {
+            clearInterval(this.cleanupInterval);
+            this.cleanupInterval = null;
+        }
         console.log('✅ Log monitoring stopped');
+    }
+    // Alias methods for compatibility
+    async start() {
+        return this.startLogMonitoring();
+    }
+    async stop() {
+        return this.stopLogMonitoring();
     }
     isMonitoringActive() {
         return this.isRunning && this.solanaLogsProcess !== null;

@@ -1,4 +1,4 @@
-import { Transaction } from '@solana/web3.js';
+import { Keypair, Transaction } from '@solana/web3.js';
 /**
  * 🔐 اینترفیس SignatureProvider برای ایزوله کردن امضای تراکنش
  */
@@ -62,4 +62,9 @@ export declare class WalletManager {
      * 🎯 دریافت تمام SignatureProvider های فعال برای استفاده همزمان
      */
     getAllSignatureProviders(): SignatureProvider[];
+    /**
+     * 🔑 دریافت تمام Keypair های فعال برای استفاده در BotManager
+     * این متد کلیدی ترین سرویس WalletManager به BotManager است
+     */
+    getKeypairs(): Promise<Keypair[]>;
 }

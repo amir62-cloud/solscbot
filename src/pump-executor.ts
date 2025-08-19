@@ -13,9 +13,8 @@ import {
     getAssociatedTokenAddress,
     createAssociatedTokenAccountInstruction
 } from '@solana/spl-token';
-import { CONFIG } from './config';
 import { AnchorProvider, Program, Wallet, BN } from '@coral-xyz/anchor';
-import { PUMP_FUN_IDL, PUMP_FUN_PROGRAM_ID, BondingCurveAccount } from './pump-fun-idl';
+import { PUMP_FUN_IDL, PUMP_FUN_PROGRAM_ID } from './pump-fun-idl';
 import { SignatureProvider } from './wallet-manager';
 
 // Pump.fun constants
@@ -43,7 +42,7 @@ export interface TradeParams {
 /**
  * 🚀 Pump.fun Buy-Only Trade Executor (No Selling)
  */
-export class PumpFunTradeExecutor {
+export class PumpExecutor {
     private connection: Connection;
     private wallet: Keypair;
     private program: Program;
@@ -52,7 +51,7 @@ export class PumpFunTradeExecutor {
         this.connection = connection;
         this.wallet = wallet;
         
-        // Initialize Anchor program directly
+        // Initialize Anchor program correctly
         const provider = new AnchorProvider(
             this.connection,
             new Wallet(this.wallet),
@@ -107,15 +106,21 @@ export class PumpFunTradeExecutor {
                 );
             }
 
-            // Calculate slippage protection
+            // محاسبه مقدار توکن‌های مورد انتظار قبل از خرید
             const curveState = await this.getBondingCurveState(bondingCurve);
-            const expectedTokens = this.calculateTokensOut(params.amount, curveState);
-            const minTokensOut = expectedTokens.mul(new BN(100 - params.slippagePercent)).div(new BN(100));
+            const tokensOut = this.calculateTokensOut(params.amount, curveState);
+            
+            if (tokensOut.isZero()) {
+                throw new Error("Calculation resulted in zero tokens. Halting transaction.");
+            }
+
+            // Calculate slippage protection
+            const maxSolCost = params.amount.mul(new BN(100 + params.slippagePercent)).div(new BN(100));
 
             // Create buy instruction using Anchor
             const buyIx = await this.program.methods.buy(
                 params.amount,
-                minTokensOut
+                maxSolCost
             ).accounts({
                 global: GLOBAL_ACCOUNT,
                 feeRecipient: FEE_RECIPIENT,
@@ -126,6 +131,7 @@ export class PumpFunTradeExecutor {
                 user: currentWallet,
                 systemProgram: SystemProgram.programId,
                 tokenProgram: TOKEN_PROGRAM_ID,
+                associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
                 rent: SYSVAR_RENT_PUBKEY,
                 eventAuthority: EVENT_AUTHORITY,
                 program: PROGRAM_ID,
@@ -135,6 +141,9 @@ export class PumpFunTradeExecutor {
 
             // ساخت و امضای transaction
             const transaction = new Transaction().add(...instructions);
+            const { blockhash } = await this.connection.getLatestBlockhash('confirmed');
+            transaction.recentBlockhash = blockhash;
+            transaction.feePayer = currentWallet;
             
             let signature: string;
             
@@ -149,7 +158,7 @@ export class PumpFunTradeExecutor {
             }
             
             console.log(`✅ Buy transaction confirmed: ${signature}`);
-            return { signature, tokensReceived: expectedTokens };
+            return { signature, tokensReceived: tokensOut };
         } catch (error) {
             console.error('❌ Buy failed:', error);
             throw error;
@@ -161,33 +170,15 @@ export class PumpFunTradeExecutor {
      */
     private async getBondingCurveState(bondingCurve: PublicKey): Promise<BondingCurveState> {
         try {
-            // ✅ استفاده از Anchor با fallback امن
-            try {
-                const account = await (this.program.account as any).bondingCurve.fetch(bondingCurve);
-                return {
-                    virtualSolReserves: new BN(account.virtualSolReserves),
-                    virtualTokenReserves: new BN(account.virtualTokenReserves),
-                    realSolReserves: new BN(account.realSolReserves || 0),
-                    realTokenReserves: new BN(account.realTokenReserves || 0),
-                    tokenTotalSupply: new BN(account.tokenTotalSupply || 0),
-                    complete: !!account.complete
-                };
-            } catch {
-                // Fallback به روش مستقیم اگر IDL مشکل داشت
-                const accountInfo = await this.connection.getAccountInfo(bondingCurve);
-                if (!accountInfo?.data) {
-                    throw new Error('Bonding curve account not found');
-                }
-                const data = accountInfo.data;
-                return {
-                    virtualSolReserves: new BN(data.readBigUInt64LE(8).toString()),
-                    virtualTokenReserves: new BN(data.readBigUInt64LE(16).toString()),
-                    realSolReserves: new BN(data.readBigUInt64LE(24).toString()),
-                    realTokenReserves: new BN(data.readBigUInt64LE(32).toString()),
-                    tokenTotalSupply: new BN(data.readBigUInt64LE(40).toString()),
-                    complete: data.readUInt8(48) === 1
-                };
-            }
+            const account = await (this.program.account as any).bondingCurve.fetch(bondingCurve);
+            return {
+                virtualSolReserves: new BN(account.virtualSolReserves),
+                virtualTokenReserves: new BN(account.virtualTokenReserves),
+                realSolReserves: new BN(account.realSolReserves || 0),
+                realTokenReserves: new BN(account.realTokenReserves || 0),
+                tokenTotalSupply: new BN(account.tokenTotalSupply || 0),
+                complete: !!account.complete
+            };
         } catch (error) {
             console.error('❌ Failed to get bonding curve state:', error);
             throw error;
@@ -235,5 +226,3 @@ export class PumpFunTradeExecutor {
     }
 
 }
-
-export { PumpFunTradeExecutor as PumpExecutor };

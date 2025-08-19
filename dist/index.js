@@ -10,6 +10,7 @@ const events_1 = require("events");
 const enhanced_detector_1 = require("./enhanced-detector");
 const config_1 = require("./config");
 const bot_manager_1 = require("./bot-manager");
+const wallet_manager_1 = require("./wallet-manager");
 // Simple Logger
 const logger = {
     info: (message, data) => {
@@ -43,19 +44,17 @@ class PumpfunSniperBot extends events_1.EventEmitter {
         }
         // Initialize core components
         this.detector = new enhanced_detector_1.EnhancedTokenDetector();
-        this.manager = new bot_manager_1.BotManager({
-            rpcUrl: config_1.CONFIG.RPC_URL,
-            walletPrivateKey: process.env.SOLANA_PRIVATE_KEY || '',
-            profitTarget: config_1.CONFIG.TAKE_PROFIT_PERCENTAGE,
-            stopLoss: Math.abs(config_1.CONFIG.STOP_LOSS_PERCENTAGE),
-            buyAmount: config_1.CONFIG.TRADE_AMOUNT,
-            slippage: config_1.CONFIG.MAX_SLIPPAGE,
-            priorityFee: config_1.CONFIG.PRIORITY_FEE,
-            maxRetries: config_1.CONFIG.MAX_RETRIES,
-            retryDelay: config_1.CONFIG.RETRY_DELAY,
-            monitoringEnabled: true,
-            ataReclaimEnabled: false
-        });
+        // Create simple bot config for testing
+        const botConfig = {
+            buyAmountSol: config_1.CONFIG.TRADE_AMOUNT,
+            slippagePercent: config_1.CONFIG.MAX_SLIPPAGE,
+            maxPositionsPerWallet: 3,
+            enableParallelTrading: config_1.CONFIG.PARALLEL_TRADING ?? true, // از CONFIG با fallback
+            priorityFee: config_1.CONFIG.PRIORITY_FEE
+        };
+        // Create a simple wallet manager instance for testing
+        const walletManager = wallet_manager_1.WalletManager.getInstance();
+        this.manager = new bot_manager_1.BotManager(walletManager, botConfig);
         this.setupEventListeners();
         this.setupGracefulShutdown();
         logger.info('🤖 PumpfunSniperBot instance created.');
@@ -72,9 +71,9 @@ class PumpfunSniperBot extends events_1.EventEmitter {
         logger.info('🚀 Starting PumpFun Sniper Bot...');
         const startupTime = performance.now();
         try {
-            // Initialize the bot manager
-            await this.manager.initialize();
-            // Start the token detector
+            // Test connection
+            await this.manager.start();
+            // Start the token detector  
             await this.detector.startLogMonitoring();
             this.isRunning = true;
             this.startTime = Date.now();
@@ -100,9 +99,10 @@ class PumpfunSniperBot extends events_1.EventEmitter {
         logger.info('🛑 Initiating graceful shutdown...');
         if (this.statsInterval) {
             clearInterval(this.statsInterval);
+            this.statsInterval = null; // جلوگیری از نشت حافظه
         }
         await this.detector.stopLogMonitoring();
-        await this.manager.shutdown();
+        await this.manager.stop();
         this.isRunning = false;
         const uptime = ((Date.now() - this.startTime) / 1000).toFixed(2);
         logger.info(`✅ Bot stopped gracefully after ${uptime} seconds.`);
@@ -114,21 +114,18 @@ class PumpfunSniperBot extends events_1.EventEmitter {
     setupEventListeners() {
         // Listen for new tokens from the detector
         this.detector.on('tokenDetected', (tokenInfo) => {
-            logger.info(`🎯 Token Detected: ${tokenInfo.tokenAddress}. Forwarding to manager...`);
-            this.manager.processBuyRequest({
-                tokenAddress: tokenInfo.tokenAddress,
-                timestamp: Date.now(),
-                priority: 'immediate'
-            });
+            logger.info(`🎯 Token Detected: ${tokenInfo.tokenAddress}. Processing...`);
+            // Forward to BotManager for immediate processing
+            this.manager.handleDetectedToken(tokenInfo);
         });
         // Listen for successful buys from the manager
-        this.manager.on('buySuccess', (result) => {
-            logger.info(`✅ Buy successful for ${result.mint}`, { signature: result.signature });
+        this.manager.on('tradeSuccess', (result) => {
+            logger.info(`✅ Trade successful`, { result });
             this.emit('tradeCompleted', result);
         });
         // Listen for failed buys from the manager
-        this.manager.on('buyFailed', (result) => {
-            logger.error(`❌ Buy failed for ${result.mint}`, { error: result.error });
+        this.manager.on('tradeFailed', (result) => {
+            logger.error(`❌ Trade failed`, { result });
             this.emit('tradeFailed', result);
         });
         // Forward errors from components
@@ -148,20 +145,20 @@ class PumpfunSniperBot extends events_1.EventEmitter {
      * 📈 Retrieves current bot statistics
      */
     getStats() {
-        const managerStats = this.manager.getStats();
+        const managerStatus = this.manager.getStatus();
         const uptimeSeconds = this.isRunning ? (Date.now() - this.startTime) / 1000 : 0;
         return {
             isRunning: this.isRunning,
             startTime: this.startTime,
             uptime: `${Math.floor(uptimeSeconds / 3600)}h ${Math.floor((uptimeSeconds % 3600) / 60)}m ${Math.floor(uptimeSeconds % 60)}s`,
-            tradesInitiated: managerStats.tradesInitiated || 0,
-            tradesSucceeded: managerStats.tradesSucceeded || 0,
-            tradesFailed: managerStats.tradesFailed || 0,
-            netProfit: managerStats.netProfit || 0,
-            walletAddress: this.manager.getWalletAddress(),
-            solBalance: managerStats.solBalance || 0,
-            activePositions: managerStats.activePositions || 0,
-            rpcEndpoint: config_1.CONFIG.RPC_URL,
+            tradesInitiated: 0, // These would need to be tracked
+            tradesSucceeded: 0,
+            tradesFailed: 0,
+            netProfit: 0,
+            walletAddress: process.env.SOLANA_PRIVATE_KEY ? 'Configured' : 'Not configured',
+            solBalance: 0, // Would need to be fetched
+            activePositions: managerStatus.activePositions?.length || 0,
+            rpcEndpoint: config_1.CONFIG.RPC_URL ?? config_1.CONFIG.RPC_HTTP_LIST?.[0] ?? 'Unknown',
         };
     }
     /**
@@ -197,12 +194,8 @@ async function main() {
         // Log startup success
         logger.info('🎉 PumpFun Sniper Bot is running!');
         logger.info('Press Ctrl+C to stop');
-        // Keep alive
-        process.on('SIGINT', async () => {
-            logger.info('🛑 Shutdown signal received...');
-            await bot.stop();
-            process.exit(0);
-        });
+        // Signal handlers are already set up in setupGracefulShutdown()
+        // No need for duplicate SIGINT handler here
     }
     catch (error) {
         logger.error('❌ Bot startup failed:', error);

@@ -1,24 +1,9 @@
 /**
  * 🎯 Enhanced Token Detection with Solana CLI Logs
- * این فایل منطق جدید برای پیدا کردن توکن‌های جدید را پیاده می‌کند
- * بر اساس so                const tokenInfo: TokenDetection = {
-                    tokenAddress: cleanAddress,
-                    transactionSignature: signature || '',
-                    blockTime: Date.now(),
-                    logType: this.determineLogType(line)
-                };
-
-                // فیلتر زمانی: فقط توکن‌های جدید (بعد از شروع مانیتورینگ)
-                const timeDiff = tokenInfo.blockTime - this.startTime;
-                if (timeDiff < -60000) { // 1 دقیقه tolerance
-                    console.log(`⏭️ توکن قدیمی نادیده گرفته شد: ${cleanAddress}`);
-                    return;
-                }
-
-                console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
-                
-                // ارسال رویداد
-                this.emit('tokenDetected', tokenInfo);LI command
+ * - منبع: solana logs (برای بیشینه سرعت)
+ * - تریگر: "Program data: Create"
+ * - استخراج mint: از داده Base64 با offset=8 و طول 32 بایت
+ * - جلوگیری از تکرار: Set + پاکسازی دوره‌ای هر ۱۰ دقیقه
  */
 import { EventEmitter } from 'events';
 export interface TokenDetection {
@@ -33,18 +18,14 @@ export declare class EnhancedTokenDetector extends EventEmitter {
     private detectedTokens;
     private restartAttempts;
     private maxRestartAttempts;
-    private startTime;
+    private cleanupInterval;
     constructor();
     startLogMonitoring(): Promise<void>;
     private processLogData;
-    private analyzeLogLine;
-    private isTokenCreationLog;
-    private extractTokenFromLine;
-    private extractTokenAddress;
-    private isValidSolanaAddress;
-    private extractTransactionSignature;
-    private determineLogType;
+    private extractTokenFromProgramData;
     stopLogMonitoring(): Promise<void>;
+    start(): Promise<void>;
+    stop(): Promise<void>;
     isMonitoringActive(): boolean;
     getDetectedTokensCount(): number;
     clearDetectedTokens(): void;

@@ -173,6 +173,41 @@ class WalletManager {
         });
         return providers;
     }
+    /**
+     * 🔑 دریافت تمام Keypair های فعال برای استفاده در BotManager
+     * این متد کلیدی ترین سرویس WalletManager به BotManager است
+     */
+    async getKeypairs() {
+        const keypairs = [];
+        // اگر پسورد سراسری تنظیم نشده، سعی کن از متغیر محیطی استفاده کنی
+        const password = this.globalPassword || process.env.WALLET_PASSWORD || 'defaultPassword';
+        for (const [publicKey, walletData] of this.wallets) {
+            if (!walletData.isLocked) {
+                try {
+                    const keypair = await this.decryptPrivateKey(walletData.encryptedPrivateKey, password);
+                    keypairs.push(keypair);
+                }
+                catch (error) {
+                    console.error(`❌ Failed to decrypt wallet ${publicKey}:`, error);
+                }
+            }
+        }
+        // اگر هیچ ولت رمزگشایی شده‌ای نداریم، سعی کن از متغیر محیطی یک ولت بسازی
+        if (keypairs.length === 0) {
+            try {
+                const testPrivateKey = process.env.SOLANA_PRIVATE_KEY;
+                if (testPrivateKey) {
+                    const keypair = web3_js_1.Keypair.fromSecretKey(Buffer.from(testPrivateKey.split(',').map(Number)));
+                    keypairs.push(keypair);
+                    console.log(`✅ Loaded fallback wallet from environment: ${keypair.publicKey.toString()}`);
+                }
+            }
+            catch (error) {
+                console.error('❌ Failed to load fallback wallet from environment:', error);
+            }
+        }
+        return keypairs;
+    }
 }
 exports.WalletManager = WalletManager;
 WalletManager.instance = null;
