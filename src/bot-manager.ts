@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { Keypair, PublicKey } from '@solana/web3.js';
-import { BN } from '@coral-xyz/anchor';
+import BN from 'bn.js';
 import { WalletManager } from './wallet-manager';
 import { EnhancedTokenDetector, TokenDetection } from './enhanced-detector';
 import { PumpExecutor, TradeParams } from './pump-executor';

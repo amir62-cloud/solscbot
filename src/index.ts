@@ -24,7 +24,7 @@ export interface BotStats {
     rpcEndpoint: string;
 }
 
-// Simple Logger
+// Enhanced Logger with Timing
 const logger = {
     info: (message: string, data?: any) => {
         const timestamp = new Date().toISOString();
@@ -37,6 +37,12 @@ const logger = {
     warn: (message: string) => {
         const timestamp = new Date().toISOString();
         console.warn(`[${timestamp}] WARN: ${message}`);
+    },
+    timing: (phase: string, startTime: number) => {
+        const duration = performance.now() - startTime;
+        const timestamp = new Date().toISOString();
+        console.log(`[${timestamp}] ⏱️  TIMING: ${phase} completed in ${duration.toFixed(2)}ms`);
+        return performance.now();
     }
 };
 
@@ -151,9 +157,14 @@ export class PumpfunSniperBot extends EventEmitter {
     private setupEventListeners(): void {
         // Listen for new tokens from the detector
         this.detector.on('tokenDetected', (tokenInfo: TokenDetection) => {
+            const detectionTime = performance.now();
             logger.info(`🎯 Token Detected: ${tokenInfo.tokenAddress}. Processing...`);
+            logger.timing('Token Detection', detectionTime);
+            
             // Forward to BotManager for immediate processing
+            const processingStart = performance.now();
             this.manager.handleDetectedToken(tokenInfo);
+            logger.timing('Forward to BotManager', processingStart);
         });
 
         // Listen for successful buys from the manager
@@ -255,3 +266,6 @@ export async function main(): Promise<void> {
 
 // Export the main class as default
 export default PumpfunSniperBot;
+
+// Auto-run main function
+main().catch(console.error);

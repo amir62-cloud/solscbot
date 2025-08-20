@@ -1,12 +1,16 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PumpExecutor = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const anchor_1 = require("@coral-xyz/anchor");
+const bn_js_1 = __importDefault(require("bn.js"));
 const pump_fun_idl_1 = require("./pump-fun-idl");
 // Pump.fun constants
-const PROGRAM_ID = new web3_js_1.PublicKey(pump_fun_idl_1.PUMP_FUN_PROGRAM_ID);
+const PROGRAM_ID = pump_fun_idl_1.PUMP_FUN_PROGRAM_PUBKEY;
 const GLOBAL_ACCOUNT = new web3_js_1.PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5db6L6w1CrQnJAv");
 const FEE_RECIPIENT = new web3_js_1.PublicKey("CebN5LaNDWxA1jg7Hwy4W4y8A8w7z1TfmFWEKx2Qr7ZM");
 const EVENT_AUTHORITY = new web3_js_1.PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
@@ -19,7 +23,8 @@ class PumpExecutor {
         this.wallet = wallet;
         // Initialize Anchor program correctly
         const provider = new anchor_1.AnchorProvider(this.connection, new anchor_1.Wallet(this.wallet), { commitment: 'confirmed' });
-        this.program = new anchor_1.Program(pump_fun_idl_1.PUMP_FUN_IDL, provider);
+        // Create program with IDL and provider
+        this.program = new anchor_1.Program(pump_fun_idl_1.PUMP_FUN_IDL, provider, PROGRAM_ID);
     }
     /**
      * Get wallet (for external access)
@@ -56,7 +61,7 @@ class PumpExecutor {
                 throw new Error("Calculation resulted in zero tokens. Halting transaction.");
             }
             // Calculate slippage protection
-            const maxSolCost = params.amount.mul(new anchor_1.BN(100 + params.slippagePercent)).div(new anchor_1.BN(100));
+            const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
             // Create buy instruction using Anchor
             const buyIx = await this.program.methods.buy(params.amount, maxSolCost).accounts({
                 global: GLOBAL_ACCOUNT,
@@ -105,11 +110,11 @@ class PumpExecutor {
         try {
             const account = await this.program.account.bondingCurve.fetch(bondingCurve);
             return {
-                virtualSolReserves: new anchor_1.BN(account.virtualSolReserves),
-                virtualTokenReserves: new anchor_1.BN(account.virtualTokenReserves),
-                realSolReserves: new anchor_1.BN(account.realSolReserves || 0),
-                realTokenReserves: new anchor_1.BN(account.realTokenReserves || 0),
-                tokenTotalSupply: new anchor_1.BN(account.tokenTotalSupply || 0),
+                virtualSolReserves: new bn_js_1.default(account.virtualSolReserves),
+                virtualTokenReserves: new bn_js_1.default(account.virtualTokenReserves),
+                realSolReserves: new bn_js_1.default(account.realSolReserves || 0),
+                realTokenReserves: new bn_js_1.default(account.realTokenReserves || 0),
+                tokenTotalSupply: new bn_js_1.default(account.tokenTotalSupply || 0),
                 complete: !!account.complete
             };
         }
@@ -130,7 +135,7 @@ class PumpExecutor {
         const newSolReserves = virtualSolReserves.add(solIn);
         const newTokenReserves = k.div(newSolReserves);
         const tokensOut = virtualTokenReserves.sub(newTokenReserves);
-        return tokensOut.gt(new anchor_1.BN(0)) ? tokensOut : new anchor_1.BN(0);
+        return tokensOut.gt(new bn_js_1.default(0)) ? tokensOut : new bn_js_1.default(0);
     }
     /**
      *  Find bonding curve address for a mint

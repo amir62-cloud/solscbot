@@ -11,7 +11,7 @@ const enhanced_detector_1 = require("./enhanced-detector");
 const config_1 = require("./config");
 const bot_manager_1 = require("./bot-manager");
 const wallet_manager_1 = require("./wallet-manager");
-// Simple Logger
+// Enhanced Logger with Timing
 const logger = {
     info: (message, data) => {
         const timestamp = new Date().toISOString();
@@ -24,6 +24,12 @@ const logger = {
     warn: (message) => {
         const timestamp = new Date().toISOString();
         console.warn(`[${timestamp}] WARN: ${message}`);
+    },
+    timing: (phase, startTime) => {
+        const duration = performance.now() - startTime;
+        const timestamp = new Date().toISOString();
+        console.log(`[${timestamp}] ⏱️  TIMING: ${phase} completed in ${duration.toFixed(2)}ms`);
+        return performance.now();
     }
 };
 /**
@@ -114,9 +120,13 @@ class PumpfunSniperBot extends events_1.EventEmitter {
     setupEventListeners() {
         // Listen for new tokens from the detector
         this.detector.on('tokenDetected', (tokenInfo) => {
+            const detectionTime = performance.now();
             logger.info(`🎯 Token Detected: ${tokenInfo.tokenAddress}. Processing...`);
+            logger.timing('Token Detection', detectionTime);
             // Forward to BotManager for immediate processing
+            const processingStart = performance.now();
             this.manager.handleDetectedToken(tokenInfo);
+            logger.timing('Forward to BotManager', processingStart);
         });
         // Listen for successful buys from the manager
         this.manager.on('tradeSuccess', (result) => {
@@ -204,4 +214,6 @@ async function main() {
 }
 // Export the main class as default
 exports.default = PumpfunSniperBot;
+// Auto-run main function
+main().catch(console.error);
 //# sourceMappingURL=index.js.map

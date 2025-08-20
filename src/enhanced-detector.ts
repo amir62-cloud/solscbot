@@ -105,56 +105,126 @@ export class EnhancedTokenDetector extends EventEmitter {
             
             for (const line of lines) {
                 if (line.trim()) {
-                    // بررسی برای وجود رشته "Program data: Create"
+                    // بررسی برای وجود رشته "Program log: Instruction: Create"
+                    if (line.includes('Program log: Instruction: Create')) {
+                        console.log('🎯 Found CREATE instruction!');
+                        // برای دیباگ - چاپ کل لاگ
+                        const logIndex = lines.indexOf(line);
+                        console.log('📄 Looking for Program data in next 10 lines...');
+                        
+                        // جستجو برای "Program data" در خطوط بعدی
+                        for (let i = logIndex + 1; i < Math.min(logIndex + 10, lines.length); i++) {
+                            if (lines[i].includes('Program data:')) {
+                                console.log('📦 Found Program data:', lines[i].substring(0, 100) + '...');
+                                this.extractTokenFromProgramData(lines[i].trim());
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // همچنین بررسی مستقیم برای "Program data: Create" (روش قبلی)
                     if (line.includes('Program data: Create')) {
+                        console.log('🎯 Found legacy Create format!');
                         this.extractTokenFromProgramData(line.trim());
                     }
                 }
             }
         } catch (error) {
-            // Silently skip malformed data
+            console.error('❌ Error processing log data:', error);
         }
     }
 
     private extractTokenFromProgramData(line: string): void {
         try {
-            // استخراج رشته Base64 بعد از "Program data: Create"
-            const programDataIndex = line.indexOf('Program data: Create');
-            if (programDataIndex === -1) return;
+            console.log('🔍 Extracting token from line:', line.substring(0, 100) + '...');
             
-            const afterProgramData = line.substring(programDataIndex + 'Program data: Create'.length).trim();
+            // استخراج رشته Base64 بعد از "Program data:"
+            let programDataIndex = line.indexOf('Program data:');
+            if (programDataIndex === -1) {
+                console.log('❌ No "Program data:" found');
+                return;
+            }
+            
+            const afterProgramData = line.substring(programDataIndex + 'Program data:'.length).trim();
+            console.log('📄 Program data content:', afterProgramData.substring(0, 50) + '...');
+            
             // حذف کاراکترهای غیر base64 برای استحکام بیشتر
             const match = afterProgramData.match(/[A-Za-z0-9+/=]+/);
             const base64Data = match?.[0];
             
-            if (!base64Data) return;
+            if (!base64Data) {
+                console.log('❌ No valid base64 data found');
+                return;
+            }
+            
+            console.log('🔐 Base64 data length:', base64Data.length);
             
             // تبدیل Base64 به Buffer
             const buffer = Buffer.from(base64Data, 'base64');
+            console.log('📦 Buffer length:', buffer.length);
             
-            // استخراج آدرس mint از بایت هشتم (offset: 8)
-            if (buffer.length >= 40) { // حداقل 32 بایت برای آدرس + 8 بایت offset
-                const mintBytes = buffer.slice(8, 40); // 32 بایت آدرس mint
-                const tokenAddress = new PublicKey(mintBytes).toString(); // تبدیل به آدرس Solana
+            // برای pump.fun، می‌توانیم از آخرین token creation log استفاده کنیم
+            // پیدا کردن آخرین mint address که در logs ظاهر شده
+            const logLines = log.split('\n');
+            let mintAddress = null;
+            
+            // جستجو در logs برای mint address که معمولاً در Program invoke و Program return ظاهر می‌شود
+            for (let i = logLines.length - 1; i >= 0; i--) {
+                const line = logLines[i];
                 
-                if (tokenAddress && !this.detectedTokens.has(tokenAddress)) {
-                    this.detectedTokens.add(tokenAddress);
-                    
-                    const tokenInfo: TokenDetection = {
-                        tokenAddress: tokenAddress,
-                        transactionSignature: '',
-                        blockTime: Date.now(),
-                        logType: 'create'
-                    };
-
-                    console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
-                    
-                    // ارسال رویداد
-                    this.emit('tokenDetected', tokenInfo);
+                // Pattern های مختلف برای پیدا کردن mint address
+                const patterns = [
+                    /\b([A-Za-z0-9]{43,44})\b/g,  // Public key format
+                    /mint:\s*([A-Za-z0-9]{43,44})/,
+                    /token:\s*([A-Za-z0-9]{43,44})/,
+                    /address:\s*([A-Za-z0-9]{43,44})/
+                ];
+                
+                for (const pattern of patterns) {
+                    const matches = line.match(pattern);
+                    if (matches) {
+                        for (const match of matches) {
+                            const address = match.length > 40 ? match : match.split(/[:\s]+/).pop();
+                            if (address && address.length >= 43) {
+                                try {
+                                    const pubkey = new PublicKey(address);
+                                    if (pubkey.toString() !== '11111111111111111111111111111111' && 
+                                        !this.detectedTokens.has(address)) {
+                                        mintAddress = address;
+                                        break;
+                                    }
+                                } catch (e) {
+                                    continue;
+                                }
+                            }
+                        }
+                        if (mintAddress) break;
+                    }
                 }
+                if (mintAddress) break;
             }
+            
+            if (mintAddress) {
+                console.log(`� FOUND TOKEN FROM LOGS: ${mintAddress}`);
+                this.detectedTokens.add(mintAddress);
+                
+                const tokenInfo: TokenDetection = {
+                    tokenAddress: mintAddress,
+                    transactionSignature: '',
+                    blockTime: Date.now(),
+                    logType: 'create'
+                };
+
+                console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
+                
+                // ارسال رویداد
+                this.emit('tokenDetected', tokenInfo);
+                return;
+            }
+            
+            console.log('❌ No valid token address found in any offset');
         } catch (error) {
-            // Skip extraction errors
+            console.error('❌ Error extracting token:', error);
         }
     }
 

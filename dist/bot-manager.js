@@ -1,9 +1,12 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BotManager = void 0;
 const events_1 = require("events");
 const web3_js_1 = require("@solana/web3.js");
-const anchor_1 = require("@coral-xyz/anchor");
+const bn_js_1 = __importDefault(require("bn.js"));
 const pump_executor_1 = require("./pump-executor");
 const connection_1 = require("./connection");
 const error_handler_1 = require("./error-handler");
@@ -145,7 +148,7 @@ class BotManager extends events_1.EventEmitter {
             const lamports = Math.floor(this.config.buyAmountSol * 1e9);
             const tradeParams = {
                 mint: new web3_js_1.PublicKey(mintAddress),
-                amount: new anchor_1.BN(lamports),
+                amount: new bn_js_1.default(lamports),
                 slippagePercent: this.config.slippagePercent
             };
             // Execute the trade

@@ -86,7 +86,7 @@ export const CONFIG = {
     MAX_CONCURRENT_POSITIONS: getEnvNumber('MAX_POSITIONS', 5), // Max 5 positions
     
     // 🎯 Trading Modes
-    AUTO_TRADE_ENABLED: getEnvBoolean('AUTO_TRADE', false), // Disabled by default for safety
+    AUTO_TRADE_ENABLED: getEnvBoolean('AUTO_TRADE_ENABLED', false), // Use correct env var name
     SIMULATION_MODE: getEnvBoolean('SIMULATION_MODE', true), // Enabled by default
     DRY_RUN: getEnvBoolean('DRY_RUN', true), // Safe mode
     

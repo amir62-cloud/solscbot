@@ -1,5 +1,5 @@
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
-import { BN } from '@coral-xyz/anchor';
+import BN from 'bn.js';
 import { SignatureProvider } from './wallet-manager';
 export interface BondingCurveState {
     virtualTokenReserves: BN;
