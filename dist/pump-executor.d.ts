@@ -1,16 +1,9 @@
 import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import BN from 'bn.js';
+import { BondingCurveState } from './platforms/pumpfun';
 export interface SignatureProvider {
     publicKey: string;
     signTransaction: (transaction: Transaction) => Promise<Transaction>;
-}
-export interface BondingCurveState {
-    virtualTokenReserves: BN;
-    virtualSolReserves: BN;
-    realTokenReserves: BN;
-    realSolReserves: BN;
-    tokenTotalSupply: BN;
-    complete: boolean;
 }
 export interface TradeParams {
     mint: PublicKey;
@@ -19,18 +12,24 @@ export interface TradeParams {
     signatureProvider?: SignatureProvider;
 }
 /**
- * 🚀 Pump.fun Buy-Only Trade Executor (No Selling)
+ * 🚀 Pump.fun Trade Executor - Refactored with Chainstack Architecture
+ *
+ * This executor now uses a modular, professional architecture:
+ * - AddressProvider: Handles all address derivations and PDAs
+ * - InstructionBuilder: Creates properly formatted instructions
+ * - CurveManager: Manages bonding curve state and calculations
  */
 export declare class PumpExecutor {
     private connection;
     private wallet;
+    private curveManager;
     constructor(wallet: Keypair, connection: Connection);
     /**
      * Get wallet (for external access)
      */
     get walletKeypair(): Keypair;
     /**
-     * 💰 Buy tokens from bonding curve (main entry point)
+     * 💰 Buy tokens from bonding curve (main entry point - refactored)
      */
     buyTokens(params: TradeParams): Promise<{
         signature: string;
@@ -45,7 +44,7 @@ export declare class PumpExecutor {
      */
     findAssociatedBondingCurveAddress(bondingCurve: PublicKey, mint: PublicKey): Promise<PublicKey>;
     /**
-     * 🔨 Create buy instruction manually (raw instruction building)
+     * Get bonding curve state
      */
-    private createBuyInstruction;
+    getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null>;
 }

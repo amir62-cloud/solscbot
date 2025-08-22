@@ -7,25 +7,22 @@ exports.PumpExecutor = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
-// Pump.fun constants
-const PROGRAM_ID = new web3_js_1.PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
-const GLOBAL_ACCOUNT = new web3_js_1.PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5db6L6w1CrQnJAv");
-const FEE_RECIPIENT = new web3_js_1.PublicKey("CebN5LaNDWxA1jg7Hwy4W4y8A8w7z1TfmFWEKx2Qr7ZM");
-const EVENT_AUTHORITY = new web3_js_1.PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
-// Alternative global account addresses from pump.fun
-const GLOBAL_ACCOUNTS = [
-    new web3_js_1.PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5db6L6w1CrQnJAv"),
-    new web3_js_1.PublicKey("7VTLLtL1xP5oQBYnMNdCWqpPBiuwY6bfPiU6VStSW6S2"),
-];
+// Import our new modular architecture
+const pumpfun_1 = require("./platforms/pumpfun");
 /**
- * 🚀 Pump.fun Buy-Only Trade Executor (No Selling)
+ * 🚀 Pump.fun Trade Executor - Refactored with Chainstack Architecture
+ *
+ * This executor now uses a modular, professional architecture:
+ * - AddressProvider: Handles all address derivations and PDAs
+ * - InstructionBuilder: Creates properly formatted instructions
+ * - CurveManager: Manages bonding curve state and calculations
  */
 class PumpExecutor {
     constructor(wallet, connection) {
         this.connection = connection;
         this.wallet = wallet;
-        // Skip Anchor Program initialization for now - use raw transactions
-        console.log('⚡ PumpExecutor initialized with raw transaction mode');
+        this.curveManager = new pumpfun_1.PumpFunCurveManager(connection);
+        console.log('⚡ PumpExecutor initialized with modular Chainstack-style architecture');
     }
     /**
      * Get wallet (for external access)
@@ -34,35 +31,47 @@ class PumpExecutor {
         return this.wallet;
     }
     /**
-     * 💰 Buy tokens from bonding curve (main entry point)
+     * 💰 Buy tokens from bonding curve (main entry point - refactored)
      */
     async buyTokens(params) {
         try {
             console.log(`🟢 Executing REAL BUY: ${params.amount.toString()} lamports worth of ${params.mint.toString()}`);
             console.log(`📝 Using wallet: ${this.wallet.publicKey.toString()}`);
-            // Find bonding curve addresses
-            const bondingCurve = await this.findBondingCurveAddress(params.mint);
-            const associatedBondingCurve = await this.findAssociatedBondingCurveAddress(bondingCurve, params.mint);
-            // Get user's associated token account
-            const userTokenAccount = await (0, spl_token_1.getAssociatedTokenAddress)(params.mint, this.wallet.publicKey);
-            // Build transaction instructions
+            // 1. Get all required addresses from AddressProvider
+            const addresses = await pumpfun_1.PumpFunAddressProvider.getRequiredAddressesForBuy(params.mint, this.wallet.publicKey);
+            // 2. (Optional) Get current curve state for advanced calculations
+            const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
+            if (curveState) {
+                console.log(`📊 Curve progress: ${this.curveManager.getCurveProgress(curveState).toFixed(2)}%`);
+                console.log(`💰 Current price: ${this.curveManager.calculatePrice(curveState).toFixed(8)} SOL`);
+            }
+            // 3. Build transaction instructions
             const instructions = [];
             // Check if user token account exists, create if not
-            const userTokenAccountInfo = await this.connection.getAccountInfo(userTokenAccount);
+            const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.userTokenAccount);
             if (!userTokenAccountInfo) {
                 const createAtaIx = (0, spl_token_1.createAssociatedTokenAccountInstruction)(this.wallet.publicKey, // payer
-                userTokenAccount, // ata
+                addresses.userTokenAccount, // ata
                 this.wallet.publicKey, // owner
-                params.mint // mint
+                addresses.mint // mint
                 );
                 instructions.push(createAtaIx);
-                console.log(`📝 Adding create ATA instruction for: ${userTokenAccount.toString()}`);
+                console.log(`📝 Adding create ATA instruction for: ${addresses.userTokenAccount.toString()}`);
             }
-            // Build buy instruction manually (without Anchor)
+            // 4. Build buy instruction using InstructionBuilder
             const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
-            const buyIx = await this.createBuyInstruction(params.mint, bondingCurve, associatedBondingCurve, userTokenAccount, params.amount, maxSolCost);
+            const buyIx = pumpfun_1.PumpFunInstructionBuilder.createBuyInstruction({
+                mint: addresses.mint,
+                bondingCurve: addresses.bondingCurve,
+                associatedBondingCurve: addresses.associatedBondingCurve,
+                userTokenAccount: addresses.userTokenAccount,
+                buyer: addresses.buyer,
+                global: addresses.global,
+                amount: params.amount,
+                maxSolCost: maxSolCost
+            });
             instructions.push(buyIx);
-            // Create and send transaction
+            // 5. Create and send transaction (same as before)
             const transaction = new web3_js_1.Transaction().add(...instructions);
             const { blockhash } = await this.connection.getLatestBlockhash('confirmed');
             transaction.recentBlockhash = blockhash;
@@ -78,13 +87,17 @@ class PumpExecutor {
             if (confirmation.value.err) {
                 throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
             }
-            console.log(`✅ Real buy transaction confirmed: ${signature}`);
-            // Estimate tokens received (simplified calculation)
-            const tokensReceived = params.amount.div(new bn_js_1.default(1000)); // Rough estimate
+            console.log(`✅ Modular buy transaction confirmed: ${signature}`);
+            // Calculate tokens received using curve manager
+            let tokensReceived = params.amount.div(new bn_js_1.default(1000)); // Default estimate
+            if (curveState) {
+                tokensReceived = this.curveManager.calculateTokensOut(curveState, params.amount);
+                console.log(`🧮 Calculated tokens received: ${tokensReceived.toString()}`);
+            }
             return { signature, tokensReceived };
         }
         catch (error) {
-            console.error('❌ Real buy failed:', error);
+            console.error('❌ Modular buy failed:', error);
             throw error;
         }
     }
@@ -92,48 +105,20 @@ class PumpExecutor {
      * Find bonding curve address for a mint
      */
     async findBondingCurveAddress(mint) {
-        const [bondingCurve] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("bonding-curve"), mint.toBuffer()], PROGRAM_ID);
-        return bondingCurve;
+        return pumpfun_1.PumpFunAddressProvider.findBondingCurveAddress(mint);
     }
     /**
      * 🔍 Find associated bonding curve address
      */
     async findAssociatedBondingCurveAddress(bondingCurve, mint) {
-        return await (0, spl_token_1.getAssociatedTokenAddress)(mint, bondingCurve, true);
+        return pumpfun_1.PumpFunAddressProvider.findAssociatedBondingCurveAddress(bondingCurve, mint);
     }
     /**
-     * 🔨 Create buy instruction manually (raw instruction building)
+     * Get bonding curve state
      */
-    async createBuyInstruction(mint, bondingCurve, associatedBondingCurve, userTokenAccount, amount, maxSolCost) {
-        // Derive global account properly
-        const [globalAccount] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("global")], PROGRAM_ID);
-        // Pump.fun buy instruction discriminator
-        const discriminator = Buffer.from([102, 6, 61, 18, 1, 218, 235, 234]);
-        // Serialize instruction data
-        const data = Buffer.concat([
-            discriminator,
-            amount.toArrayLike(Buffer, 'le', 8), // amount (u64)
-            maxSolCost.toArrayLike(Buffer, 'le', 8) // max_sol_cost (u64)
-        ]);
-        // Account metas for buy instruction - order matters!
-        const keys = [
-            { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true }, // user
-            { pubkey: mint, isSigner: false, isWritable: false }, // mint
-            { pubkey: bondingCurve, isSigner: false, isWritable: true }, // bondingCurve
-            { pubkey: associatedBondingCurve, isSigner: false, isWritable: true }, // associatedBondingCurve
-            { pubkey: userTokenAccount, isSigner: false, isWritable: true }, // associatedUser
-            { pubkey: globalAccount, isSigner: false, isWritable: false }, // globalAccount
-            { pubkey: web3_js_1.SystemProgram.programId, isSigner: false, isWritable: false }, // systemProgram
-            { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }, // tokenProgram
-            { pubkey: web3_js_1.SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false }, // rent
-            { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false }, // eventAuthority
-            { pubkey: PROGRAM_ID, isSigner: false, isWritable: false } // program
-        ];
-        return new web3_js_1.TransactionInstruction({
-            keys,
-            programId: PROGRAM_ID,
-            data
-        });
+    async getBondingCurveState(mint) {
+        const addresses = await pumpfun_1.PumpFunAddressProvider.getRequiredAddressesForBuy(mint, this.wallet.publicKey);
+        return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }
 exports.PumpExecutor = PumpExecutor;
