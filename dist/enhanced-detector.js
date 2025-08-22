@@ -1,167 +1,143 @@
 "use strict";
 /**
- * 🎯 Enhanced Token Detection with Solana CLI Logs
- * - منبع: solana logs (برای بیشینه سرعت)
- * - تریگر: "Program data: Create"
- * - استخراج mint: از داده Base64 با offset=8 و طول 32 بایت
- * - جلوگیری از تکرار: Set + پاکسازی دوره‌ای هر ۱۰ دقیقه
+ * 🎯 WebSocket Token Detector
+ * Detects new tokens using Solana WebSocket subscription
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EnhancedTokenDetector = void 0;
 const events_1 = require("events");
-const child_process_1 = require("child_process");
 const web3_js_1 = require("@solana/web3.js");
+const config_1 = require("./config");
 class EnhancedTokenDetector extends events_1.EventEmitter {
     constructor() {
         super();
-        this.solanaLogsProcess = null;
+        this.subscriptionId = null;
         this.isRunning = false;
         this.detectedTokens = new Set();
-        this.restartAttempts = 0;
-        this.maxRestartAttempts = 5;
         this.cleanupInterval = null;
-        // تنظیم پاکسازی دوره‌ای حافظه هر ۱۰ دقیقه
+        // Pump.fun program ID
+        this.PUMP_PROGRAM_ID = new web3_js_1.PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+        // Initialize connection using the first RPC endpoint and WebSocket endpoint
+        const rpcUrl = config_1.CONFIG.RPC_HTTP_LIST[0];
+        const wsUrl = config_1.CONFIG.RPC_WSS_LIST[0];
+        this.connection = new web3_js_1.Connection(rpcUrl, {
+            commitment: 'confirmed',
+            wsEndpoint: wsUrl
+        });
+        // Setup cleanup interval to prevent memory leaks
         this.cleanupInterval = setInterval(() => {
-            this.clearDetectedTokens();
-        }, 10 * 60 * 1000); // ۱۰ دقیقه
+            this.cleanupDetectedTokens();
+        }, 10 * 60 * 1000); // Every 10 minutes
     }
+    /**
+     * Start WebSocket monitoring for new tokens
+     */
     async startLogMonitoring() {
-        if (this.isRunning || this.solanaLogsProcess !== null) {
-            console.log('⚠️ Log monitoring already running');
+        if (this.isRunning) {
+            console.log('🔄 WebSocket monitoring is already running');
             return;
         }
-        console.log('🚀 Starting real-time Solana logs monitoring via CLI...');
+        console.log('�� Starting WebSocket token monitoring...');
         try {
+            // Subscribe to program account changes for Pump.fun
+            this.subscriptionId = this.connection.onProgramAccountChange(this.PUMP_PROGRAM_ID, (accountInfo, context) => {
+                this.handleProgramAccountChange(accountInfo, context);
+            }, {
+                commitment: 'confirmed',
+                encoding: 'base64'
+            });
             this.isRunning = true;
-            this.restartAttempts = 0;
-            // آدرس برنامه Pump.fun
-            const PUMP_FUN_PROGRAM_ID = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
-            // اجرای دستور solana logs
-            this.solanaLogsProcess = (0, child_process_1.spawn)('solana', [
-                'logs',
-                PUMP_FUN_PROGRAM_ID,
-                '--commitment',
-                'confirmed'
-            ]);
-            // گوش دادن به خروجی stdout
-            this.solanaLogsProcess.stdout?.on('data', (data) => {
-                this.processLogData(data.toString());
-            });
-            // گوش دادن به خطاها
-            this.solanaLogsProcess.stderr?.on('data', (data) => {
-                console.error('❌ Solana logs stderr:', data.toString().trim());
-            });
-            // مدیریت بسته شدن پروسه
-            this.solanaLogsProcess.on('exit', (code) => {
-                console.log(`🔄 Solana logs process exited with code: ${code}`);
-                this.solanaLogsProcess = null;
-                if (this.isRunning && this.restartAttempts < this.maxRestartAttempts) {
-                    this.restartAttempts++;
-                    console.log(`🔄 Attempting restart ${this.restartAttempts}/${this.maxRestartAttempts}...`);
-                    setTimeout(() => this.startLogMonitoring(), 2000);
-                }
-                else {
-                    this.isRunning = false;
-                }
-            });
-            // مدیریت خطاها
-            this.solanaLogsProcess.on('error', (error) => {
-                console.error('❌ Failed to start solana logs process:', error.message);
-                this.isRunning = false;
-                this.solanaLogsProcess = null;
-            });
-            console.log('✅ Real-time CLI logs monitoring started');
-            console.log('👀 Watching for Pump.fun token creation operations...');
+            console.log('✅ WebSocket monitoring started');
+            console.log('👀 Watching for Pump.fun token creation...');
         }
         catch (error) {
-            console.error('❌ Error starting log monitoring:', error);
-            this.isRunning = false;
-            this.solanaLogsProcess = null;
+            console.error('❌ Failed to start WebSocket monitoring:', error);
+            this.emit('error', error);
+            throw error;
         }
     }
-    processLogData(data) {
-        try {
-            // تقسیم داده‌ها به خطوط جداگانه
-            const lines = data.split('\n');
-            for (const line of lines) {
-                if (line.trim()) {
-                    // بررسی برای وجود رشته "Program data: Create"
-                    if (line.includes('Program data: Create')) {
-                        this.extractTokenFromProgramData(line.trim());
-                    }
-                }
-            }
-        }
-        catch (error) {
-            // Silently skip malformed data
-        }
-    }
-    extractTokenFromProgramData(line) {
-        try {
-            // استخراج رشته Base64 بعد از "Program data: Create"
-            const programDataIndex = line.indexOf('Program data: Create');
-            if (programDataIndex === -1)
-                return;
-            const afterProgramData = line.substring(programDataIndex + 'Program data: Create'.length).trim();
-            // حذف کاراکترهای غیر base64 برای استحکام بیشتر
-            const match = afterProgramData.match(/[A-Za-z0-9+/=]+/);
-            const base64Data = match?.[0];
-            if (!base64Data)
-                return;
-            // تبدیل Base64 به Buffer
-            const buffer = Buffer.from(base64Data, 'base64');
-            // استخراج آدرس mint از بایت هشتم (offset: 8)
-            if (buffer.length >= 40) { // حداقل 32 بایت برای آدرس + 8 بایت offset
-                const mintBytes = buffer.slice(8, 40); // 32 بایت آدرس mint
-                const tokenAddress = new web3_js_1.PublicKey(mintBytes).toString(); // تبدیل به آدرس Solana
-                if (tokenAddress && !this.detectedTokens.has(tokenAddress)) {
-                    this.detectedTokens.add(tokenAddress);
-                    const tokenInfo = {
-                        tokenAddress: tokenAddress,
-                        transactionSignature: '',
-                        blockTime: Date.now(),
-                        logType: 'create'
-                    };
-                    console.log(`🎯 NEW PUMP.FUN TOKEN DETECTED: ${tokenInfo.tokenAddress}`);
-                    // ارسال رویداد
-                    this.emit('tokenDetected', tokenInfo);
-                }
-            }
-        }
-        catch (error) {
-            // Skip extraction errors
-        }
-    }
+    /**
+     * Stop WebSocket monitoring
+     */
     async stopLogMonitoring() {
-        console.log('🛑 Stopping log monitoring...');
-        this.isRunning = false;
-        if (this.solanaLogsProcess) {
-            this.solanaLogsProcess.kill('SIGTERM');
-            this.solanaLogsProcess = null;
+        if (!this.isRunning) {
+            return;
         }
-        // پاکسازی تایمر دوره‌ای برای جلوگیری از memory leak
+        console.log('🛑 Stopping WebSocket monitoring...');
+        try {
+            if (this.subscriptionId !== null) {
+                await this.connection.removeProgramAccountChangeListener(this.subscriptionId);
+                this.subscriptionId = null;
+            }
+            this.isRunning = false;
+            console.log('✅ WebSocket monitoring stopped');
+        }
+        catch (error) {
+            console.error('❌ Error stopping WebSocket monitoring:', error);
+            this.emit('error', error);
+        }
+    }
+    /**
+     * Handle program account changes from WebSocket
+     */
+    handleProgramAccountChange(accountInfo, context) {
+        var _a, _b;
+        try {
+            // Extract token information from account change
+            const tokenAddress = (_a = accountInfo.accountId) === null || _a === void 0 ? void 0 : _a.toString();
+            if (!tokenAddress)
+                return;
+            // Check if we've already detected this token
+            if (this.detectedTokens.has(tokenAddress)) {
+                return;
+            }
+            // Add to detected tokens set
+            this.detectedTokens.add(tokenAddress);
+            // Create token detection object
+            const detection = {
+                tokenAddress,
+                transactionSignature: ((_b = context.slot) === null || _b === void 0 ? void 0 : _b.toString()) || 'unknown',
+                blockTime: Date.now(),
+                logType: 'websocket'
+            };
+            console.log(`🎯 New token detected via WebSocket: ${tokenAddress}`);
+            // Emit the detection event
+            this.emit('tokenDetected', detection);
+        }
+        catch (error) {
+            console.error('❌ Error processing WebSocket account change:', error);
+            this.emit('error', error);
+        }
+    }
+    /**
+     * Clean up old detected tokens to prevent memory leaks
+     */
+    cleanupDetectedTokens() {
+        console.log(`🧹 Cleaning up detected tokens. Current count: ${this.detectedTokens.size}`);
+        // Keep only recent tokens (clear all for now, but in production you might want to keep recent ones)
+        this.detectedTokens.clear();
+        console.log('✅ Token cleanup completed');
+    }
+    /**
+     * Get current status
+     */
+    getStatus() {
+        return {
+            isRunning: this.isRunning,
+            detectedCount: this.detectedTokens.size,
+            subscriptionActive: this.subscriptionId !== null,
+            rpcEndpoint: config_1.CONFIG.RPC_HTTP_LIST[0]
+        };
+    }
+    /**
+     * Clean up resources
+     */
+    destroy() {
         if (this.cleanupInterval) {
             clearInterval(this.cleanupInterval);
             this.cleanupInterval = null;
         }
-        console.log('✅ Log monitoring stopped');
-    }
-    // Alias methods for compatibility
-    async start() {
-        return this.startLogMonitoring();
-    }
-    async stop() {
-        return this.stopLogMonitoring();
-    }
-    isMonitoringActive() {
-        return this.isRunning && this.solanaLogsProcess !== null;
-    }
-    getDetectedTokensCount() {
-        return this.detectedTokens.size;
-    }
-    clearDetectedTokens() {
-        this.detectedTokens.clear();
-        console.log('🗑️ Detected tokens cache cleared');
+        this.stopLogMonitoring().catch(console.error);
     }
 }
 exports.EnhancedTokenDetector = EnhancedTokenDetector;

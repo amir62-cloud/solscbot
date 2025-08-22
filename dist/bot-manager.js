@@ -34,7 +34,7 @@ class BotManager extends events_1.EventEmitter {
     async handleDetectedToken(tokenData) {
         if (!this.isRunning)
             return;
-        const mintAddress = tokenData?.tokenAddress || tokenData?.mint || '';
+        const mintAddress = (tokenData === null || tokenData === void 0 ? void 0 : tokenData.tokenAddress) || (tokenData === null || tokenData === void 0 ? void 0 : tokenData.mint) || '';
         if (!mintAddress) {
             console.warn('⚠️ Detected token event missing mint address:', tokenData);
             return;
@@ -90,6 +90,7 @@ class BotManager extends events_1.EventEmitter {
         const results = await Promise.allSettled(tradePromises);
         // Process results
         results.forEach((result, index) => {
+            var _a;
             const walletAddress = availableWallets[index];
             if (result.status === 'fulfilled') {
                 console.log(`✅ Trade successful for wallet ${walletAddress}:`, result.value);
@@ -101,7 +102,7 @@ class BotManager extends events_1.EventEmitter {
                 this.emit('tradeFailed', {
                     walletAddress,
                     mintAddress,
-                    error: result.reason?.message || 'Unknown error'
+                    error: ((_a = result.reason) === null || _a === void 0 ? void 0 : _a.message) || 'Unknown error'
                 });
             }
         });
@@ -154,7 +155,7 @@ class BotManager extends events_1.EventEmitter {
             // Execute the trade
             const result = await executor.buyTokens(tradeParams);
             // Track position
-            activePositions?.add(mintAddress);
+            activePositions === null || activePositions === void 0 ? void 0 : activePositions.add(mintAddress);
             return {
                 walletAddress,
                 mintAddress,
@@ -238,7 +239,7 @@ class BotManager extends events_1.EventEmitter {
      * Update bot configuration
      */
     updateConfig(newConfig) {
-        this.config = { ...this.config, ...newConfig };
+        this.config = Object.assign(Object.assign({}, this.config), newConfig);
         console.log('⚙️ Bot configuration updated:', this.config);
         this.emit('configUpdated', this.config);
     }

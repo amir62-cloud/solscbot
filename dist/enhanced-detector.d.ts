@@ -1,32 +1,49 @@
 /**
- * 🎯 Enhanced Token Detection with Solana CLI Logs
- * - منبع: solana logs (برای بیشینه سرعت)
- * - تریگر: "Program data: Create"
- * - استخراج mint: از داده Base64 با offset=8 و طول 32 بایت
- * - جلوگیری از تکرار: Set + پاکسازی دوره‌ای هر ۱۰ دقیقه
+ * 🎯 WebSocket Token Detector
+ * Detects new tokens using Solana WebSocket subscription
  */
 import { EventEmitter } from 'events';
 export interface TokenDetection {
     tokenAddress: string;
     transactionSignature: string;
     blockTime: number;
-    logType: 'mint' | 'mint2' | 'create';
+    logType: 'websocket';
 }
 export declare class EnhancedTokenDetector extends EventEmitter {
-    private solanaLogsProcess;
+    private connection;
+    private subscriptionId;
     private isRunning;
     private detectedTokens;
-    private restartAttempts;
-    private maxRestartAttempts;
     private cleanupInterval;
+    private readonly PUMP_PROGRAM_ID;
     constructor();
+    /**
+     * Start WebSocket monitoring for new tokens
+     */
     startLogMonitoring(): Promise<void>;
-    private processLogData;
-    private extractTokenFromProgramData;
+    /**
+     * Stop WebSocket monitoring
+     */
     stopLogMonitoring(): Promise<void>;
-    start(): Promise<void>;
-    stop(): Promise<void>;
-    isMonitoringActive(): boolean;
-    getDetectedTokensCount(): number;
-    clearDetectedTokens(): void;
+    /**
+     * Handle program account changes from WebSocket
+     */
+    private handleProgramAccountChange;
+    /**
+     * Clean up old detected tokens to prevent memory leaks
+     */
+    private cleanupDetectedTokens;
+    /**
+     * Get current status
+     */
+    getStatus(): {
+        isRunning: boolean;
+        detectedCount: number;
+        subscriptionActive: boolean;
+        rpcEndpoint: string;
+    };
+    /**
+     * Clean up resources
+     */
+    destroy(): void;
 }

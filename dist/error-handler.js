@@ -18,6 +18,7 @@ var ErrorType;
 })(ErrorType || (exports.ErrorType = ErrorType = {}));
 class BotError extends Error {
     constructor(info) {
+        var _a;
         super(info.message);
         this.name = 'BotError';
         this.type = info.type;
@@ -27,7 +28,7 @@ class BotError extends Error {
         this.recoverable = info.recoverable;
         this.retryAfter = info.retryAfter;
         // حفظ استک برای دیباگ بهتر
-        if (info.originalError?.stack) {
+        if ((_a = info.originalError) === null || _a === void 0 ? void 0 : _a.stack) {
             this.stack = info.originalError.stack;
         }
         else if (Error.captureStackTrace) {
@@ -45,7 +46,7 @@ class ErrorHandler {
      */
     static classify(error, context) {
         const timestamp = Date.now();
-        const errorMessage = error?.message || error?.toString() || 'Unknown error';
+        const errorMessage = (error === null || error === void 0 ? void 0 : error.message) || (error === null || error === void 0 ? void 0 : error.toString()) || 'Unknown error';
         // اولویت با خطای Rate Limit است تا به اشتباه RPC تشخیص داده نشود
         if (this.isRateLimitError(error)) {
             return new BotError({
@@ -143,27 +144,30 @@ class ErrorHandler {
      * Check if error is RPC-related
      */
     static isRpcError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('rpc') ||
             message.includes('429') ||
             message.includes('internal server error') ||
             message.includes('bad gateway') ||
-            error?.code === 429;
+            (error === null || error === void 0 ? void 0 : error.code) === 429;
     }
     /**
      * Check if error is rate limit
      */
     static isRateLimitError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('rate limit') ||
             message.includes('too many requests') ||
-            error?.code === 429;
+            (error === null || error === void 0 ? void 0 : error.code) === 429;
     }
     /**
      * Check if error is transaction-related
      */
     static isTransactionError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('transaction') ||
             message.includes('insufficient funds') ||
             message.includes('blockhash not found') ||
@@ -174,7 +178,8 @@ class ErrorHandler {
      * Check if transaction error is recoverable
      */
     static isRecoverableTransactionError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         // Non-recoverable transaction errors
         if (message.includes('insufficient funds') ||
             message.includes('account not found') ||
@@ -190,7 +195,8 @@ class ErrorHandler {
      * Check if error is network-related
      */
     static isNetworkError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('network') ||
             message.includes('connection') ||
             message.includes('fetch') ||
@@ -201,16 +207,18 @@ class ErrorHandler {
      * Check if error is timeout-related
      */
     static isTimeoutError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('timeout') ||
             message.includes('timed out') ||
-            error?.code === 'ETIMEDOUT';
+            (error === null || error === void 0 ? void 0 : error.code) === 'ETIMEDOUT';
     }
     /**
      * Check if error is wallet-related
      */
     static isWalletError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('wallet') ||
             message.includes('keypair') ||
             message.includes('private key') ||
@@ -220,7 +228,8 @@ class ErrorHandler {
      * Check if error is parsing-related
      */
     static isParsingError(error) {
-        const message = error?.message?.toLowerCase() || '';
+        var _a;
+        const message = ((_a = error === null || error === void 0 ? void 0 : error.message) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || '';
         return message.includes('parse') ||
             message.includes('invalid json') ||
             message.includes('unexpected token') ||
@@ -236,7 +245,7 @@ class ErrorHandler {
                 return await fn();
             }
             catch (error) {
-                lastError = this.classify(error, { ...context, attempt });
+                lastError = this.classify(error, Object.assign(Object.assign({}, context), { attempt }));
                 console.error(`❌ Attempt ${attempt}/${maxRetries} failed:`, lastError.message);
                 // Don't retry if error is not recoverable
                 if (!lastError.recoverable) {

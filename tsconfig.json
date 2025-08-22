@@ -1,8 +1,9 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
+    "target": "ES2017",
     "module": "CommonJS",
     "lib": ["ES2020"],
+    "types": ["node"],
     "moduleResolution": "node",
     "declaration": true,
     "strict": false,
@@ -25,6 +26,6 @@
     "noUnusedParameters": false,
     "downlevelIteration": true
   },
-  "include": ["src/**/*", "pump-fun-idl.json"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts", "temp_test"]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts"]
 }

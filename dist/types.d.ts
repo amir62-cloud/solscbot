@@ -32,7 +32,6 @@ export interface StartupConfig {
     telegramBotToken?: string;
     telegramChatId?: string;
     autoTradeEnabled: boolean;
-    enableLogs: boolean;
     enableTelegram: boolean;
     rpcUrl?: string;
     buyAmount?: number;

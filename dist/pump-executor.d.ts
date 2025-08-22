@@ -1,6 +1,9 @@
-import { Connection, PublicKey, Keypair } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import BN from 'bn.js';
-import { SignatureProvider } from './wallet-manager';
+export interface SignatureProvider {
+    publicKey: string;
+    signTransaction: (transaction: Transaction) => Promise<Transaction>;
+}
 export interface BondingCurveState {
     virtualTokenReserves: BN;
     virtualSolReserves: BN;
@@ -21,7 +24,6 @@ export interface TradeParams {
 export declare class PumpExecutor {
     private connection;
     private wallet;
-    private program;
     constructor(wallet: Keypair, connection: Connection);
     /**
      * Get wallet (for external access)
@@ -35,19 +37,15 @@ export declare class PumpExecutor {
         tokensReceived: BN;
     }>;
     /**
-     * 📊 Get bonding curve state (safe Anchor fetch with fallback)
-     */
-    private getBondingCurveState;
-    /**
-     * 🧮 Calculate tokens out for SOL in (real bonding curve math with BN)
-     */
-    private calculateTokensOut;
-    /**
-     *  Find bonding curve address for a mint
+     * Find bonding curve address for a mint
      */
     findBondingCurveAddress(mint: PublicKey): Promise<PublicKey>;
     /**
      * 🔍 Find associated bonding curve address
      */
     findAssociatedBondingCurveAddress(bondingCurve: PublicKey, mint: PublicKey): Promise<PublicKey>;
+    /**
+     * 🔨 Create buy instruction manually (raw instruction building)
+     */
+    private createBuyInstruction;
 }

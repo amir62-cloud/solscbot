@@ -17,8 +17,8 @@ exports.POOL_DISCRIMINATOR = Buffer.from([99, 117, 114, 118, 101, 95, 112, 111])
 // 🚀 RPC Configuration - Multi-provider Setup for Reliability
 const RPC_PROVIDERS = {
     HELIUS: {
-        HTTP: getEnvVar('HELIUS_RPC_URL', 'https://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY'),
-        WSS: getEnvVar('HELIUS_WSS_URL', 'wss://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY')
+        HTTP: getEnvVar('HELIUS_RPC_URL', 'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f'),
+        WSS: getEnvVar('HELIUS_WSS_URL', 'wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f')
     },
     QUICKNODE: {
         HTTP: getEnvVar('QUICKNODE_RPC_URL', 'https://api.mainnet-beta.solana.com'),
@@ -33,16 +33,16 @@ const RPC_PROVIDERS = {
 exports.CONFIG = {
     // 🌐 Network Settings
     RPC_HTTP_LIST: [
-        RPC_PROVIDERS.HELIUS.HTTP,
-        RPC_PROVIDERS.QUICKNODE.HTTP,
-        RPC_PROVIDERS.ALCHEMY.HTTP
+        getEnvVar('RPC_HTTP_URL_1', 'https://api.mainnet-beta.solana.com'),
+        getEnvVar('RPC_HTTP_URL_2', 'https://solana-api.projectserum.com'),
+        getEnvVar('RPC_HTTP_URL_3', 'https://rpc.ankr.com/solana')
     ],
     RPC_WSS_LIST: [
-        RPC_PROVIDERS.HELIUS.WSS,
-        RPC_PROVIDERS.QUICKNODE.WSS,
-        RPC_PROVIDERS.ALCHEMY.WSS
+        getEnvVar('RPC_WS_URL_1', 'wss://api.mainnet-beta.solana.com'),
+        getEnvVar('RPC_WS_URL_2', 'wss://solana-api.projectserum.com'),
+        getEnvVar('RPC_WS_URL_3', 'wss://rpc.ankr.com/solana')
     ],
-    RPC_URL: getEnvVar('SOLANA_RPC_URL', RPC_PROVIDERS.HELIUS.HTTP),
+    RPC_URL: getEnvVar('SOLANA_RPC_URL', 'https://api.mainnet-beta.solana.com'),
     // 🔐 Security Settings
     PRIVATE_KEY_ENV_NAME: 'SOLANA_PRIVATE_KEY',
     LOCAL_ONLY: getEnvBoolean('LOCAL_ONLY', false),
@@ -138,19 +138,8 @@ exports.isDevelopment = process.env.NODE_ENV === 'development';
 exports.isProduction = process.env.NODE_ENV === 'production';
 // 🛡️ Safe Config for Different Environments
 exports.SAFE_CONFIG = {
-    DEVELOPMENT: {
-        ...exports.CONFIG,
-        AUTO_TRADE_ENABLED: false,
-        SIMULATION_MODE: true,
-        DRY_RUN: true,
-        TRADE_AMOUNT: 0.001, // Smaller amounts in dev
-        MAX_TRADES_PER_DAY: 10
-    },
-    PRODUCTION: {
-        ...exports.CONFIG,
-        SIMULATION_MODE: false,
-        DRY_RUN: false
-    }
+    DEVELOPMENT: Object.assign(Object.assign({}, exports.CONFIG), { AUTO_TRADE_ENABLED: false, SIMULATION_MODE: true, DRY_RUN: true, TRADE_AMOUNT: 0.001, MAX_TRADES_PER_DAY: 10 }),
+    PRODUCTION: Object.assign(Object.assign({}, exports.CONFIG), { SIMULATION_MODE: false, DRY_RUN: false })
 };
 // 🎯 Get Environment-specific Config
 const getConfig = () => {
