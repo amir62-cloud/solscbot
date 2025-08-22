@@ -89,9 +89,17 @@ exports.CONFIG = {
     TELEGRAM_BOT_TOKEN: getEnvVar('TELEGRAM_BOT_TOKEN', ''),
     TELEGRAM_CHAT_ID: getEnvVar('TELEGRAM_CHAT_ID', ''),
     // 🔧 Advanced Settings
-    PRIORITY_FEE: getEnvNumber('PRIORITY_FEE', 0.0001), // 0.0001 SOL priority fee
+    PRIORITY_FEE: getEnvNumber('PRIORITY_FEE', 0.0001), // 0.0001 SOL priority fee (legacy)
     COMPUTE_UNIT_LIMIT: getEnvNumber('COMPUTE_UNITS', 200000), // 200k compute units
     COMPUTE_UNIT_PRICE: getEnvNumber('COMPUTE_PRICE', 1), // 1 micro-lamport per unit
+    // 🚀 Priority Fee System (Chainstack-style)
+    PRIORITY_FEES: {
+        ENABLE_DYNAMIC: getEnvBoolean('PRIORITY_FEE_DYNAMIC', true), // Enable dynamic fees
+        ENABLE_FIXED: getEnvBoolean('PRIORITY_FEE_FIXED', false), // Enable fixed fees
+        FIXED_AMOUNT: getEnvNumber('PRIORITY_FEE_FIXED_AMOUNT', 100000), // Fixed fee in microlamports
+        EXTRA_PERCENTAGE: getEnvNumber('PRIORITY_FEE_EXTRA_PERCENTAGE', 0.1), // 10% extra
+        HARD_CAP: getEnvNumber('PRIORITY_FEE_HARD_CAP', 500000), // 0.5 SOL hard cap in microlamports
+    },
 };
 // 📡 RPC Endpoint (Backward Compatibility)
 exports.RPC_ENDPOINT = exports.CONFIG.RPC_HTTP_LIST[0];

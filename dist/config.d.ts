@@ -46,6 +46,13 @@ export declare const CONFIG: {
     readonly PRIORITY_FEE: number;
     readonly COMPUTE_UNIT_LIMIT: number;
     readonly COMPUTE_UNIT_PRICE: number;
+    readonly PRIORITY_FEES: {
+        readonly ENABLE_DYNAMIC: boolean;
+        readonly ENABLE_FIXED: boolean;
+        readonly FIXED_AMOUNT: number;
+        readonly EXTRA_PERCENTAGE: number;
+        readonly HARD_CAP: number;
+    };
 };
 export declare const RPC_ENDPOINT: string;
 export declare const PUMP_PROGRAM_ID: string;
@@ -97,6 +104,13 @@ export declare const SAFE_CONFIG: {
         PRIORITY_FEE: number;
         COMPUTE_UNIT_LIMIT: number;
         COMPUTE_UNIT_PRICE: number;
+        PRIORITY_FEES: {
+            readonly ENABLE_DYNAMIC: boolean;
+            readonly ENABLE_FIXED: boolean;
+            readonly FIXED_AMOUNT: number;
+            readonly EXTRA_PERCENTAGE: number;
+            readonly HARD_CAP: number;
+        };
     };
     PRODUCTION: {
         SIMULATION_MODE: boolean;
@@ -138,6 +152,13 @@ export declare const SAFE_CONFIG: {
         PRIORITY_FEE: number;
         COMPUTE_UNIT_LIMIT: number;
         COMPUTE_UNIT_PRICE: number;
+        PRIORITY_FEES: {
+            readonly ENABLE_DYNAMIC: boolean;
+            readonly ENABLE_FIXED: boolean;
+            readonly FIXED_AMOUNT: number;
+            readonly EXTRA_PERCENTAGE: number;
+            readonly HARD_CAP: number;
+        };
     };
 };
 export declare const getConfig: () => {
@@ -180,6 +201,13 @@ export declare const getConfig: () => {
     readonly PRIORITY_FEE: number;
     readonly COMPUTE_UNIT_LIMIT: number;
     readonly COMPUTE_UNIT_PRICE: number;
+    readonly PRIORITY_FEES: {
+        readonly ENABLE_DYNAMIC: boolean;
+        readonly ENABLE_FIXED: boolean;
+        readonly FIXED_AMOUNT: number;
+        readonly EXTRA_PERCENTAGE: number;
+        readonly HARD_CAP: number;
+    };
 };
 export declare const getConfigSummary: () => {
     environment: string;
