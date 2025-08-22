@@ -1,0 +1,96 @@
+import { Connection, Keypair } from '@solana/web3.js';
+import { AutoBuyConfig } from './auto-buyer';
+import { PriorityFeeManager } from './core/priority-fee';
+/**
+ * Statistics for tracking bot performance
+ */
+interface BotStats {
+    tokensDetected: number;
+    buyAttempts: number;
+    successfulBuys: number;
+    totalSpent: number;
+    totalTokens: number;
+    averageExecutionTime: number;
+    uptime: number;
+    startTime: number;
+}
+/**
+ * 🚀 Advanced Pump.fun Sniper Bot with Auto-Buy
+ *
+ * Features:
+ * - Real-time token detection via WebSocket
+ * - Automatic buying with configurable parameters
+ * - Advanced filtering and risk management
+ * - Performance tracking and statistics
+ * - Auto-reconnection with exponential backoff
+ */
+export declare class PumpFunBot {
+    private connection;
+    private wallet;
+    private autoBuyer;
+    private priorityFeeManager?;
+    private ws?;
+    private reconnectAttempts;
+    private maxReconnectAttempts;
+    private reconnectDelay;
+    private isReconnecting;
+    private isActive;
+    private stats;
+    private seenTokens;
+    private config;
+    private filters;
+    constructor(connection: Connection, wallet: Keypair, config?: Partial<AutoBuyConfig>, priorityFeeManager?: PriorityFeeManager);
+    /**
+     * Start the bot with WebSocket connection
+     */
+    start(): Promise<void>;
+    /**
+     * Stop the bot
+     */
+    stop(): Promise<void>;
+    /**
+     * Connect to PumpPortal WebSocket
+     */
+    private connectWebSocket;
+    /**
+     * Handle new token detection
+     */
+    private handleTokenDetection;
+    /**
+     * Apply filters to determine if token should be bought
+     */
+    private passesFilters;
+    /**
+     * Process auto-buy result and update statistics
+     */
+    private processBuyResult;
+    /**
+     * Schedule WebSocket reconnection with exponential backoff
+     */
+    private scheduleReconnect;
+    /**
+     * Start periodic statistics logging
+     */
+    private startStatsLogging;
+    /**
+     * Log current statistics
+     */
+    private logCurrentStats;
+    /**
+     * Log final statistics when stopping
+     */
+    private logFinalStats;
+    /**
+     * Update bot filters
+     */
+    updateFilters(newFilters: Partial<typeof this.filters>): void;
+    /**
+     * Get current bot statistics
+     */
+    getStats(): BotStats;
+    /**
+     * Check if bot is currently active
+     */
+    isRunning(): boolean;
+}
+export {};

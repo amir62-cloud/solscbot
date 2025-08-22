@@ -1,15 +1,16 @@
 /**
- * 🚀 Main entry point for the Solana Sniper Bot
- * 🔥 Mode: WebSocket Detection ONLY
+ * 🚀 Advanced Pump.fun Sniper Bot - Main Entry Point
+ *
+ * Features:
+ * - Real-time WebSocket token detection via pumpporta             logger.info('📡 Initializing Solana connection...');
+        const connection = new Connection(CONFIG.RPC_URL, 'confirmed');   // Step 3: Initialize connection
+        logger.info('📡 Initializing Solana connection...');
+        const connection = new Connection(CONFIG.RPC_URL, 'confirmed');   // Step 3: Initialize connection
+        logger.info('📡 Initializing Solana connection...');
+        const connection = new Connection(CONFIG.RPC_URL, 'confirmed');un
+ * - Automatic buying with configurable parameters
+ * - Advanced filtering and risk management
+ * - Modular Chainstack-style architecture
+ * - Professional priority fee management
  */
-declare const EnhancedTokenDetector: any;
-declare const CONFIG: any, validateConfig: any, getConfigSummary: any;
-declare const BotManager: any;
-declare const WalletManager: any;
-declare const logger: {
-    info: (message: string, data?: any) => void;
-    error: (message: string, error?: any) => void;
-    warn: (message: string) => void;
-    timing: (phase: string, startTime: number) => number;
-};
-declare function main(): Promise<void>;
+export {};

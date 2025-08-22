@@ -1,6 +1,7 @@
 import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
 import { createAssociatedTokenAccountInstruction } from '@solana/spl-token';
 import BN from 'bn.js';
+import WebSocket from 'ws';
 
 // Import our new modular architecture
 import { 
@@ -9,6 +10,9 @@ import {
   PumpFunCurveManager,
   BondingCurveState
 } from './platforms/pumpfun';
+import { PriorityFeeManager } from './core/priority-fee';
+import { AutoBuyer, AutoBuyConfig, TokenInfo } from './auto-buyer';
+import { CONFIG } from './config';
 
 // Custom interface for signature provider
 export interface SignatureProvider {
