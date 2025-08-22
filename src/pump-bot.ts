@@ -2,6 +2,7 @@ import { Connection, PublicKey, Keypair } from '@solana/web3.js';
 import WebSocket from 'ws';
 import { AutoBuyer, AutoBuyConfig, TokenInfo, AutoBuyResult } from './auto-buyer';
 import { PriorityFeeManager } from './core/priority-fee';
+import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
 
 /**
@@ -54,6 +55,7 @@ export class PumpFunBot {
   private wallet: Keypair;
   private autoBuyer: AutoBuyer;
   private priorityFeeManager?: PriorityFeeManager;
+  private tradeLogger: TradeLogger;
   
   // WebSocket management
   private ws?: WebSocket;
@@ -87,6 +89,7 @@ export class PumpFunBot {
     this.connection = connection;
     this.wallet = wallet;
     this.priorityFeeManager = priorityFeeManager;
+    this.tradeLogger = new TradeLogger();
     
     // Initialize configuration
     this.config = {
@@ -94,13 +97,17 @@ export class PumpFunBot {
       ...config
     };
     
-    // Initialize AutoBuyer
+    // Initialize AutoBuyer with TradeLogger
     this.autoBuyer = new AutoBuyer(
       connection,
       wallet,
       this.config,
-      priorityFeeManager
+      priorityFeeManager,
+      this.tradeLogger
     );
+    
+    // Log wallet info
+    this.tradeLogger.logWalletInfo(wallet.publicKey.toString(), 0); // Balance will be updated later
     
     // Initialize stats
     this.stats = {
@@ -161,8 +168,20 @@ export class PumpFunBot {
       this.ws = undefined;
     }
     
+    // Log final session summary
+    this.tradeLogger.logSessionSummary();
+    
     this.logFinalStats();
     console.log('✅ Bot stopped successfully');
+    
+    // Display log file path
+    console.log(`📝 Detailed trade log saved to: ${this.tradeLogger.getLogFilePath()}`);
+    
+    // Display last purchased token if any
+    const lastToken = this.tradeLogger.getLastPurchasedToken();
+    if (lastToken) {
+      console.log(`🪙 Last Purchased Token: ${lastToken}`);
+    }
   }
 
   /**
@@ -242,6 +261,16 @@ export class PumpFunBot {
       console.log(`   🏷️ Symbol: ${message.symbol || 'Unknown'}`);
       console.log(`   💰 Market Cap: ${message.marketCapSol} SOL`);
       console.log(`   🏗️ Creator: ${message.bondingCurveKey}`);
+
+      // Log token detection
+      this.tradeLogger.logTokenDetection({
+        mint: mint,
+        tokenAddress: mintStr,
+        name: message.name,
+        symbol: message.symbol,
+        marketCapSol: message.marketCapSol,
+        bondingCurve: new PublicKey(message.bondingCurveKey)
+      });
 
       // Check if we've already seen this token
       if (this.seenTokens.has(mintStr)) {

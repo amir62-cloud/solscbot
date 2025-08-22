@@ -3,8 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PumpFunAddressProvider = exports.GLOBAL_ACCOUNTS = exports.EVENT_AUTHORITY = exports.FEE_RECIPIENT = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
-const pubkeys_1 = require("../../core/pubkeys");
-// Pump.fun specific constants
+const pubkeys_1 = require("../../core/pubkeys"); // Pump.fun specific constants
 exports.FEE_RECIPIENT = new web3_js_1.PublicKey("CebN5LaNDWxA1jg7Hwy4W4y8A8w7z1TfmFWEKx2Qr7ZM");
 exports.EVENT_AUTHORITY = new web3_js_1.PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
 // Alternative global account addresses from pump.fun (backup options)
@@ -24,25 +23,21 @@ class PumpFunAddressProvider {
      */
     static async getRequiredAddressesForBuy(mint, buyer) {
         const [bondingCurve] = (0, pubkeys_1.findBondingCurvePda)(mint);
-        const [associatedBondingCurve] = (0, pubkeys_1.findAssociatedBondingCurvePda)(mint);
-        const [global] = (0, pubkeys_1.findGlobalPda)();
-        const [eventAuthority] = (0, pubkeys_1.findEventAuthorityPda)();
-        const userTokenAccount = await (0, spl_token_1.getAssociatedTokenAddress)(mint, buyer);
+        const [associatedBondingCurve] = (0, pubkeys_1.findAssociatedBondingCurvePda)(mint, bondingCurve);
+        const userTokenAccount = (0, spl_token_1.getAssociatedTokenAddressSync)(mint, buyer);
         return {
-            // Core accounts
             mint,
-            buyer,
-            // PDAs
             bondingCurve,
             associatedBondingCurve,
-            global,
-            eventAuthority,
-            // Token accounts
             userTokenAccount,
-            // System accounts
-            feeRecipient: exports.FEE_RECIPIENT,
-            // Program IDs
-            pumpFunProgram: pubkeys_1.PUMP_FUN_PROGRAM_ID
+            buyer,
+            global: pubkeys_1.PUMP_FUN_GLOBAL,
+            feeRecipient: pubkeys_1.PUMP_FUN_FEE,
+            systemProgram: pubkeys_1.SYSTEM_PROGRAM_ID,
+            tokenProgram: pubkeys_1.SPL_TOKEN_PROGRAM_ID,
+            associatedTokenProgram: pubkeys_1.SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
+            eventAuthority: pubkeys_1.PUMP_FUN_EVENT_AUTHORITY,
+            program: pubkeys_1.PUMP_FUN_PROGRAM_ID,
         };
     }
     /**

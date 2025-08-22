@@ -67,7 +67,7 @@ exports.CONFIG = {
     MAX_CACHE_SIZE: getEnvNumber('CACHE_SIZE', 2000), // Increased cache
     CACHE_CLEANUP_INTERVAL: getEnvNumber('CACHE_CLEANUP', 300000), // 5 minutes
     // 📍 Position Management
-    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION', 0.01), // 0.01 SOL base
+    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION', 0.0006), // 0.0006 SOL for testing
     MAX_POSITION_SIZE: getEnvNumber('MAX_POSITION', 0.1), // 0.1 SOL max
     MAX_CONCURRENT_POSITIONS: getEnvNumber('MAX_POSITIONS', 5), // Max 5 positions
     // 🎯 Trading Modes

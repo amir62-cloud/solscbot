@@ -187,6 +187,12 @@ async function main(): Promise<void> {
             botConfig,
             priorityFeeManager
         );
+        
+        // Update wallet balance in trade logger
+        const currentBalance = await connection.getBalance(wallet.publicKey);
+        const currentBalanceSol = currentBalance / 1e9;
+        // Note: The bot's trade logger will be automatically initialized with wallet info
+        
         nextTime = logger.timing('Bot Initialization', nextTime);
         
         // Step 7: Setup graceful shutdown

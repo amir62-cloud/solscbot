@@ -7,13 +7,11 @@ export declare const SPL_ASSOCIATED_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SYSVAR_RENT_ID: PublicKey;
 export declare const PUMP_FUN_PROGRAM_ID: PublicKey;
 export declare const METADATA_PROGRAM_ID: PublicKey;
+export declare const PUMP_FUN_GLOBAL: PublicKey;
+export declare const PUMP_FUN_FEE: PublicKey;
+export declare const PUMP_FUN_EVENT_AUTHORITY: PublicKey;
 /**
- * Find Global PDA for Pump.fun program
- * @returns [PublicKey, bump]
- */
-export declare function findGlobalPda(): [PublicKey, number];
-/**
- * Find Event Authority PDA for Pump.fun program
+ * Find Event Authority PDA for Pump.fun program (backup method)
  * @returns [PublicKey, bump]
  */
 export declare function findEventAuthorityPda(): [PublicKey, number];
@@ -24,11 +22,13 @@ export declare function findEventAuthorityPda(): [PublicKey, number];
  */
 export declare function findBondingCurvePda(mint: PublicKey): [PublicKey, number];
 /**
- * Find Associated Bonding Curve PDA for a mint
+ * Find Associated Bonding Curve (ATA of bonding curve for the token)
+ * This is an Associated Token Account (ATA) calculation, not a PDA
  * @param mint The mint public key
+ * @param bondingCurve The bonding curve public key
  * @returns [PublicKey, bump]
  */
-export declare function findAssociatedBondingCurvePda(mint: PublicKey): [PublicKey, number];
+export declare function findAssociatedBondingCurvePda(mint: PublicKey, bondingCurve: PublicKey): [PublicKey, number];
 /**
  * Find Metadata PDA for a mint (Metaplex standard)
  * @param mint The mint public key

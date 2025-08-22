@@ -157,6 +157,10 @@ async function main() {
             maxMarketCap: 50.0 // Maximum 50 SOL market cap for entry
         };
         const bot = new pump_bot_1.PumpFunBot(connection, wallet, botConfig, priorityFeeManager);
+        // Update wallet balance in trade logger
+        const currentBalance = await connection.getBalance(wallet.publicKey);
+        const currentBalanceSol = currentBalance / 1e9;
+        // Note: The bot's trade logger will be automatically initialized with wallet info
         nextTime = logger.timing('Bot Initialization', nextTime);
         // Step 7: Setup graceful shutdown
         const shutdown = async () => {

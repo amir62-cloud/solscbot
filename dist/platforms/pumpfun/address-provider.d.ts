@@ -14,14 +14,17 @@ export declare class PumpFunAddressProvider {
      */
     static getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey): Promise<{
         mint: PublicKey;
-        buyer: PublicKey;
         bondingCurve: PublicKey;
         associatedBondingCurve: PublicKey;
-        global: PublicKey;
-        eventAuthority: PublicKey;
         userTokenAccount: PublicKey;
+        buyer: PublicKey;
+        global: PublicKey;
         feeRecipient: PublicKey;
-        pumpFunProgram: PublicKey;
+        systemProgram: PublicKey;
+        tokenProgram: PublicKey;
+        associatedTokenProgram: PublicKey;
+        eventAuthority: PublicKey;
+        program: PublicKey;
     }>;
     /**
      * Get all required addresses for a sell operation
@@ -31,14 +34,17 @@ export declare class PumpFunAddressProvider {
      */
     static getRequiredAddressesForSell(mint: PublicKey, seller: PublicKey): Promise<{
         mint: PublicKey;
-        buyer: PublicKey;
         bondingCurve: PublicKey;
         associatedBondingCurve: PublicKey;
-        global: PublicKey;
-        eventAuthority: PublicKey;
         userTokenAccount: PublicKey;
+        buyer: PublicKey;
+        global: PublicKey;
         feeRecipient: PublicKey;
-        pumpFunProgram: PublicKey;
+        systemProgram: PublicKey;
+        tokenProgram: PublicKey;
+        associatedTokenProgram: PublicKey;
+        eventAuthority: PublicKey;
+        program: PublicKey;
     }>;
     /**
      * Find bonding curve address for a mint (legacy method for compatibility)

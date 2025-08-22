@@ -7,6 +7,7 @@ import {
   PumpFunCurveManager
 } from './platforms/pumpfun';
 import { PriorityFeeManager } from './core/priority-fee';
+import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
 
 /**
@@ -67,18 +68,21 @@ export class AutoBuyer {
   private config: AutoBuyConfig;
   private curveManager: PumpFunCurveManager;
   private priorityFeeManager?: PriorityFeeManager;
+  private tradeLogger: TradeLogger;
 
   constructor(
     connection: Connection,
     wallet: Keypair,
     config: AutoBuyConfig,
-    priorityFeeManager?: PriorityFeeManager
+    priorityFeeManager?: PriorityFeeManager,
+    tradeLogger?: TradeLogger
   ) {
     this.connection = connection;
     this.wallet = wallet;
     this.config = config;
     this.curveManager = new PumpFunCurveManager(connection);
     this.priorityFeeManager = priorityFeeManager;
+    this.tradeLogger = tradeLogger || new TradeLogger();
 
     console.log(`🤖 AutoBuyer initialized:`);
     console.log(`   💰 Buy Amount: ${config.buyAmountSol} SOL`);
@@ -96,18 +100,43 @@ export class AutoBuyer {
   async executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult> {
     const startTime = Date.now();
     
+    // Start logging this trade
+    const tradeId = this.tradeLogger.logBuyStart(
+      tokenInfo.mint.toString(), 
+      this.config.buyAmountSol
+    );
+    
     try {
       console.log(`🎯 AUTO-BUY TRIGGERED for ${tokenInfo.mint.toString()}`);
+      this.tradeLogger.logBuyStep(tradeId, 'AUTO_BUY_TRIGGERED', {
+        token_mint: tokenInfo.mint.toString(),
+        token_name: tokenInfo.name,
+        token_symbol: tokenInfo.symbol,
+        buy_amount_sol: this.config.buyAmountSol
+      });
       
       // 1. Wait for stabilization if configured
       if (this.config.stabilizationDelay > 0) {
         console.log(`⏳ Waiting ${this.config.stabilizationDelay}ms for market stabilization...`);
+        this.tradeLogger.logBuyStep(tradeId, 'STABILIZATION_WAIT', {
+          delay_ms: this.config.stabilizationDelay
+        });
         await this.sleep(this.config.stabilizationDelay);
       }
 
       // 2. Pre-flight checks
+      const preflightStart = Date.now();
       const preflightResult = await this.preflightChecks(tokenInfo);
+      const preflightDuration = Date.now() - preflightStart;
+      
+      this.tradeLogger.logBuyStep(tradeId, 'PREFLIGHT_CHECKS', {
+        passed: preflightResult.passed,
+        reason: preflightResult.reason || 'All checks passed',
+        duration_ms: preflightDuration
+      }, preflightDuration);
+      
       if (!preflightResult.passed) {
+        this.tradeLogger.logBuyResult(tradeId, false, undefined, undefined, undefined, undefined, preflightResult.reason);
         return {
           success: false,
           error: preflightResult.reason,
@@ -120,8 +149,30 @@ export class AutoBuyer {
       for (let attempt = 1; attempt <= this.config.maxRetries; attempt++) {
         try {
           console.log(`🔄 Buy attempt ${attempt}/${this.config.maxRetries}`);
+          this.tradeLogger.logBuyStep(tradeId, 'BUY_ATTEMPT', {
+            attempt_number: attempt,
+            max_retries: this.config.maxRetries
+          });
           
-          const result = await this.executeSingleBuy(tokenInfo);
+          const attemptStart = Date.now();
+          const result = await this.executeSingleBuy(tokenInfo, tradeId);
+          const attemptDuration = Date.now() - attemptStart;
+          
+          this.tradeLogger.logBuyStep(tradeId, 'BUY_SUCCESS', {
+            attempt_number: attempt,
+            signature: result.signature,
+            tokens_received: result.tokensReceived.toString(),
+            duration_ms: attemptDuration
+          }, attemptDuration);
+          
+          this.tradeLogger.logBuyResult(
+            tradeId, 
+            true, 
+            result.signature, 
+            result.tokensReceived.toNumber(),
+            result.finalPrice,
+            result.slippageActual
+          );
           
           return {
             success: true,
@@ -136,26 +187,41 @@ export class AutoBuyer {
           lastError = error;
           console.error(`❌ Attempt ${attempt} failed:`, error);
           
+          this.tradeLogger.logBuyStep(tradeId, 'BUY_ATTEMPT_FAILED', {
+            attempt_number: attempt,
+            error: error.toString()
+          });
+          
           if (attempt < this.config.maxRetries) {
             const waitTime = Math.min(1000 * Math.pow(2, attempt - 1), 5000); // Exponential backoff, max 5s
             console.log(`⏱️ Retrying in ${waitTime}ms...`);
+            this.tradeLogger.logBuyStep(tradeId, 'RETRY_WAIT', {
+              wait_time_ms: waitTime,
+              next_attempt: attempt + 1
+            });
             await this.sleep(waitTime);
           }
         }
       }
 
       // All attempts failed
+      const errorMessage = `All ${this.config.maxRetries} attempts failed. Last error: ${lastError}`;
+      this.tradeLogger.logBuyResult(tradeId, false, undefined, undefined, undefined, undefined, errorMessage);
+      
       return {
         success: false,
-        error: `All ${this.config.maxRetries} attempts failed. Last error: ${lastError}`,
+        error: errorMessage,
         executionTimeMs: Date.now() - startTime
       };
 
     } catch (error) {
       console.error('💥 Fatal error in auto-buy:', error);
+      const errorMessage = `Fatal error: ${error}`;
+      this.tradeLogger.logBuyResult(tradeId, false, undefined, undefined, undefined, undefined, errorMessage);
+      
       return {
         success: false,
-        error: `Fatal error: ${error}`,
+        error: errorMessage,
         executionTimeMs: Date.now() - startTime
       };
     }
@@ -225,23 +291,42 @@ export class AutoBuyer {
   /**
    * Execute single buy attempt
    */
-  private async executeSingleBuy(tokenInfo: TokenInfo): Promise<{
+  private async executeSingleBuy(tokenInfo: TokenInfo, tradeId: string): Promise<{
     signature: string;
     tokensReceived: BN;
     finalPrice: number;
     slippageActual: number;
   }> {
     // 1. Get all required addresses
+    const addressStart = Date.now();
     const addresses = await PumpFunAddressProvider.getRequiredAddressesForBuy(
       tokenInfo.mint,
       this.wallet.publicKey
     );
+    const addressDuration = Date.now() - addressStart;
+    
+    this.tradeLogger.logBuyStep(tradeId, 'ADDRESS_RESOLUTION', {
+      mint: addresses.mint.toString(),
+      bonding_curve: addresses.bondingCurve.toString(),
+      user_token_account: addresses.userTokenAccount.toString(),
+      duration_ms: addressDuration
+    }, addressDuration);
 
     // 2. Get current curve state for calculations
+    const curveStart = Date.now();
     const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
+    const curveDuration = Date.now() - curveStart;
+    
     if (!curveState) {
       throw new Error('Unable to fetch curve state');
     }
+    
+    this.tradeLogger.logBuyStep(tradeId, 'CURVE_STATE_FETCH', {
+      curve_progress: this.curveManager.getCurveProgress(curveState),
+      current_price: this.curveManager.calculatePrice(curveState),
+      real_sol_reserves: curveState.realSolReserves.toNumber() / 1e9,
+      duration_ms: curveDuration
+    }, curveDuration);
 
     // 3. Calculate amounts
     const buyAmountLamports = new BN(this.config.buyAmountSol * 1e9);
@@ -251,6 +336,14 @@ export class AutoBuyer {
     const expectedTokens = this.curveManager.calculateTokensOut(curveState, buyAmountLamports);
     const preBuyPrice = this.curveManager.calculatePrice(curveState);
 
+    this.tradeLogger.logBuyStep(tradeId, 'AMOUNT_CALCULATION', {
+      buy_amount_lamports: buyAmountLamports.toString(),
+      max_sol_cost: maxSolCost.toString(),
+      expected_tokens: expectedTokens.toString(),
+      pre_buy_price: preBuyPrice,
+      max_slippage: this.config.maxSlippage
+    });
+
     console.log(`📋 Trade Details:`);
     console.log(`   💰 Buy Amount: ${this.config.buyAmountSol} SOL`);
     console.log(`   🎯 Expected Tokens: ${(expectedTokens.toNumber() / 1e6).toFixed(6)}`);
@@ -259,6 +352,7 @@ export class AutoBuyer {
 
     // 4. Build transaction
     const instructions = [];
+    const txStart = Date.now();
 
     // Check if user token account exists, create if not
     const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.userTokenAccount);
@@ -271,9 +365,13 @@ export class AutoBuyer {
       );
       instructions.push(createAtaIx);
       console.log(`📝 Adding create ATA instruction`);
+      this.tradeLogger.logBuyStep(tradeId, 'CREATE_ATA_INSTRUCTION', {
+        user_token_account: addresses.userTokenAccount.toString()
+      });
     }
 
     // Add priority fee if enabled
+    let priorityFeeAmount = 0;
     if (this.config.usePriorityFee && this.priorityFeeManager) {
       const priorityFee = await this.priorityFeeManager.calculatePriorityFee([
         addresses.bondingCurve,
@@ -281,9 +379,12 @@ export class AutoBuyer {
       ]);
       
       if (priorityFee) {
-        // Note: Priority fee logic would go here
-        // This would require additional Solana transaction modifiers
-        console.log(`🚀 Priority fee: ${priorityFee} microlamports`);
+        priorityFeeAmount = priorityFee / 1e6; // Convert microlamports to SOL
+        console.log(`🚀 Priority fee: ${priorityFee} microlamports (${priorityFeeAmount.toFixed(8)} SOL)`);
+        this.tradeLogger.logBuyStep(tradeId, 'PRIORITY_FEE_CALCULATION', {
+          priority_fee_microlamports: priorityFee,
+          priority_fee_sol: priorityFeeAmount
+        });
       }
     }
 
@@ -300,6 +401,12 @@ export class AutoBuyer {
     });
 
     instructions.push(buyIx);
+    
+    this.tradeLogger.logBuyStep(tradeId, 'INSTRUCTION_BUILDING', {
+      instruction_count: instructions.length,
+      has_create_ata: !userTokenAccountInfo,
+      has_priority_fee: priorityFeeAmount > 0
+    });
 
     // 5. Create and send transaction
     const transaction = new Transaction().add(...instructions);
@@ -309,23 +416,59 @@ export class AutoBuyer {
 
     // Sign and send
     transaction.sign(this.wallet);
+    const txDuration = Date.now() - txStart;
+    
+    this.tradeLogger.logBuyStep(tradeId, 'TRANSACTION_BUILDING', {
+      blockhash: blockhash,
+      fee_payer: this.wallet.publicKey.toString(),
+      duration_ms: txDuration
+    }, txDuration);
+
+    const sendStart = Date.now();
     const signature = await this.connection.sendRawTransaction(transaction.serialize(), {
       skipPreflight: false,
       preflightCommitment: 'confirmed'
     });
+    const sendDuration = Date.now() - sendStart;
 
     console.log(`🚀 Transaction sent: ${signature}`);
+    this.tradeLogger.logBuyStep(tradeId, 'TRANSACTION_SENT', {
+      signature: signature,
+      duration_ms: sendDuration
+    }, sendDuration);
 
     // 6. Confirm transaction
+    const confirmStart = Date.now();
     const confirmation = await this.connection.confirmTransaction(signature, 'confirmed');
+    const confirmDuration = Date.now() - confirmStart;
+    
     if (confirmation.value.err) {
       throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
     }
 
+    this.tradeLogger.logBuyStep(tradeId, 'TRANSACTION_CONFIRMED', {
+      signature: signature,
+      confirmation_status: 'confirmed',
+      duration_ms: confirmDuration
+    }, confirmDuration);
+
     console.log(`✅ AUTO-BUY SUCCESS: ${signature}`);
 
-    // 7. Calculate actual results
-    const tokensReceived = expectedTokens; // Simplified - in reality, parse transaction logs
+    // 7. Calculate and log fees
+    const txInfo = await this.connection.getTransaction(signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0
+    });
+    
+    let transactionFee = 0;
+    if (txInfo?.meta?.fee) {
+      transactionFee = txInfo.meta.fee / 1e9; // Convert lamports to SOL
+    }
+    
+    this.tradeLogger.logFees(tradeId, transactionFee, priorityFeeAmount);
+
+    // 8. Calculate actual results (simplified for now)
+    const tokensReceived = expectedTokens; // In reality, parse transaction logs
     const actualSlippage = 0; // Would calculate from actual execution
 
     return {

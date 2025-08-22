@@ -1,15 +1,16 @@
 import { PublicKey } from '@solana/web3.js';
-import { getAssociatedTokenAddress } from '@solana/spl-token';
-import { 
+import { getAssociatedTokenAddressSync } from '@solana/spl-token';
+import {
   PUMP_FUN_PROGRAM_ID,
+  PUMP_FUN_GLOBAL,
+  PUMP_FUN_FEE,
+  PUMP_FUN_EVENT_AUTHORITY,
+  SYSTEM_PROGRAM_ID,
+  SPL_TOKEN_PROGRAM_ID,
+  SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
   findBondingCurvePda,
-  findAssociatedBondingCurvePda,
-  findGlobalPda,
-  findEventAuthorityPda,
-  getAta
-} from '../../core/pubkeys';
-
-// Pump.fun specific constants
+  findAssociatedBondingCurvePda
+} from '../../core/pubkeys';// Pump.fun specific constants
 export const FEE_RECIPIENT = new PublicKey("CebN5LaNDWxA1jg7Hwy4W4y8A8w7z1TfmFWEKx2Qr7ZM");
 export const EVENT_AUTHORITY = new PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
 
@@ -30,33 +31,37 @@ export class PumpFunAddressProvider {
    * @param buyer Buyer's wallet public key
    * @returns Object containing all required addresses
    */
-  static async getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey) {
+  static async getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey): Promise<{
+    mint: PublicKey;
+    bondingCurve: PublicKey;
+    associatedBondingCurve: PublicKey;
+    userTokenAccount: PublicKey;
+    buyer: PublicKey;
+    global: PublicKey;
+    feeRecipient: PublicKey;
+    systemProgram: PublicKey;
+    tokenProgram: PublicKey;
+    associatedTokenProgram: PublicKey;
+    eventAuthority: PublicKey;
+    program: PublicKey;
+  }> {
     const [bondingCurve] = findBondingCurvePda(mint);
-    const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint);
-    const [global] = findGlobalPda();
-    const [eventAuthority] = findEventAuthorityPda();
-    
-    const userTokenAccount = await getAssociatedTokenAddress(mint, buyer);
+    const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint, bondingCurve);
+    const userTokenAccount = getAssociatedTokenAddressSync(mint, buyer);
 
     return {
-      // Core accounts
       mint,
-      buyer,
-      
-      // PDAs
       bondingCurve,
       associatedBondingCurve,
-      global,
-      eventAuthority,
-      
-      // Token accounts
       userTokenAccount,
-      
-      // System accounts
-      feeRecipient: FEE_RECIPIENT,
-      
-      // Program IDs
-      pumpFunProgram: PUMP_FUN_PROGRAM_ID
+      buyer,
+      global: PUMP_FUN_GLOBAL,
+      feeRecipient: PUMP_FUN_FEE,
+      systemProgram: SYSTEM_PROGRAM_ID,
+      tokenProgram: SPL_TOKEN_PROGRAM_ID,
+      associatedTokenProgram: SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
+      eventAuthority: PUMP_FUN_EVENT_AUTHORITY,
+      program: PUMP_FUN_PROGRAM_ID,
     };
   }
 

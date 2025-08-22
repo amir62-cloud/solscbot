@@ -29,6 +29,7 @@ export declare class PumpFunBot {
     private wallet;
     private autoBuyer;
     private priorityFeeManager?;
+    private tradeLogger;
     private ws?;
     private reconnectAttempts;
     private maxReconnectAttempts;

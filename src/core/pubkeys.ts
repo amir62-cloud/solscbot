@@ -18,19 +18,13 @@ export const PUMP_FUN_PROGRAM_ID = new PublicKey(PUMP_FUN_PROGRAM_ADDRESS);
 // Metaplex metadata program
 export const METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 
-/**
- * Find Global PDA for Pump.fun program
- * @returns [PublicKey, bump]
- */
-export function findGlobalPda(): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('global')], 
-    PUMP_FUN_PROGRAM_ID
-  );
-}
+// Pump.fun Fixed Addresses (from Chainstack reference)
+export const PUMP_FUN_GLOBAL = new PublicKey('4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf');
+export const PUMP_FUN_FEE = new PublicKey('CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM');
+export const PUMP_FUN_EVENT_AUTHORITY = new PublicKey('Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1');
 
 /**
- * Find Event Authority PDA for Pump.fun program
+ * Find Event Authority PDA for Pump.fun program (backup method)
  * @returns [PublicKey, bump]
  */
 export function findEventAuthorityPda(): [PublicKey, number] {
@@ -53,18 +47,20 @@ export function findBondingCurvePda(mint: PublicKey): [PublicKey, number] {
 }
 
 /**
- * Find Associated Bonding Curve PDA for a mint
+ * Find Associated Bonding Curve (ATA of bonding curve for the token)
+ * This is an Associated Token Account (ATA) calculation, not a PDA
  * @param mint The mint public key
+ * @param bondingCurve The bonding curve public key
  * @returns [PublicKey, bump]
  */
-export function findAssociatedBondingCurvePda(mint: PublicKey): [PublicKey, number] {
+export function findAssociatedBondingCurvePda(mint: PublicKey, bondingCurve: PublicKey): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
     [
-      Buffer.from('bonding-curve'),
+      bondingCurve.toBuffer(),
+      SPL_TOKEN_PROGRAM_ID.toBuffer(),
       mint.toBuffer(),
-      Buffer.from('associated')
-    ], 
-    PUMP_FUN_PROGRAM_ID
+    ],
+    SPL_ASSOCIATED_TOKEN_PROGRAM_ID
   );
 }
 

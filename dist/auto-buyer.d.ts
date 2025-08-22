@@ -1,6 +1,7 @@
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
 import BN from 'bn.js';
 import { PriorityFeeManager } from './core/priority-fee';
+import { TradeLogger } from './trade-logger';
 /**
  * Configuration for automatic buying
  */
@@ -56,7 +57,8 @@ export declare class AutoBuyer {
     private config;
     private curveManager;
     private priorityFeeManager?;
-    constructor(connection: Connection, wallet: Keypair, config: AutoBuyConfig, priorityFeeManager?: PriorityFeeManager);
+    private tradeLogger;
+    constructor(connection: Connection, wallet: Keypair, config: AutoBuyConfig, priorityFeeManager?: PriorityFeeManager, tradeLogger?: TradeLogger);
     /**
      * Main entry point: Execute automatic buy for detected token
      * @param tokenInfo Token information from detection
