@@ -50,7 +50,7 @@ async function main() {
         nextTime = logger.timing('Detector Initialization', nextTime);
 
         // Step 3: Initialize Wallet Manager
-        const walletManager = WalletManager.getInstance();
+        const walletManager = new WalletManager();
         
         nextTime = logger.timing('Wallet Initialization', nextTime);
 

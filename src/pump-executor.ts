@@ -2,7 +2,7 @@ import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, Sy
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddress, createAssociatedTokenAccountInstruction } from '@solana/spl-token';
 import { Program, AnchorProvider, Wallet } from '@coral-xyz/anchor';
 import BN from 'bn.js';
-import { PUMP_FUN_IDL } from './pump-fun-idl';
+import { PUMP_FUN_IDL } from './idl';
 
 // Custom interface for signature provider
 export interface SignatureProvider {

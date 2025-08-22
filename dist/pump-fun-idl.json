@@ -1,13 +1,4 @@
-"use strict";
-/**
- * 🎯 Official Pump.fun Program IDL
- * - Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
- * - Standard Anchor IDL format compliant with Chainstack Labs implementation
- * - Complete instruction set with proper PDA derivations and discriminators
- */
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.TradeDirection = exports.ACCOUNT_DISCRIMINATORS = exports.EVENT_DISCRIMINATORS = exports.INSTRUCTION_DISCRIMINATORS = exports.PUMP_FUN_PROGRAM_ID = exports.PUMP_FUN_IDL = void 0;
-exports.PUMP_FUN_IDL = {
+{
     "address": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
     "metadata": {
         "name": "pump",
@@ -730,11 +721,6 @@ exports.PUMP_FUN_IDL = {
             "msg": "The bonding curve has not completed."
         },
         {
-            "code": 6007,
-            "name": "NotInitialized",
-            "msg": "The program is not initialized."
-        },
-        {
             "code": 6008,
             "name": "WithdrawTooFrequent",
             "msg": "Withdraw too frequent"
@@ -831,33 +817,4 @@ exports.PUMP_FUN_IDL = {
             }
         }
     ]
-};
-// Export constant values for easy access
-exports.PUMP_FUN_PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
-// Export discriminators for instruction matching
-exports.INSTRUCTION_DISCRIMINATORS = {
-    ADMIN_SET_CREATOR: [69, 25, 171, 142, 57, 239, 13, 4],
-    BUY: [102, 6, 61, 18, 1, 218, 235, 234],
-    SELL: [51, 230, 133, 164, 1, 127, 131, 173],
-    CREATE: [24, 30, 200, 40, 5, 28, 7, 119],
-    INITIALIZE: [175, 175, 109, 31, 13, 152, 155, 237],
-    SET_PARAMS: [109, 96, 109, 76, 221, 42, 225, 236]
-};
-// Export event discriminators
-exports.EVENT_DISCRIMINATORS = {
-    CREATE_EVENT: [155, 234, 161, 175, 1, 185, 83, 56],
-    TRADE_EVENT: [212, 6, 79, 23, 78, 193, 69, 25],
-    COMPLETE_EVENT: [103, 169, 95, 18, 222, 129, 122, 5],
-    SET_PARAMS_EVENT: [72, 215, 74, 151, 124, 132, 59, 9]
-};
-// Export account discriminators
-exports.ACCOUNT_DISCRIMINATORS = {
-    BONDING_CURVE: [63, 94, 172, 42, 177, 180, 118, 198],
-    GLOBAL: [167, 232, 232, 177, 200, 108, 114, 127]
-};
-var TradeDirection;
-(function (TradeDirection) {
-    TradeDirection[TradeDirection["Buy"] = 0] = "Buy";
-    TradeDirection[TradeDirection["Sell"] = 1] = "Sell";
-})(TradeDirection || (exports.TradeDirection = TradeDirection = {}));
-//# sourceMappingURL=pump-fun-idl.js.map
+}

@@ -41,7 +41,7 @@ async function main() {
         const detector = new EnhancedTokenDetector();
         nextTime = logger.timing('Detector Initialization', nextTime);
         // Step 3: Initialize Wallet Manager
-        const walletManager = WalletManager.getInstance();
+        const walletManager = new WalletManager();
         nextTime = logger.timing('Wallet Initialization', nextTime);
         // Step 4: Create BotManager with all dependencies
         const botConfig = {

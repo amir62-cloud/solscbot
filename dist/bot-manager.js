@@ -52,7 +52,7 @@ class BotManager extends events_1.EventEmitter {
      */
     async initializeExecutors() {
         try {
-            const keypairs = await this.walletManager.getKeypairs();
+            const keypairs = this.walletManager.getKeypairs();
             if (keypairs.length === 0) {
                 console.error('❌ No wallets found in WalletManager. Please check your configuration.');
                 return;

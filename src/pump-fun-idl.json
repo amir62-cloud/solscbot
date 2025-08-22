@@ -721,11 +721,6 @@
       "msg": "The bonding curve has not completed."
     },
     {
-      "code": 6007,
-      "name": "NotInitialized",
-      "msg": "The program is not initialized."
-    },
-    {
       "code": 6008,
       "name": "WithdrawTooFrequent",
       "msg": "Withdraw too frequent"

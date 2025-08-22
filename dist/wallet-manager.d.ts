@@ -1,70 +1,25 @@
-import { Keypair, Transaction } from '@solana/web3.js';
+import { Keypair } from '@solana/web3.js';
 /**
- * 🔐 اینترفیس SignatureProvider برای ایزوله کردن امضای تراکنش
- */
-export interface SignatureProvider {
-    publicKey: string;
-    signTransaction(transaction: Transaction): Promise<Transaction>;
-}
-/**
- * 🏦 WalletManager - مدیر امن و موازی کیف پول‌ها
- * Singleton class برای مدیریت چندین ولت به صورت همزمان
+ * 🏦 WalletManager - نسخه ساده، سریع و امن
+ * این کلاس مسئولیت بارگذاری Keypair ها از متغیرهای محیطی را بر عهده دارد.
+ * این کلاس دیگر Singleton نیست تا استفاده از آن ساده‌تر باشد.
  */
 export declare class WalletManager {
-    private static instance;
-    private wallets;
-    private globalPassword;
+    private keypairs;
+    constructor();
     /**
-     * Constructor خصوصی برای الگوی Singleton
+     * 🔑 بارگذاری ولت‌ها از متغیرهای محیطی (.env)
+     * این متد به دنبال متغیرهایی با فرمت PRIVATE_KEY_1, PRIVATE_KEY_2 و ... می‌گردد.
      */
-    private constructor();
+    private loadWalletsFromEnv;
     /**
-     * دریافت نمونه واحد WalletManager (Singleton Pattern)
+     * 🎯 دریافت تمام Keypair های فعال
+     * این متد اصلی‌ترین سرویس این کلاس به بقیه برنامه است.
+     * @returns {Keypair[]} آرایه‌ای از Keypair های بارگذاری شده.
      */
-    static getInstance(): WalletManager;
+    getKeypairs(): Keypair[];
     /**
-     * تنظیم پسورد سراسری برای رمزگشایی ولت‌ها
+     * 📋 بررسی اینکه آیا ولتی برای کار وجود دارد یا خیر
      */
-    setGlobalPassword(password: string): void;
-    /**
-     * 💼 اضافه کردن ولت جدید با کلید خصوصی رمزنگاری شده
-     */
-    addWallet(encryptedPrivateKey: string, password: string): Promise<string>;
-    /**
-     * 🔑 دریافت SignatureProvider برای یک ولت خاص
-     */
-    getSignatureProvider(publicKey: string): SignatureProvider | null;
-    /**
-     * 📋 دریافت لیست ولت‌های موجود
-     */
-    getAvailableWallets(): string[];
-    /**
-     * 🔐 رمزنگاری امن کلید خصوصی با AES-256-GCM
-     */
-    static encryptPrivateKey(privateKeyBytes: Uint8Array, password: string): Promise<string>;
-    /**
-     * 🔓 رمزگشایی امن کلید خصوصی با AES-256-GCM (استفاده داخلی)
-     */
-    private decryptPrivateKey;
-    /**
-     * ✍️ امضای امن و اتمی تراکنش (استفاده داخلی)
-     */
-    private signTransactionSafely;
-    /**
-     * 📊 دریافت آمار عملکرد ولت‌ها
-     */
-    getWalletStats(): {
-        [publicKey: string]: {
-            lastUsedTimestamp: number;
-        };
-    };
-    /**
-     * 🎯 دریافت تمام SignatureProvider های فعال برای استفاده همزمان
-     */
-    getAllSignatureProviders(): SignatureProvider[];
-    /**
-     * 🔑 دریافت تمام Keypair های فعال برای استفاده در BotManager
-     * این متد کلیدی ترین سرویس WalletManager به BotManager است
-     */
-    getKeypairs(): Promise<Keypair[]>;
+    hasWallets(): boolean;
 }
