@@ -7,6 +7,7 @@ export declare const SPL_ASSOCIATED_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SYSVAR_RENT_ID: PublicKey;
 export declare const PUMP_FUN_PROGRAM_ID: PublicKey;
 export declare const METADATA_PROGRAM_ID: PublicKey;
+export declare const PUMP_GLOBAL_VOLUME_ACCUMULATOR: PublicKey;
 export declare const PUMP_GLOBAL_ACCOUNT: PublicKey;
 export declare const PUMP_FEE_ACCOUNT: PublicKey;
 export declare const PUMP_EVENT_AUTHORITY: PublicKey;

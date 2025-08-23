@@ -21,7 +21,7 @@ class PumpFunInstructionBuilder {
             params.solAmount.toArrayLike(Buffer, 'le', 8), // sol_amount (u64)
             params.minTokenAmount.toArrayLike(Buffer, 'le', 8) // min_token_amount (u64)
         ]);
-        // ✅ COMPLETE 14-ACCOUNT BUY INSTRUCTION - Based on research analysis
+        // ✅ FINAL 14-ACCOUNT BUY INSTRUCTION - ConstraintSeeds fix
         const keys = [
             { pubkey: pubkeys_1.PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
             { pubkey: pubkeys_1.PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
@@ -29,14 +29,14 @@ class PumpFunInstructionBuilder {
             { pubkey: params.bondingCurve, isSigner: false, isWritable: true },
             { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true },
             { pubkey: params.userTokenAccount, isSigner: false, isWritable: true },
+            { pubkey: pubkeys_1.PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // ✅ حساب جدید در جایگاه صحیح
             { pubkey: params.buyer, isSigner: true, isWritable: true },
             { pubkey: web3_js_1.SystemProgram.programId, isSigner: false, isWritable: false },
             { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
             { pubkey: web3_js_1.SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
             { pubkey: pubkeys_1.PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-            { pubkey: pubkeys_1.METADATA_PROGRAM_ID, isSigner: false, isWritable: false }, // ✅ حساب جدید
-            { pubkey: params.creator, isSigner: false, isWritable: false }, // ✅ حساب جدید
-            { pubkey: pubkeys_1.PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
+            { pubkey: pubkeys_1.METADATA_PROGRAM_ID, isSigner: false, isWritable: false },
+            { pubkey: params.creator, isSigner: false, isWritable: false },
         ];
         return new web3_js_1.TransactionInstruction({
             keys,

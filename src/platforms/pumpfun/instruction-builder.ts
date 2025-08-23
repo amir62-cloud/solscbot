@@ -1,7 +1,7 @@
 import { PublicKey, TransactionInstruction, SystemProgram, SYSVAR_RENT_PUBKEY, AccountMeta } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import BN from 'bn.js';
-import { PUMP_FUN_PROGRAM_ID, PUMP_FEE_ACCOUNT, PUMP_EVENT_AUTHORITY, PUMP_GLOBAL_ACCOUNT, METADATA_PROGRAM_ID } from '../../core/pubkeys';
+import { PUMP_FUN_PROGRAM_ID, PUMP_FEE_ACCOUNT, PUMP_EVENT_AUTHORITY, PUMP_GLOBAL_ACCOUNT, METADATA_PROGRAM_ID, PUMP_GLOBAL_VOLUME_ACCUMULATOR } from '../../core/pubkeys';
 
 /**
  * Parameters for creating a buy instruction
@@ -39,7 +39,7 @@ export class PumpFunInstructionBuilder {
       params.minTokenAmount.toArrayLike(Buffer, 'le', 8)   // min_token_amount (u64)
     ]);
 
-    // ✅ COMPLETE 14-ACCOUNT BUY INSTRUCTION - Based on research analysis
+    // ✅ FINAL 14-ACCOUNT BUY INSTRUCTION - ConstraintSeeds fix
     const keys: AccountMeta[] = [
       { pubkey: PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
       { pubkey: PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
@@ -47,14 +47,14 @@ export class PumpFunInstructionBuilder {
       { pubkey: params.bondingCurve, isSigner: false, isWritable: true },
       { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true },
       { pubkey: params.userTokenAccount, isSigner: false, isWritable: true },
+      { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // ✅ حساب جدید در جایگاه صحیح
       { pubkey: params.buyer, isSigner: true, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
       { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
       { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
       { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-      { pubkey: METADATA_PROGRAM_ID, isSigner: false, isWritable: false }, // ✅ حساب جدید
-      { pubkey: params.creator, isSigner: false, isWritable: false },       // ✅ حساب جدید
-      { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
+      { pubkey: METADATA_PROGRAM_ID, isSigner: false, isWritable: false },
+      { pubkey: params.creator, isSigner: false, isWritable: false },
     ];
 
     return new TransactionInstruction({
