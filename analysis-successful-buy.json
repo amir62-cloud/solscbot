@@ -1,0 +1,55 @@
+{
+  "analysis_title": "Successful BUY Transaction Analysis",
+  "transaction_signature": "2NmdWfpyfSAXMSaaEQhnjWkTQEBs84vAY1s1UVEpsrgfMfWWTcDTbt45gc44Eyq8sTwi4dLcooWLULB8iT1j8tPo",
+  "success": true,
+  "instruction_data": {
+    "instruction_index": 2,
+    "program_id": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+    "accounts": [9,1,10,2,3,4,0,11,12,5,13,14,6,7],
+    "data": "AJTQ2h9DXrBtPCjj9L8xYSpB7w5UERpE3",
+    "account_count": 14
+  },
+  "account_mapping": {
+    "0": "5nmz4nwAmjBASapaCaDXTDwYyPddEF3c8WmJzeyXJScg",
+    "1": "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV", 
+    "2": "4iNCSVC7Ayhtn8ZoG9TfuWLSH51akKHR5y8v8azTzyAx",
+    "3": "8zkZjkgBEEBQDgaceDLBebpP6RQQuK1ns5KxT8RwCVAP",
+    "4": "3kbWfmPpWX46wn4Jm8HzsKqpV4xNWG5JUHNnzYiQx1LR",
+    "5": "7VGo7bJVeGF1Pn4t7EGLScqjdmBAaHXHVSk4gN8m5N2b",
+    "6": "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+    "7": "2HEVHR7sqC4qGGQ6qvruFB8ADMx6jWuh7QfkCsFwDkgw",
+    "8": "astrazznxsGUhWShqgNtAdfrzP2G83DzcWVJDxwV9bF",
+    "9": "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+    "10": "EdRuJPoqsAQMkem7dsN9ftGVNFmfQ679ieAFfqtVpump",
+    "11": "11111111111111111111111111111111",
+    "12": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "13": "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+    "14": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+  },
+  "instruction_account_order": [
+    "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+    "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV",
+    "EdRuJPoqsAQMkem7dsN9ftGVNFmfQ679ieAFfqtVpump",
+    "4iNCSVC7Ayhtn8ZoG9TfuWLSH51akKHR5y8v8azTzyAx",
+    "8zkZjkgBEEBQDgaceDLBebpP6RQQuK1ns5KxT8RwCVAP",
+    "3kbWfmPpWX46wn4Jm8HzsKqpV4xNWG5JUHNnzYiQx1LR",
+    "5nmz4nwAmjBASapaCaDXTDwYyPddEF3c8WmJzeyXJScg",
+    "11111111111111111111111111111111",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "7VGo7bJVeGF1Pn4t7EGLScqjdmBAaHXHVSk4gN8m5N2b",
+    "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+    "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+    "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+    "2HEVHR7sqC4qGGQ6qvruFB8ADMx6jWuh7QfkCsFwDkgw"
+  ],
+  "token_info": {
+    "mint": "EdRuJPoqsAQMkem7dsN9ftGVNFmfQ679ieAFfqtVpump",
+    "buyer": "5nmz4nwAmjBASapaCaDXTDwYyPddEF3c8WmJzeyXJScg",
+    "tokens_purchased": "20044044.267387"
+  },
+  "analysis_notes": {
+    "account_position_6": "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y - This is PUMP_GLOBAL_VOLUME_ACCUMULATOR in position 12 (index 6 in account order)",
+    "user_account": "Position 6 - 5nmz4nwAmjBASapaCaDXTDwYyPddEF3c8WmJzeyXJScg - This is the buyer (signer)",
+    "comparison_with_our_code": "Our implementation matches this structure!"
+  }
+}

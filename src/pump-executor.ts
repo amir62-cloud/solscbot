@@ -103,6 +103,8 @@ export class PumpExecutor {
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
                 userTokenAccount: addresses.userTokenAccount,
+                userVolumeAccumulator: addresses.userVolumeAccumulator,  // ✅ اضافه کردن user volume accumulator
+                userSpecificAccount: addresses.userSpecificAccount,      // ✅ اضافه کردن user specific account
                 buyer: addresses.buyer,
                 solAmount: params.amount,
                 minTokenAmount: new BN(0) // این حداقل را بعداً محاسبه می‌کنیم

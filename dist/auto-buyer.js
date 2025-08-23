@@ -197,7 +197,7 @@ class AutoBuyer {
      * Execute single buy attempt
      */
     async executeSingleBuy(tokenInfo, tradeId) {
-        var _a;
+        var _a, _b, _c, _d, _e;
         // 1. Get all required addresses
         const addressStart = Date.now();
         const addresses = (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, this.wallet.publicKey, tokenInfo.creator);
@@ -279,6 +279,8 @@ class AutoBuyer {
             bondingCurve: addresses.bondingCurve,
             associatedBondingCurve: addresses.associatedBondingCurve,
             userTokenAccount: addresses.userTokenAccount,
+            userVolumeAccumulator: addresses.userVolumeAccumulator, // ✅ اضافه کردن user volume accumulator
+            userSpecificAccount: addresses.userSpecificAccount, // ✅ اضافه کردن user specific account
             buyer: addresses.buyer,
             solAmount: buyAmountLamports,
             minTokenAmount: expectedTokens
@@ -296,6 +298,13 @@ class AutoBuyer {
         transaction.feePayer = this.wallet.publicKey;
         // Sign and send
         transaction.sign(this.wallet);
+        // 🔍 DEBUG: Check transaction signers
+        console.log(`🔍 DEBUG Transaction Info:
+    - Fee Payer: ${(_a = transaction.feePayer) === null || _a === void 0 ? void 0 : _a.toString()}
+    - Wallet PublicKey: ${this.wallet.publicKey.toString()}
+    - Signatures count: ${((_b = transaction.signatures) === null || _b === void 0 ? void 0 : _b.length) || 0}
+    - Instructions count: ${transaction.instructions.length}
+    - Buy instruction accounts: ${((_d = (_c = transaction.instructions[transaction.instructions.length - 1]) === null || _c === void 0 ? void 0 : _c.keys) === null || _d === void 0 ? void 0 : _d.length) || 0}`);
         const txDuration = Date.now() - txStart;
         this.tradeLogger.logBuyStep(tradeId, 'TRANSACTION_BUILDING', {
             blockhash: blockhash,
@@ -332,7 +341,7 @@ class AutoBuyer {
             maxSupportedTransactionVersion: 0
         });
         let transactionFee = 0;
-        if ((_a = txInfo === null || txInfo === void 0 ? void 0 : txInfo.meta) === null || _a === void 0 ? void 0 : _a.fee) {
+        if ((_e = txInfo === null || txInfo === void 0 ? void 0 : txInfo.meta) === null || _e === void 0 ? void 0 : _e.fee) {
             transactionFee = txInfo.meta.fee / 1e9; // Convert lamports to SOL
         }
         this.tradeLogger.logFees(tradeId, transactionFee, priorityFeeAmount);

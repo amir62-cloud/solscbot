@@ -7,6 +7,8 @@ exports.findCreatorVaultPda = findCreatorVaultPda;
 exports.findAssociatedBondingCurvePda = findAssociatedBondingCurvePda;
 exports.findMetadataPda = findMetadataPda;
 exports.getAta = getAta;
+exports.findUserVolumeAccumulatorPda = findUserVolumeAccumulatorPda;
+exports.findUserSpecificAccountPda = findUserSpecificAccountPda;
 exports.getRequiredAddressesForBuy = getRequiredAddressesForBuy;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
@@ -103,6 +105,26 @@ exports.SystemAddresses = {
     METADATA_PROGRAM: exports.METADATA_PROGRAM_ID
 };
 /**
+ * Find User Volume Accumulator PDA
+ * This appears to be a user-specific account for tracking volume
+ */
+function findUserVolumeAccumulatorPda(user) {
+    return web3_js_1.PublicKey.findProgramAddressSync([
+        Buffer.from("volume_accumulator"),
+        user.toBuffer()
+    ], exports.PUMP_FUN_PROGRAM_ID);
+}
+/**
+ * Find User Specific Account PDA
+ * This appears to be a user-specific account for additional user data
+ */
+function findUserSpecificAccountPda(user) {
+    return web3_js_1.PublicKey.findProgramAddressSync([
+        Buffer.from("user_stats"),
+        user.toBuffer()
+    ], exports.PUMP_FUN_PROGRAM_ID);
+}
+/**
  * Get all required addresses for a Pump.fun buy operation
  * This replaces the functionality of PumpFunAddressProvider
  * @param mint Token mint address
@@ -114,12 +136,16 @@ function getRequiredAddressesForBuy(mint, buyer, creator) {
     const [bondingCurve] = findBondingCurvePda(mint);
     const [creatorVault] = findCreatorVaultPda(creator);
     const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint, bondingCurve);
+    const [userVolumeAccumulator] = findUserVolumeAccumulatorPda(buyer);
+    const [userSpecificAccount] = findUserSpecificAccountPda(buyer);
     const userTokenAccount = getAta(mint, buyer);
     return {
         mint,
         bondingCurve,
         associatedBondingCurve,
         userTokenAccount,
+        userVolumeAccumulator, // ✅ اضافه کردن user volume accumulator
+        userSpecificAccount, // ✅ اضافه کردن user specific account
         buyer,
         creator, // ✅ اضافه کردن creator به خروجی
         global: exports.PUMP_FUN_GLOBAL,

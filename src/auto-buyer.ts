@@ -396,6 +396,8 @@ export class AutoBuyer {
       bondingCurve: addresses.bondingCurve,
       associatedBondingCurve: addresses.associatedBondingCurve,
       userTokenAccount: addresses.userTokenAccount,
+      userVolumeAccumulator: addresses.userVolumeAccumulator,  // ✅ اضافه کردن user volume accumulator
+      userSpecificAccount: addresses.userSpecificAccount,      // ✅ اضافه کردن user specific account
       buyer: addresses.buyer,
       solAmount: buyAmountLamports,
       minTokenAmount: expectedTokens
@@ -417,6 +419,15 @@ export class AutoBuyer {
 
     // Sign and send
     transaction.sign(this.wallet);
+    
+    // 🔍 DEBUG: Check transaction signers
+    console.log(`🔍 DEBUG Transaction Info:
+    - Fee Payer: ${transaction.feePayer?.toString()}
+    - Wallet PublicKey: ${this.wallet.publicKey.toString()}
+    - Signatures count: ${transaction.signatures?.length || 0}
+    - Instructions count: ${transaction.instructions.length}
+    - Buy instruction accounts: ${transaction.instructions[transaction.instructions.length - 1]?.keys?.length || 0}`);
+    
     const txDuration = Date.now() - txStart;
     
     this.tradeLogger.logBuyStep(tradeId, 'TRANSACTION_BUILDING', {

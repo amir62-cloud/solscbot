@@ -64,6 +64,16 @@ export declare const SystemAddresses: {
     readonly METADATA_PROGRAM: PublicKey;
 };
 /**
+ * Find User Volume Accumulator PDA
+ * This appears to be a user-specific account for tracking volume
+ */
+export declare function findUserVolumeAccumulatorPda(user: PublicKey): [PublicKey, number];
+/**
+ * Find User Specific Account PDA
+ * This appears to be a user-specific account for additional user data
+ */
+export declare function findUserSpecificAccountPda(user: PublicKey): [PublicKey, number];
+/**
  * Get all required addresses for a Pump.fun buy operation
  * This replaces the functionality of PumpFunAddressProvider
  * @param mint Token mint address
@@ -76,6 +86,8 @@ export declare function getRequiredAddressesForBuy(mint: PublicKey, buyer: Publi
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     userTokenAccount: PublicKey;
+    userVolumeAccumulator: PublicKey;
+    userSpecificAccount: PublicKey;
     buyer: PublicKey;
     creator: PublicKey;
     global: PublicKey;

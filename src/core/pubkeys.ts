@@ -129,6 +129,34 @@ export const SystemAddresses = {
 } as const;
 
 /**
+ * Find User Volume Accumulator PDA
+ * This appears to be a user-specific account for tracking volume
+ */
+export function findUserVolumeAccumulatorPda(user: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [
+      Buffer.from("volume_accumulator"),
+      user.toBuffer()
+    ],
+    PUMP_FUN_PROGRAM_ID
+  );
+}
+
+/**
+ * Find User Specific Account PDA
+ * This appears to be a user-specific account for additional user data
+ */
+export function findUserSpecificAccountPda(user: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [
+      Buffer.from("user_stats"),
+      user.toBuffer()
+    ],
+    PUMP_FUN_PROGRAM_ID
+  );
+}
+
+/**
  * Get all required addresses for a Pump.fun buy operation
  * This replaces the functionality of PumpFunAddressProvider
  * @param mint Token mint address
@@ -140,6 +168,8 @@ export function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, cr
   const [bondingCurve] = findBondingCurvePda(mint);
   const [creatorVault] = findCreatorVaultPda(creator);
   const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint, bondingCurve);
+  const [userVolumeAccumulator] = findUserVolumeAccumulatorPda(buyer);
+  const [userSpecificAccount] = findUserSpecificAccountPda(buyer);
   const userTokenAccount = getAta(mint, buyer);
 
   return {
@@ -147,6 +177,8 @@ export function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, cr
     bondingCurve,
     associatedBondingCurve,
     userTokenAccount,
+    userVolumeAccumulator, // ✅ اضافه کردن user volume accumulator
+    userSpecificAccount,   // ✅ اضافه کردن user specific account
     buyer,
     creator,  // ✅ اضافه کردن creator به خروجی
     global: PUMP_FUN_GLOBAL,
