@@ -312,10 +312,10 @@ export class AutoBuyer {
     
     // 2. Get all required addresses
     const addressStart = Date.now();
-    const addresses = getRequiredAddressesForBuy(
+    const addresses = await getRequiredAddressesForBuy(
       tokenInfo.mint,
       this.wallet.publicKey,
-      tokenInfo.creator
+      this.connection
     );
     const addressDuration = Date.now() - addressStart;
     

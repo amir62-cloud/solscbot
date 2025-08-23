@@ -69,10 +69,10 @@ export class PumpExecutor {
             const minTokenAmount = new BN(1);
             
             // 1. Get all required addresses from AddressProvider
-            const addresses = getRequiredAddressesForBuy(
+            const addresses = await getRequiredAddressesForBuy(
                 params.mint, 
                 this.wallet.publicKey,
-                params.creator
+                this.connection
             );
 
             // 2. (Optional) Get current curve state for advanced calculations
@@ -168,8 +168,7 @@ export class PumpExecutor {
      */
     public async getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null> {
         // Simple calculation for this method
-        const dummyCreator = new PublicKey('11111111111111111111111111111111'); // Dummy creator
-        const addresses = getRequiredAddressesForBuy(mint, this.wallet.publicKey, dummyCreator);
+        const addresses = await getRequiredAddressesForBuy(mint, this.wallet.publicKey, this.connection);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }
