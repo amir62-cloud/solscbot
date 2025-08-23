@@ -1,7 +1,6 @@
-import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY, Connection } from '@solana/web3.js';
+import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PUMP_FUN_PROGRAM_ADDRESS } from '../idl';
-import BN from 'bn.js';
 
 // Constants
 export const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -58,24 +57,11 @@ export function findBondingCurvePda(mint: PublicKey): [PublicKey, number] {
 /**
  * Find creator vault PDA
  */
-export async function getCreatorFromBondingCurve(bondingCurve: PublicKey, connection: Connection): Promise<PublicKey> {
-  const accountInfo = await connection.getAccountInfo(bondingCurve);
-  if (!accountInfo || !accountInfo.data) {
-    throw new Error(`Failed to fetch bonding curve account: ${bondingCurve.toString()}`);
-  }
-  
-  // Creator is stored at byte offset 8 (after 8-byte discriminator)
-  const creatorBytes = accountInfo.data.slice(8, 8 + 32);
-  return new PublicKey(creatorBytes);
-}
-
-export function findCreatorVaultPda(bondingCurve: PublicKey, connection: Connection): Promise<[PublicKey, number]> {
-  return getCreatorFromBondingCurve(bondingCurve, connection).then(creator => {
-    return PublicKey.findProgramAddressSync(
-      [Buffer.from("creator-vault"), creator.toBuffer()],
-      PUMP_FUN_PROGRAM_ID
-    );
-  });
+export function findCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from('creator-vault'), creator.toBuffer()],
+    PUMP_FUN_PROGRAM_ID
+  );
 }
 
 /**
@@ -164,19 +150,19 @@ export function getAta(mint: PublicKey, owner: PublicKey): PublicKey {
  * This is the single source of truth for buy-side addresses.
  *
  * @param mint The token mint address.
+ * @param creator The creator's public key (from token info).
  * @param buyer The buyer's public key.
- * @param connection The Solana connection.
  * @returns An object containing all necessary public keys for the transaction.
  */
-export async function getPumpFunBuyAddresses(
+export function getPumpFunBuyAddresses(
   mint: PublicKey,
-  buyer: PublicKey,
-  connection: Connection
+  creator: PublicKey,
+  buyer: PublicKey
 ) {
   const [bondingCurve] = findBondingCurvePda(mint);
   const associatedBondingCurve = getAssociatedBondingCurve(mint, bondingCurve);
   const associatedUser = getAta(mint, buyer);
-  const [creatorVault] = await findCreatorVaultPda(bondingCurve, connection);
+  const [creatorVault] = findCreatorVaultPda(creator);
   const userVolumeAccumulator = findUserVolumeAccumulatorPda(buyer);
   const globalVolumeAccumulator = findGlobalVolumeAccumulatorPda();
 
@@ -210,10 +196,10 @@ export async function getPumpFunBuyAddresses(
  * Get all required addresses for a buy instruction (compatibility wrapper)
  * @deprecated Use getPumpFunBuyAddresses instead
  */
-export async function getRequiredAddressesForBuy(
+export function getRequiredAddressesForBuy(
   mint: PublicKey,
-  buyer: PublicKey,
-  connection: Connection
+  creator: PublicKey,
+  buyer: PublicKey
 ) {
-  return getPumpFunBuyAddresses(mint, buyer, connection);
+  return getPumpFunBuyAddresses(mint, creator, buyer);
 }

@@ -203,7 +203,7 @@ class AutoBuyer {
         const minTokensExpected = new bn_js_1.default(1); // Will be updated after curve calculations
         // 2. Get all required addresses
         const addressStart = Date.now();
-        const addresses = (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, this.wallet.publicKey, tokenInfo.creator);
+        const addresses = (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, tokenInfo.creator, this.wallet.publicKey);
         const addressDuration = Date.now() - addressStart;
         this.tradeLogger.logBuyStep(tradeId, 'ADDRESS_RESOLUTION', {
             mint: addresses.mint.toString(),

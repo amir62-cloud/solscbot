@@ -1,4 +1,4 @@
-import { PublicKey, Connection } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 export declare const LAMPORTS_PER_SOL = 1000000000;
 export declare const TOKEN_DECIMALS = 6;
 export declare const SYSTEM_PROGRAM_ID: PublicKey;
@@ -26,13 +26,7 @@ export declare function findEventAuthorityPda(): [PublicKey, number];
  */
 export declare function findBondingCurvePda(mint: PublicKey): [PublicKey, number];
 /**
- * Find creator vault PDA based on official pump.fun documentation
- * From: https://github.com/chainstacklabs/pumpfun-bonkfun-bot/blob/main/learning-examples/manual_buy.py
- * def _find_creator_vault(creator: Pubkey) -> Pubkey:
- *     derived_address, _ = Pubkey.find_program_address(
- *         [b"creator-vault", bytes(creator)],
- *         PUMP_PROGRAM,
- *     )
+ * Find creator vault PDA
  */
 export declare function findCreatorVaultPda(creator: PublicKey): [PublicKey, number];
 /**
@@ -77,53 +71,49 @@ export declare function findMetadataPda(mint: PublicKey): [PublicKey, number];
  */
 export declare function getAta(mint: PublicKey, owner: PublicKey): PublicKey;
 /**
- * Get creator address from bonding curve account data
+ * Gets all required addresses for a pump.fun buy instruction based on official documentation.
+ * This is the single source of truth for buy-side addresses.
+ *
+ * @param mint The token mint address.
+ * @param creator The creator's public key (from token info).
+ * @param buyer The buyer's public key.
+ * @returns An object containing all necessary public keys for the transaction.
  */
-export declare function getCreatorFromBondingCurve(connection: Connection, bondingCurve: PublicKey): Promise<PublicKey>;
-/**
- * Calculate all pump.fun addresses needed for a buy instruction
- * @param mint The token mint address
- * @param buyer The buyer's public key
- */
-export declare function calculateBuyAddresses(mint: PublicKey, buyer: PublicKey, connection: Connection): Promise<{
+export declare function getPumpFunBuyAddresses(mint: PublicKey, creator: PublicKey, buyer: PublicKey): {
     global: PublicKey;
     feeRecipient: PublicKey;
     eventAuthority: PublicKey;
-    globalVolumeAccumulator: PublicKey;
-    userVolumeAccumulator: PublicKey;
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     associatedUser: PublicKey;
-    metadata: PublicKey;
     creatorVault: PublicKey;
+    userVolumeAccumulator: PublicKey;
+    globalVolumeAccumulator: PublicKey;
     mint: PublicKey;
     user: PublicKey;
     systemProgram: PublicKey;
     tokenProgram: PublicKey;
-    associatedTokenProgram: PublicKey;
     rent: PublicKey;
     pumpProgram: PublicKey;
-}>;
+};
 /**
  * Get all required addresses for a buy instruction (compatibility wrapper)
- * @deprecated Use calculateBuyAddresses instead
+ * @deprecated Use getPumpFunBuyAddresses instead
  */
-export declare function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, creator: PublicKey): {
+export declare function getRequiredAddressesForBuy(mint: PublicKey, creator: PublicKey, buyer: PublicKey): {
     global: PublicKey;
     feeRecipient: PublicKey;
     eventAuthority: PublicKey;
-    globalVolumeAccumulator: PublicKey;
-    userVolumeAccumulator: PublicKey;
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     associatedUser: PublicKey;
-    metadata: PublicKey;
     creatorVault: PublicKey;
+    userVolumeAccumulator: PublicKey;
+    globalVolumeAccumulator: PublicKey;
     mint: PublicKey;
     user: PublicKey;
     systemProgram: PublicKey;
     tokenProgram: PublicKey;
-    associatedTokenProgram: PublicKey;
     rent: PublicKey;
     pumpProgram: PublicKey;
 };
