@@ -127,14 +127,14 @@ function findUserSpecificAccountPda(user) {
 /**
  * Get all required addresses for a Pump.fun buy operation
  * This replaces the functionality of PumpFunAddressProvider
- * @param mint Token mint address
  * @param buyer Buyer's wallet public key
- * @param creator Creator public key (needed for creator vault)
- * @returns Object containing all required addresses
+ * @param mint Token mint address
+ * @param solAmount Amount of SOL to spend
+ * @param minTokenAmount Minimum tokens to receive
+ * @returns Object containing all required addresses and amounts
  */
-function getRequiredAddressesForBuy(mint, buyer, creator) {
+function getRequiredAddressesForBuy(buyer, mint, solAmount, minTokenAmount) {
     const [bondingCurve] = findBondingCurvePda(mint);
-    const [creatorVault] = findCreatorVaultPda(creator);
     const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint, bondingCurve);
     const [userVolumeAccumulator] = findUserVolumeAccumulatorPda(buyer);
     const [userSpecificAccount] = findUserSpecificAccountPda(buyer);
@@ -144,12 +144,10 @@ function getRequiredAddressesForBuy(mint, buyer, creator) {
         bondingCurve,
         associatedBondingCurve,
         userTokenAccount,
-        userVolumeAccumulator, // ✅ اضافه کردن user volume accumulator
-        userSpecificAccount, // ✅ اضافه کردن user specific account
         buyer,
-        creator, // ✅ اضافه کردن creator به خروجی
+        solAmount,
+        minTokenAmount,
         global: exports.PUMP_FUN_GLOBAL,
-        creatorVault,
         feeRecipient: exports.PUMP_FUN_FEE,
         systemProgram: exports.SYSTEM_PROGRAM_ID,
         tokenProgram: exports.SPL_TOKEN_PROGRAM_ID,

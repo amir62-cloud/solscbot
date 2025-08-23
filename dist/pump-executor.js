@@ -37,8 +37,10 @@ class PumpExecutor {
         try {
             console.log(`🟢 Executing REAL BUY: ${params.amount.toString()} lamports worth of ${params.mint.toString()}`);
             console.log(`📝 Using wallet: ${this.wallet.publicKey.toString()}`);
+            // Calculate minimum tokens (simple calculation for now)
+            const minTokenAmount = new bn_js_1.default(1);
             // 1. Get all required addresses from AddressProvider
-            const addresses = (0, _1.getRequiredAddressesForBuy)(params.mint, this.wallet.publicKey, params.creator);
+            const addresses = (0, _1.getRequiredAddressesForBuy)(this.wallet.publicKey, params.mint, params.amount, minTokenAmount);
             // 2. (Optional) Get current curve state for advanced calculations
             const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
             if (curveState) {
@@ -62,7 +64,6 @@ class PumpExecutor {
             const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
             const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
                 mint: addresses.mint,
-                creator: addresses.creator, // ✅ اضافه کردن creator
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
                 userTokenAccount: addresses.userTokenAccount,
@@ -117,9 +118,10 @@ class PumpExecutor {
      * Get bonding curve state
      */
     async getBondingCurveState(mint) {
-        // Use a placeholder creator for this method - only needed for address resolution
-        const dummyCreator = new web3_js_1.PublicKey('11111111111111111111111111111111');
-        const addresses = (0, _1.getRequiredAddressesForBuy)(mint, this.wallet.publicKey, dummyCreator);
+        // Simple calculation for this method
+        const dummyAmount = new bn_js_1.default(1000000);
+        const dummyMinTokens = new bn_js_1.default(1);
+        const addresses = (0, _1.getRequiredAddressesForBuy)(this.wallet.publicKey, mint, dummyAmount, dummyMinTokens);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

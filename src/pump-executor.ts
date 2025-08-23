@@ -65,11 +65,15 @@ export class PumpExecutor {
             console.log(`🟢 Executing REAL BUY: ${params.amount.toString()} lamports worth of ${params.mint.toString()}`);
             console.log(`📝 Using wallet: ${this.wallet.publicKey.toString()}`);
             
+            // Calculate minimum tokens (simple calculation for now)
+            const minTokenAmount = new BN(1);
+            
             // 1. Get all required addresses from AddressProvider
             const addresses = getRequiredAddressesForBuy(
-                params.mint, 
                 this.wallet.publicKey,
-                params.creator
+                params.mint, 
+                params.amount,
+                minTokenAmount
             );
 
             // 2. (Optional) Get current curve state for advanced calculations
@@ -99,7 +103,6 @@ export class PumpExecutor {
             const maxSolCost = params.amount.mul(new BN(100 + params.slippagePercent)).div(new BN(100));
             const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
                 mint: addresses.mint,
-                creator: addresses.creator,  // ✅ اضافه کردن creator
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
                 userTokenAccount: addresses.userTokenAccount,
@@ -164,9 +167,10 @@ export class PumpExecutor {
      * Get bonding curve state
      */
     public async getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null> {
-        // Use a placeholder creator for this method - only needed for address resolution
-        const dummyCreator = new PublicKey('11111111111111111111111111111111');
-        const addresses = getRequiredAddressesForBuy(mint, this.wallet.publicKey, dummyCreator);
+        // Simple calculation for this method
+        const dummyAmount = new BN(1000000);
+        const dummyMinTokens = new BN(1);
+        const addresses = getRequiredAddressesForBuy(this.wallet.publicKey, mint, dummyAmount, dummyMinTokens);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

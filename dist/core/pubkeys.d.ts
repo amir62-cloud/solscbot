@@ -1,4 +1,5 @@
 import { PublicKey } from '@solana/web3.js';
+import BN from 'bn.js';
 export declare const LAMPORTS_PER_SOL = 1000000000;
 export declare const TOKEN_DECIMALS = 6;
 export declare const SYSTEM_PROGRAM_ID: PublicKey;
@@ -76,22 +77,21 @@ export declare function findUserSpecificAccountPda(user: PublicKey): [PublicKey,
 /**
  * Get all required addresses for a Pump.fun buy operation
  * This replaces the functionality of PumpFunAddressProvider
- * @param mint Token mint address
  * @param buyer Buyer's wallet public key
- * @param creator Creator public key (needed for creator vault)
- * @returns Object containing all required addresses
+ * @param mint Token mint address
+ * @param solAmount Amount of SOL to spend
+ * @param minTokenAmount Minimum tokens to receive
+ * @returns Object containing all required addresses and amounts
  */
-export declare function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, creator: PublicKey): {
+export declare function getRequiredAddressesForBuy(buyer: PublicKey, mint: PublicKey, solAmount: BN, minTokenAmount: BN): {
     mint: PublicKey;
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     userTokenAccount: PublicKey;
-    userVolumeAccumulator: PublicKey;
-    userSpecificAccount: PublicKey;
     buyer: PublicKey;
-    creator: PublicKey;
+    solAmount: BN;
+    minTokenAmount: BN;
     global: PublicKey;
-    creatorVault: PublicKey;
     feeRecipient: PublicKey;
     systemProgram: PublicKey;
     tokenProgram: PublicKey;

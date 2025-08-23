@@ -1,6 +1,7 @@
 import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PUMP_FUN_PROGRAM_ADDRESS } from '../idl';
+import BN from 'bn.js';
 
 // Constants
 export const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -159,14 +160,14 @@ export function findUserSpecificAccountPda(user: PublicKey): [PublicKey, number]
 /**
  * Get all required addresses for a Pump.fun buy operation
  * This replaces the functionality of PumpFunAddressProvider
- * @param mint Token mint address
  * @param buyer Buyer's wallet public key
- * @param creator Creator public key (needed for creator vault)
- * @returns Object containing all required addresses
+ * @param mint Token mint address
+ * @param solAmount Amount of SOL to spend
+ * @param minTokenAmount Minimum tokens to receive
+ * @returns Object containing all required addresses and amounts
  */
-export function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, creator: PublicKey) {
+export function getRequiredAddressesForBuy(buyer: PublicKey, mint: PublicKey, solAmount: BN, minTokenAmount: BN) {
   const [bondingCurve] = findBondingCurvePda(mint);
-  const [creatorVault] = findCreatorVaultPda(creator);
   const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint, bondingCurve);
   const [userVolumeAccumulator] = findUserVolumeAccumulatorPda(buyer);
   const [userSpecificAccount] = findUserSpecificAccountPda(buyer);
@@ -177,12 +178,10 @@ export function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, cr
     bondingCurve,
     associatedBondingCurve,
     userTokenAccount,
-    userVolumeAccumulator, // ✅ اضافه کردن user volume accumulator
-    userSpecificAccount,   // ✅ اضافه کردن user specific account
     buyer,
-    creator,  // ✅ اضافه کردن creator به خروجی
+    solAmount,
+    minTokenAmount,
     global: PUMP_FUN_GLOBAL,
-    creatorVault,
     feeRecipient: PUMP_FUN_FEE,
     systemProgram: SYSTEM_PROGRAM_ID,
     tokenProgram: SPL_TOKEN_PROGRAM_ID,

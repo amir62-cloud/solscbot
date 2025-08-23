@@ -297,12 +297,17 @@ export class AutoBuyer {
     finalPrice: number;
     slippageActual: number;
   }> {
-    // 1. Get all required addresses
+    // 1. Calculate amounts first
+    const buyAmountLamports = new BN(this.config.buyAmountSol * 1e9);
+    const minTokensExpected = new BN(1); // Will be updated after curve calculations
+    
+    // 2. Get all required addresses
     const addressStart = Date.now();
     const addresses = getRequiredAddressesForBuy(
-      tokenInfo.mint,
       this.wallet.publicKey,
-      tokenInfo.creator
+      tokenInfo.mint,
+      buyAmountLamports,
+      minTokensExpected
     );
     const addressDuration = Date.now() - addressStart;
     
@@ -329,8 +334,7 @@ export class AutoBuyer {
       duration_ms: curveDuration
     }, curveDuration);
 
-    // 3. Calculate amounts
-    const buyAmountLamports = new BN(this.config.buyAmountSol * 1e9);
+    // 3. Recalculate amounts with curve data
     const maxSolCost = buyAmountLamports.mul(new BN(Math.floor((1 + this.config.maxSlippage) * 1000))).div(new BN(1000));
     
     // Calculate expected tokens
@@ -392,7 +396,6 @@ export class AutoBuyer {
     // Build buy instruction
     const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
       mint: addresses.mint,
-      creator: addresses.creator,  // ✅ اضافه کردن creator
       bondingCurve: addresses.bondingCurve,
       associatedBondingCurve: addresses.associatedBondingCurve,
       userTokenAccount: addresses.userTokenAccount,

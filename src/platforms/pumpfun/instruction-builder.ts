@@ -9,7 +9,6 @@ import { PUMP_FUN_PROGRAM_ID, PUMP_FEE_ACCOUNT, PUMP_EVENT_AUTHORITY, PUMP_GLOBA
 export interface BuyInstructionParams {
   buyer: PublicKey;
   mint: PublicKey;
-  creator: PublicKey;  // ✅ حساب جدید: سازنده توکن
   bondingCurve: PublicKey;
   associatedBondingCurve: PublicKey;
   userTokenAccount: PublicKey;

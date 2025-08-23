@@ -6,7 +6,6 @@ import BN from 'bn.js';
 export interface BuyInstructionParams {
     buyer: PublicKey;
     mint: PublicKey;
-    creator: PublicKey;
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     userTokenAccount: PublicKey;

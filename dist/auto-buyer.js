@@ -198,9 +198,12 @@ class AutoBuyer {
      */
     async executeSingleBuy(tokenInfo, tradeId) {
         var _a, _b, _c, _d, _e;
-        // 1. Get all required addresses
+        // 1. Calculate amounts first
+        const buyAmountLamports = new bn_js_1.default(this.config.buyAmountSol * 1e9);
+        const minTokensExpected = new bn_js_1.default(1); // Will be updated after curve calculations
+        // 2. Get all required addresses
         const addressStart = Date.now();
-        const addresses = (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, this.wallet.publicKey, tokenInfo.creator);
+        const addresses = (0, _1.getRequiredAddressesForBuy)(this.wallet.publicKey, tokenInfo.mint, buyAmountLamports, minTokensExpected);
         const addressDuration = Date.now() - addressStart;
         this.tradeLogger.logBuyStep(tradeId, 'ADDRESS_RESOLUTION', {
             mint: addresses.mint.toString(),
@@ -221,8 +224,7 @@ class AutoBuyer {
             real_sol_reserves: curveState.realSolReserves.toNumber() / 1e9,
             duration_ms: curveDuration
         }, curveDuration);
-        // 3. Calculate amounts
-        const buyAmountLamports = new bn_js_1.default(this.config.buyAmountSol * 1e9);
+        // 3. Recalculate amounts with curve data
         const maxSolCost = buyAmountLamports.mul(new bn_js_1.default(Math.floor((1 + this.config.maxSlippage) * 1000))).div(new bn_js_1.default(1000));
         // Calculate expected tokens
         const expectedTokens = this.curveManager.calculateTokensOut(curveState, buyAmountLamports);
@@ -275,7 +277,6 @@ class AutoBuyer {
         // Build buy instruction
         const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
             mint: addresses.mint,
-            creator: addresses.creator, // ✅ اضافه کردن creator
             bondingCurve: addresses.bondingCurve,
             associatedBondingCurve: addresses.associatedBondingCurve,
             userTokenAccount: addresses.userTokenAccount,
