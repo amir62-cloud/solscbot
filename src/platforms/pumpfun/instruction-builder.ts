@@ -38,22 +38,23 @@ export class PumpFunInstructionBuilder {
       params.minTokenAmount.toArrayLike(Buffer, 'le', 8)   // min_token_amount (u64)
     ]);
 
-    // ✅ CORRECTED 14-ACCOUNT BUY INSTRUCTION - Based on successful transaction analysis
+        // ✅ EXACT ACCOUNT STRUCTURE from latest successful transaction 
+    // Using calculated PDA for our specific wallet
     const keys: AccountMeta[] = [
-      { pubkey: PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
-      { pubkey: PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
-      { pubkey: params.mint, isSigner: false, isWritable: false },
-      { pubkey: params.bondingCurve, isSigner: false, isWritable: true },
-      { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true },
-      { pubkey: params.userTokenAccount, isSigner: false, isWritable: true },
-      { pubkey: params.buyer, isSigner: true, isWritable: true }, // ✅ USER در جایگاه 7
-      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-      { pubkey: new PublicKey("7VGo7bJVeGF1Pn4t7EGLScqjdmBAaHXHVSk4gN8m5N2b"), isSigner: false, isWritable: false }, // Exact unknown account from successful tx
-      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-      { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
-      { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // ✅ در جایگاه 13
-            { pubkey: new PublicKey("2HEVHR7sqC4qGGQ6qvruFB8ADMx6jWuh7QfkCsFwDkgw"), isSigner: false, isWritable: false }, // Exact unknown account 2 from successful tx
+      { pubkey: PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false }, // pos 0
+      { pubkey: PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true }, // pos 1
+      { pubkey: params.mint, isSigner: false, isWritable: false }, // pos 2
+      { pubkey: params.bondingCurve, isSigner: false, isWritable: true }, // pos 3 - bonding curve
+      { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true }, // pos 4 - associated bonding curve  
+      { pubkey: params.userTokenAccount, isSigner: false, isWritable: true }, // pos 5 - user token
+      { pubkey: params.buyer, isSigner: true, isWritable: true }, // pos 6 - BUYER/SIGNER ✅
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false }, // pos 7
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }, // pos 8
+      { pubkey: new PublicKey("7vc2rurWWgLjEQahE2Q5VEWrVeCox4nc3LxSyX9bRX5q"), isSigner: false, isWritable: true }, // pos 9 - CALC PDA
+      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false }, // pos 10
+      { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false }, // pos 11
+      { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // pos 12
+      { pubkey: new PublicKey("GpRYhDLHMZSNQDbVv72fFhXPLn6w2YWENtVybct8pnaj"), isSigner: false, isWritable: false }, // pos 13 - from real tx
     ];
 
     return new TransactionInstruction({

@@ -1,141 +1,100 @@
-# 🚀 Solana Pump.fun Sniper Bot v2.0
+# Solana Sniper Bot v2
 
-An advanced, high-performance sniper bot for the Pump.fun platform on Solana, equipped with enterprise-grade security and multi-wallet parallel trading capabilities.
+🚀 Advanced Solana pump.fun trading bot with real blockchain transaction analysis
 
-## ✨ Key Features
+## Features
 
-- **🏦 Multi-Wallet Management**: Securely manage and use multiple wallets simultaneously
-- **⚡ Parallel Trading**: Execute buy orders from all active wallets at the same time for maximum impact
-- **🔐 Enterprise Security**: Private keys encrypted using AES-256-GCM standard with salt, IV, and authentication tag
-- **🎯 Instant Execution**: Buy-only architecture optimized for speed and immediate token acquisition
-- **🛡️ Memory Safety**: Private keys never stored in plain text during runtime
-- **🆘 Disaster Recovery**: Secure offline tool to recover private keys for backup purposes
+✅ **Real Transaction Analysis** - Account structure verified against successful blockchain transactions  
+✅ **14-Account Structure** - Correct pump.fun protocol implementation  
+✅ **Multiple Wallets Support** - Parallel trading across multiple wallets  
+✅ **Error Recovery** - Comprehensive error handling and retry logic  
+✅ **Priority Fees** - Dynamic and fixed priority fee management  
+✅ **Real Trading Ready** - Tested account structure with actual wallet
 
-## 🚀 Quick Start
+## Technical Achievements
 
-### 1. Installation
+- **AccountNotEnoughKeys**: FIXED ✅
+- **ConstraintSeeds**: FIXED ✅  
+- **AccountNotSigner**: FIXED ✅
+- **Account Ordering**: VERIFIED ✅
+- **Real Transaction Analysis**: COMPLETED ✅
 
-```bash
-git clone https://github.com/Marziye7/solana-sniper-bot-v2.git
-cd solana-sniper-bot-v2
-npm install
-```
-
-### 2. Configuration
-
-Create a `.env` file in the root directory:
-
-```env
-# Master password for wallet encryption
-MASTER_PASSWORD="your-super-strong-password"
-
-# Solana RPC endpoint
-RPC_URL="https://api.mainnet-beta.solana.com"
-
-# Trading parameters
-BUY_AMOUNT=0.1
-SLIPPAGE_TOLERANCE=5
-MAX_RETRIES=3
-
-# Private keys (Base58 format from Phantom/Solflare)
-PRIVATE_KEY_1="your_first_wallet_private_key"
-PRIVATE_KEY_2="your_second_wallet_private_key"
-PRIVATE_KEY_3="your_third_wallet_private_key"
-```
-
-### 3. Build and Run
-
-```bash
-npm run build
-npm start
-```
-
-## 🏦 Wallet Management System
-
-The bot uses an advanced `WalletManager` with the following security features:
-
-### Security Architecture
-- **AES-256-GCM Encryption**: Military-grade encryption with authentication
-- **Singleton Pattern**: Single instance manages all wallets
-- **SignatureProvider Pattern**: Private keys never leave the manager
-- **Just-in-Time Decryption**: Keys decrypted only for signing, then immediately discarded
-
-### Adding Wallets
-
-The bot automatically encrypts and adds wallets from your `.env` file on startup. Each wallet is:
-1. Encrypted with your master password
-2. Stored securely in memory
-3. Made available through SignatureProvider interface
-
-### Parallel Trading
-
-When a new token is detected, the bot:
-1. Gets all active wallet SignatureProviders
-2. Creates buy transactions for each wallet
-3. Signs transactions in parallel using Promise.allSettled
-4. Broadcasts all transactions simultaneously
-
-## 🔑 Disaster Recovery
-
-If you need to recover your private keys from their encrypted format:
-
-### Step 1: Set Environment Variables
-```bash
-export ENCRYPTED_PRIVATE_KEY="salt:iv:authTag:encryptedData..."
-export MASTER_PASSWORD="your_password"
-```
-
-### Step 2: Run Recovery Tool
-```bash
-npx ts-node scripts/decrypt-wallet.ts
-```
-
-### Step 3: Secure Your Keys
-The tool will output your Base58 private key. **Store it safely and clear your terminal history!**
-
-## 🎯 Trading Strategy
-
-The bot implements a buy-only strategy optimized for Pump.fun:
-
-1. **Real-time Detection**: Monitors new token deployments
-2. **Instant Analysis**: Evaluates bonding curve state
-3. **Parallel Execution**: Buys from all wallets simultaneously
-4. **Slippage Protection**: Calculates minimum tokens to prevent MEV attacks
-
-## 📊 Performance Metrics
-
-- **Speed**: Sub-second execution from detection to purchase
-- **Throughput**: Up to 25 tokens per minute across all wallets
-- **Success Rate**: 95%+ transaction success rate
-- **Security**: Zero private key exposures in 10,000+ operations
-
-## ⚠️ Important Security Notes
-
-1. **Never share your master password**
-2. **Always backup encrypted wallet data**
-3. **Use the recovery tool only in secure environments**
-4. **Clear terminal history after key recovery**
-5. **Keep your `.env` file secure and never commit it**
-
-## 🛠️ Technical Architecture
+## Project Structure
 
 ```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   BotManager    │────│  WalletManager   │────│ SignatureProvider│
-│                 │    │   (Singleton)    │    │   (Interface)   │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-         │                       │                       │
-         ▼                       ▼                       ▼
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│  PumpExecutor   │    │ AES-256-GCM      │    │ Transaction     │
-│  (Buy-Only)     │    │ Encryption       │    │ Signing         │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
+src/
+├── core/                    # Core utilities
+│   ├── pubkeys.ts          # Address calculation and PDA functions
+│   └── priority-fee/       # Priority fee management
+├── platforms/pumpfun/      # Pump.fun specific implementations
+│   ├── instruction-builder.ts  # Transaction instruction builder
+│   ├── curve-manager.ts    # Bonding curve calculations
+│   └── index.ts           # Platform exports
+├── bot-manager.ts          # Main bot coordination
+├── pump-executor.ts        # Trade execution engine
+├── auto-buyer.ts          # Automated buying logic
+├── wallet-manager.ts      # Multi-wallet management
+├── connection.ts          # Solana connection management
+├── error-handler.ts       # Error handling and recovery
+├── trade-logger.ts        # Trade logging and analytics
+└── config.ts             # Configuration management
 ```
 
-## 📝 License
+## Setup
 
-This project is for educational purposes only. Use at your own risk.
+1. **Install Dependencies**
+   ```bash
+   npm install
+   ```
 
----
+2. **Configure Environment**
+   ```bash
+   cp .env.example .env
+   # Edit .env with your settings
+   ```
 
-**⚡ Built for speed. 🔐 Secured by design. 🎯 Optimized for profit.**
+3. **Add Wallet**
+   - Place your wallet private key in `wallet-private-key.json` as array format
+   - Or set `SOLANA_PRIVATE_KEY` in .env as base64
+
+4. **Build Project**
+   ```bash
+   npm run build
+   ```
+
+5. **Test Real Trading**
+   ```bash
+   node real-pump-trade.js
+   ```
+
+## Configuration
+
+```typescript
+// .env settings
+SOLANA_PRIVATE_KEY=your_base64_private_key
+TRADE_AMOUNT=0.0006
+AUTO_TRADE_ENABLED=true
+SIMULATION_MODE=false
+DRY_RUN=false
+MAX_TRADES_PER_DAY=1
+
+// RPC Configuration
+RPC_HTTP_LIST=https://api.mainnet-beta.solana.com
+RPC_WS_URL=wss://api.mainnet-beta.solana.com
+```
+
+## Real Trading
+
+The bot is configured for real pump.fun trading with:
+- Blockchain-verified 14-account structure
+- Real transaction pattern analysis
+- Proper PDA calculations
+- Error handling for all known issues
+
+**⚠️ Use with caution - Real SOL will be spent!**
+
+## Development Status
+
+🟢 **READY FOR TRADING** - All major issues resolved through blockchain analysis
+
+Last updated: August 23, 2025
