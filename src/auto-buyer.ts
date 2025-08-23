@@ -396,8 +396,6 @@ export class AutoBuyer {
       bondingCurve: addresses.bondingCurve,
       associatedBondingCurve: addresses.associatedBondingCurve,
       userTokenAccount: addresses.userTokenAccount,
-      userVolumeAccumulator: addresses.userVolumeAccumulator,  // ✅ اضافه کردن user volume accumulator
-      userSpecificAccount: addresses.userSpecificAccount,      // ✅ اضافه کردن user specific account
       buyer: addresses.buyer,
       solAmount: buyAmountLamports,
       minTokenAmount: expectedTokens

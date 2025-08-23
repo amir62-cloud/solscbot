@@ -29,7 +29,7 @@ exports.METADATA_PROGRAM_ID = new web3_js_1.PublicKey('metaqbxxUerdq28cj1RbAWkYQ
 exports.PUMP_GLOBAL_VOLUME_ACCUMULATOR = new web3_js_1.PublicKey('Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y');
 // Pump.fun Fixed Addresses (Updated based on real transaction analysis)
 exports.PUMP_GLOBAL_ACCOUNT = new web3_js_1.PublicKey('4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf'); // 🔥 REAL PUMP-OWNED GLOBAL!
-exports.PUMP_FEE_ACCOUNT = new web3_js_1.PublicKey('CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM'); // 🔥 REAL FEE ACCOUNT!
+exports.PUMP_FEE_ACCOUNT = new web3_js_1.PublicKey('62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV'); // 🔥 REAL FEE ACCOUNT from successful tx!
 exports.PUMP_EVENT_AUTHORITY = new web3_js_1.PublicKey('Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1');
 // Legacy aliases for backward compatibility
 exports.PUMP_FUN_GLOBAL = exports.PUMP_GLOBAL_ACCOUNT;

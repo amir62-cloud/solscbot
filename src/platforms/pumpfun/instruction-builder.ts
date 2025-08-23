@@ -13,8 +13,6 @@ export interface BuyInstructionParams {
   bondingCurve: PublicKey;
   associatedBondingCurve: PublicKey;
   userTokenAccount: PublicKey;
-  userVolumeAccumulator: PublicKey;  // User-specific volume accumulator PDA
-  userSpecificAccount: PublicKey;    // User-specific account PDA
   solAmount: BN;
   minTokenAmount: BN;
 }
@@ -52,11 +50,11 @@ export class PumpFunInstructionBuilder {
       { pubkey: params.buyer, isSigner: true, isWritable: true }, // ✅ USER در جایگاه 7
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
       { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-      { pubkey: params.userVolumeAccumulator, isSigner: false, isWritable: false }, // User volume accumulator PDA
+      { pubkey: new PublicKey("7VGo7bJVeGF1Pn4t7EGLScqjdmBAaHXHVSk4gN8m5N2b"), isSigner: false, isWritable: false }, // Exact unknown account from successful tx
       { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
       { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
       { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // ✅ در جایگاه 13
-            { pubkey: params.userSpecificAccount, isSigner: false, isWritable: false }, // User specific account PDA
+            { pubkey: new PublicKey("2HEVHR7sqC4qGGQ6qvruFB8ADMx6jWuh7QfkCsFwDkgw"), isSigner: false, isWritable: false }, // Exact unknown account 2 from successful tx
     ];
 
     return new TransactionInstruction({

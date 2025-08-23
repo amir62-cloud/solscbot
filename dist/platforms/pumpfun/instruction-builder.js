@@ -32,11 +32,11 @@ class PumpFunInstructionBuilder {
             { pubkey: params.buyer, isSigner: true, isWritable: true }, // ✅ USER در جایگاه 7
             { pubkey: web3_js_1.SystemProgram.programId, isSigner: false, isWritable: false },
             { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-            { pubkey: params.userVolumeAccumulator, isSigner: false, isWritable: false }, // User volume accumulator PDA
+            { pubkey: new web3_js_1.PublicKey("7VGo7bJVeGF1Pn4t7EGLScqjdmBAaHXHVSk4gN8m5N2b"), isSigner: false, isWritable: false }, // Exact unknown account from successful tx
             { pubkey: pubkeys_1.PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
             { pubkey: pubkeys_1.PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
             { pubkey: pubkeys_1.PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // ✅ در جایگاه 13
-            { pubkey: params.userSpecificAccount, isSigner: false, isWritable: false }, // User specific account PDA
+            { pubkey: new web3_js_1.PublicKey("2HEVHR7sqC4qGGQ6qvruFB8ADMx6jWuh7QfkCsFwDkgw"), isSigner: false, isWritable: false }, // Exact unknown account 2 from successful tx
         ];
         return new web3_js_1.TransactionInstruction({
             keys,
