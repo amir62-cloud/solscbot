@@ -203,12 +203,12 @@ class AutoBuyer {
         const minTokensExpected = new bn_js_1.default(1); // Will be updated after curve calculations
         // 2. Get all required addresses
         const addressStart = Date.now();
-        const addresses = (0, _1.getRequiredAddressesForBuy)(this.wallet.publicKey, tokenInfo.mint, buyAmountLamports, minTokensExpected);
+        const addresses = (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, this.wallet.publicKey, tokenInfo.creator);
         const addressDuration = Date.now() - addressStart;
         this.tradeLogger.logBuyStep(tradeId, 'ADDRESS_RESOLUTION', {
             mint: addresses.mint.toString(),
             bonding_curve: addresses.bondingCurve.toString(),
-            user_token_account: addresses.userTokenAccount.toString(),
+            user_token_account: addresses.associatedUser.toString(),
             duration_ms: addressDuration
         }, addressDuration);
         // 2. Get current curve state for calculations
@@ -245,17 +245,17 @@ class AutoBuyer {
         const instructions = [];
         const txStart = Date.now();
         // Check if user token account exists, create if not
-        const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.userTokenAccount);
+        const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.associatedUser);
         if (!userTokenAccountInfo) {
             const createAtaIx = (0, spl_token_1.createAssociatedTokenAccountInstruction)(this.wallet.publicKey, // payer
-            addresses.userTokenAccount, // ata
+            addresses.associatedUser, // ata
             this.wallet.publicKey, // owner
             addresses.mint // mint
             );
             instructions.push(createAtaIx);
             console.log(`📝 Adding create ATA instruction`);
             this.tradeLogger.logBuyStep(tradeId, 'CREATE_ATA_INSTRUCTION', {
-                user_token_account: addresses.userTokenAccount.toString()
+                user_token_account: addresses.associatedUser.toString()
             });
         }
         // Add priority fee if enabled
@@ -279,8 +279,9 @@ class AutoBuyer {
             mint: addresses.mint,
             bondingCurve: addresses.bondingCurve,
             associatedBondingCurve: addresses.associatedBondingCurve,
-            userTokenAccount: addresses.userTokenAccount,
-            buyer: addresses.buyer,
+            userTokenAccount: addresses.associatedUser,
+            creatorVault: addresses.creatorVault,
+            buyer: addresses.user,
             solAmount: buyAmountLamports,
             minTokenAmount: expectedTokens
         });

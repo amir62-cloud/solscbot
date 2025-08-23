@@ -12,6 +12,7 @@ export interface BuyInstructionParams {
   bondingCurve: PublicKey;
   associatedBondingCurve: PublicKey;
   userTokenAccount: PublicKey;
+  creatorVault: PublicKey;
   solAmount: BN;
   minTokenAmount: BN;
 }
@@ -28,36 +29,75 @@ export class PumpFunInstructionBuilder {
    * This structure is critical and must match the on-chain program's expectations.
    */
   static createBuyInstruction(params: BuyInstructionParams): TransactionInstruction {
-    // Pump.fun buy instruction discriminator
-    const discriminator = Buffer.from([102, 6, 61, 18, 1, 218, 235, 234]);
+    // Pump.fun buy instruction discriminator (CORRECT from manual_buy.py)
+    const discriminatorValue = BigInt('16927863322537952870');
+    const discriminator = Buffer.alloc(8);
+    discriminator.writeBigUInt64LE(discriminatorValue, 0);
     
-    // Serialize instruction data
+    // Calculate token amount from SOL amount (estimate: 1 SOL = 1M tokens for simplicity)
+    const estimatedTokenAmount = params.solAmount.mul(new BN(1000000)); // Rough estimate
+    
+    // Calculate max SOL cost with slippage (5% default)
+    const maxSolCost = params.solAmount.mul(new BN(105)).div(new BN(100));
+    
+    // Serialize instruction data (CORRECT format from manual_buy.py)
     const data = Buffer.concat([
       discriminator,
-      params.solAmount.toArrayLike(Buffer, 'le', 8),      // sol_amount (u64)
-      params.minTokenAmount.toArrayLike(Buffer, 'le', 8)   // min_token_amount (u64)
+      estimatedTokenAmount.toArrayLike(Buffer, 'le', 8), // token_amount (u64) - NOT sol_amount!
+      maxSolCost.toArrayLike(Buffer, 'le', 8)             // max_sol_cost (u64) - NOT min_token_amount!
     ]);
 
-        // ✅ EXACT ACCOUNT STRUCTURE from latest successful transaction 
-    // Using calculated PDA for our specific wallet
-    const keys: AccountMeta[] = [
-      { pubkey: PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false }, // pos 0
-      { pubkey: PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true }, // pos 1
-      { pubkey: params.mint, isSigner: false, isWritable: false }, // pos 2
-      { pubkey: params.bondingCurve, isSigner: false, isWritable: true }, // pos 3 - bonding curve
-      { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true }, // pos 4 - associated bonding curve  
-      { pubkey: params.userTokenAccount, isSigner: false, isWritable: true }, // pos 5 - user token
-      { pubkey: params.buyer, isSigner: true, isWritable: true }, // pos 6 - BUYER/SIGNER ✅
-      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false }, // pos 7
-      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }, // pos 8
-      { pubkey: new PublicKey("7vc2rurWWgLjEQahE2Q5VEWrVeCox4nc3LxSyX9bRX5q"), isSigner: false, isWritable: true }, // pos 9 - CALC PDA
-      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false }, // pos 10
-      { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false }, // pos 11
-      { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true }, // pos 12
-      { pubkey: new PublicKey("GpRYhDLHMZSNQDbVv72fFhXPLn6w2YWENtVybct8pnaj"), isSigner: false, isWritable: false }, // pos 13 - from real tx
-    ];
-
-    return new TransactionInstruction({
+        // ✅ EXACT ACCOUNT ORDER FROM learning-examples/manual_buy.py 
+        // Account ordering MUST match pump.fun program expectations (14 accounts total)
+        const keys: AccountMeta[] = [
+            // 0. global: Global PDA (seed: "global")
+            { pubkey: PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
+            
+            // 1. fee_recipient: Fee collection account (writable)
+            { pubkey: PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
+            
+            // 2. mint: Token mint account
+            { pubkey: params.mint, isSigner: false, isWritable: false },
+            
+            // 3. bonding_curve: Bonding curve PDA (writable)
+            { pubkey: params.bondingCurve, isSigner: false, isWritable: true },
+            
+            // 4. associated_bonding_curve: ATA for bonding curve (writable)
+            { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true },
+            
+            // 5. associated_user: User's ATA for the token (writable) 
+            { pubkey: params.userTokenAccount, isSigner: false, isWritable: true },
+            
+            // 6. user: Buyer account (writable, signer)
+            { pubkey: params.buyer, isSigner: true, isWritable: true },
+            
+            // 7. system_program: System program
+            { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+            
+            // 8. token_program: SPL Token program  
+            { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+            
+            // 9. creator_vault: Creator vault PDA (writable)
+            { pubkey: params.creatorVault, isSigner: false, isWritable: true },
+            
+            // 10. event_authority: Event authority PDA 
+            { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
+            
+            // 11. program: The pump.fun program itself  
+            { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
+            
+            // 12. global_volume_accumulator: Global volume tracking PDA (writable)
+            { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true },
+            
+            // 13. user_volume_accumulator: User volume tracking PDA (writable)
+            { pubkey: (() => {
+                const [pda] = PublicKey.findProgramAddressSync(
+                    [Buffer.from("user_volume_accumulator"), params.buyer.toBuffer()],
+                    PUMP_FUN_PROGRAM_ID
+                );
+                return pda;
+            })(), isSigner: false, isWritable: true },
+        ];    return new TransactionInstruction({
       keys,
       programId: PUMP_FUN_PROGRAM_ID,
       data

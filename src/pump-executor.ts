@@ -10,7 +10,7 @@ import {
   BondingCurveState,
   getRequiredAddressesForBuy, 
   findBondingCurvePda, 
-  findAssociatedBondingCurvePda,
+  getAssociatedBondingCurve,
   PriorityFeeManager
 } from './';
 import { AutoBuyer, AutoBuyConfig, TokenInfo } from './auto-buyer';
@@ -70,10 +70,9 @@ export class PumpExecutor {
             
             // 1. Get all required addresses from AddressProvider
             const addresses = getRequiredAddressesForBuy(
-                this.wallet.publicKey,
                 params.mint, 
-                params.amount,
-                minTokenAmount
+                this.wallet.publicKey,
+                params.creator
             );
 
             // 2. (Optional) Get current curve state for advanced calculations
@@ -87,16 +86,16 @@ export class PumpExecutor {
             const instructions: TransactionInstruction[] = [];
             
             // Check if user token account exists, create if not
-            const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.userTokenAccount);
+            const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.associatedUser);
             if (!userTokenAccountInfo) {
                 const createAtaIx = createAssociatedTokenAccountInstruction(
                     this.wallet.publicKey,        // payer
-                    addresses.userTokenAccount,   // ata
+                    addresses.associatedUser,   // ata
                     this.wallet.publicKey,        // owner
                     addresses.mint                // mint
                 );
                 instructions.push(createAtaIx);
-                console.log(`📝 Adding create ATA instruction for: ${addresses.userTokenAccount.toString()}`);
+                console.log(`📝 Adding create ATA instruction for: ${addresses.associatedUser.toString()}`);
             }
 
             // 4. Build buy instruction using InstructionBuilder
@@ -105,8 +104,9 @@ export class PumpExecutor {
                 mint: addresses.mint,
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
-                userTokenAccount: addresses.userTokenAccount,
-                buyer: addresses.buyer,
+                userTokenAccount: addresses.associatedUser,
+                creatorVault: addresses.creatorVault,
+                buyer: addresses.user,
                 solAmount: params.amount,
                 minTokenAmount: new BN(0) // این حداقل را بعداً محاسبه می‌کنیم
             });
@@ -160,7 +160,7 @@ export class PumpExecutor {
      * 🔍 Find associated bonding curve address
      */
     public async findAssociatedBondingCurveAddress(bondingCurve: PublicKey, mint: PublicKey): Promise<PublicKey> {
-        return findAssociatedBondingCurvePda(bondingCurve, mint)[0];
+        return getAssociatedBondingCurve(mint, bondingCurve);
     }
 
     /**
@@ -168,9 +168,8 @@ export class PumpExecutor {
      */
     public async getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null> {
         // Simple calculation for this method
-        const dummyAmount = new BN(1000000);
-        const dummyMinTokens = new BN(1);
-        const addresses = getRequiredAddressesForBuy(this.wallet.publicKey, mint, dummyAmount, dummyMinTokens);
+        const dummyCreator = new PublicKey('11111111111111111111111111111111'); // Dummy creator
+        const addresses = getRequiredAddressesForBuy(mint, this.wallet.publicKey, dummyCreator);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

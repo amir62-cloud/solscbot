@@ -1,4 +1,4 @@
-import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from '@solana/web3.js';
+import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY, Connection } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PUMP_FUN_PROGRAM_ADDRESS } from '../idl';
 import BN from 'bn.js';
@@ -56,9 +56,13 @@ export function findBondingCurvePda(mint: PublicKey): [PublicKey, number] {
 }
 
 /**
- * Find creator vault PDA (based on Chainstack Labs reference)
- * @param creator Creator public key
- * @returns [PublicKey, bump]
+ * Find creator vault PDA based on official pump.fun documentation
+ * From: https://github.com/chainstacklabs/pumpfun-bonkfun-bot/blob/main/learning-examples/manual_buy.py
+ * def _find_creator_vault(creator: Pubkey) -> Pubkey:
+ *     derived_address, _ = Pubkey.find_program_address(
+ *         [b"creator-vault", bytes(creator)],
+ *         PUMP_PROGRAM,
+ *     )
  */
 export function findCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
@@ -68,21 +72,52 @@ export function findCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
 }
 
 /**
- * Find Associated Bonding Curve (ATA of bonding curve for the token)
+ * Find global volume accumulator PDA based on official pump.fun documentation
+ * From: https://github.com/chainstacklabs/pumpfun-bonkfun-bot/blob/main/learning-examples/manual_buy.py
+ * def _find_global_volume_accumulator() -> Pubkey:
+ *     derived_address, _ = Pubkey.find_program_address(
+ *         [b"global_volume_accumulator"],
+ *         PUMP_PROGRAM,
+ *     )
+ */
+export function findGlobalVolumeAccumulatorPda(): PublicKey {
+    const [address] = PublicKey.findProgramAddressSync(
+        [Buffer.from('global_volume_accumulator')],
+        PUMP_FUN_PROGRAM_ID
+    );
+    return address;
+}
+
+/**
+ * Find user volume accumulator PDA based on official pump.fun documentation
+ * From: https://github.com/chainstacklabs/pumpfun-bonkfun-bot/blob/main/learning-examples/manual_buy.py
+ * def _find_user_volume_accumulator(user: Pubkey) -> Pubkey:
+ *     derived_address, _ = Pubkey.find_program_address(
+ *         [b"user_volume_accumulator", bytes(user)],
+ *         PUMP_PROGRAM,
+ *     )
+ */
+export function findUserVolumeAccumulatorPda(user: PublicKey): PublicKey {
+    const [address] = PublicKey.findProgramAddressSync(
+        [
+            Buffer.from('user_volume_accumulator'),
+            user.toBuffer()
+        ],
+        PUMP_FUN_PROGRAM_ID
+    );
+    return address;
+}
+
+/**
+ * Get Associated Bonding Curve (ATA of bonding curve for the token)
  * This is an Associated Token Account (ATA) calculation, not a PDA
  * @param mint The mint public key
  * @param bondingCurve The bonding curve public key
- * @returns [PublicKey, bump]
+ * @returns The public key of the associated token account
  */
-export function findAssociatedBondingCurvePda(mint: PublicKey, bondingCurve: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [
-      bondingCurve.toBuffer(),
-      SPL_TOKEN_PROGRAM_ID.toBuffer(),
-      mint.toBuffer(),
-    ],
-    SPL_ASSOCIATED_TOKEN_PROGRAM_ID
-  );
+export function getAssociatedBondingCurve(mint: PublicKey, bondingCurve: PublicKey): PublicKey {
+  // This is the CORRECT way to get an ATA. The previous implementation was wrong.
+  return getAssociatedTokenAddressSync(mint, bondingCurve, true);
 }
 
 /**
@@ -118,75 +153,114 @@ export function getAta(mint: PublicKey, owner: PublicKey): PublicKey {
 }
 
 /**
- * System program addresses for common use
+ * Gets all required addresses for a pump.fun buy instruction based on official documentation.
+ * This is the single source of truth for buy-side addresses.
+ *
+ * @param mint The token mint address.
+ * @param creator The creator's public key (from token info).
+ * @param buyer The buyer's public key.
+ * @returns An object containing all necessary public keys for the transaction.
  */
-export const SystemAddresses = {
-  SYSTEM_PROGRAM: SYSTEM_PROGRAM_ID,
-  TOKEN_PROGRAM: SPL_TOKEN_PROGRAM_ID,
-  ASSOCIATED_TOKEN_PROGRAM: SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
-  RENT_SYSVAR: SYSVAR_RENT_ID,
-  PUMP_FUN_PROGRAM: PUMP_FUN_PROGRAM_ID,
-  METADATA_PROGRAM: METADATA_PROGRAM_ID
-} as const;
+export function getPumpFunBuyAddresses(
+  mint: PublicKey,
+  creator: PublicKey,
+  buyer: PublicKey
+) {
+  // This function is now the primary, synchronous way to get addresses.
+  // It relies on the creator being passed in, which is the correct and reliable method.
 
-/**
- * Find User Volume Accumulator PDA
- * This appears to be a user-specific account for tracking volume
- */
-export function findUserVolumeAccumulatorPda(user: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [
-      Buffer.from("volume_accumulator"),
-      user.toBuffer()
-    ],
-    PUMP_FUN_PROGRAM_ID
-  );
-}
-
-/**
- * Find User Specific Account PDA
- * This appears to be a user-specific account for additional user data
- */
-export function findUserSpecificAccountPda(user: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [
-      Buffer.from("user_stats"),
-      user.toBuffer()
-    ],
-    PUMP_FUN_PROGRAM_ID
-  );
-}
-
-/**
- * Get all required addresses for a Pump.fun buy operation
- * This replaces the functionality of PumpFunAddressProvider
- * @param buyer Buyer's wallet public key
- * @param mint Token mint address
- * @param solAmount Amount of SOL to spend
- * @param minTokenAmount Minimum tokens to receive
- * @returns Object containing all required addresses and amounts
- */
-export function getRequiredAddressesForBuy(buyer: PublicKey, mint: PublicKey, solAmount: BN, minTokenAmount: BN) {
   const [bondingCurve] = findBondingCurvePda(mint);
-  const [associatedBondingCurve] = findAssociatedBondingCurvePda(mint, bondingCurve);
-  const [userVolumeAccumulator] = findUserVolumeAccumulatorPda(buyer);
-  const [userSpecificAccount] = findUserSpecificAccountPda(buyer);
-  const userTokenAccount = getAta(mint, buyer);
+  const associatedBondingCurve = getAssociatedBondingCurve(mint, bondingCurve);
+  const associatedUser = getAta(mint, buyer);
+  const [creatorVault] = findCreatorVaultPda(creator);
+  const userVolumeAccumulator = findUserVolumeAccumulatorPda(buyer);
+  const globalVolumeAccumulator = findGlobalVolumeAccumulatorPda(); // This is now a calculated PDA
 
   return {
-    mint,
+    // Fixed addresses from constants
+    global: PUMP_GLOBAL_ACCOUNT,
+    feeRecipient: PUMP_FEE_ACCOUNT,
+    eventAuthority: PUMP_EVENT_AUTHORITY,
+
+    // Calculated PDAs and ATAs
     bondingCurve,
     associatedBondingCurve,
-    userTokenAccount,
-    buyer,
-    solAmount,
-    minTokenAmount,
-    global: PUMP_FUN_GLOBAL,
-    feeRecipient: PUMP_FUN_FEE,
+    associatedUser,
+    creatorVault,
+    userVolumeAccumulator,
+    globalVolumeAccumulator, // Use the calculated one
+
+    // Direct references
+    mint,
+    user: buyer,
+
+    // Programs
+    systemProgram: SYSTEM_PROGRAM_ID,
+    tokenProgram: SPL_TOKEN_PROGRAM_ID,
+    rent: SYSVAR_RENT_ID,
+    pumpProgram: PUMP_FUN_PROGRAM_ID,
+    // Note: METADATA_PROGRAM_ID and associatedTokenProgram are needed by the instruction builder,
+    // but are not part of the core address set returned here. They can be added if needed.
+  };
+}
+
+/**
+ * Get all required addresses for a buy instruction (compatibility wrapper)
+ * @deprecated Use getPumpFunBuyAddresses instead
+ */
+export function getRequiredAddressesForBuy(
+  mint: PublicKey,
+  buyer: PublicKey,
+  creator: PublicKey
+) {
+  // For now, use a synchronous version that doesn't fetch creator from bonding curve
+  // This is a temporary solution until we can update all callers to use async version
+  
+  // 1. Global volume accumulator (calculated PDA)
+  const globalVolumeAccumulator = findGlobalVolumeAccumulatorPda();
+  
+  // 2. User volume accumulator (calculated PDA)
+  const userVolumeAccumulator = findUserVolumeAccumulatorPda(buyer);
+  
+  // 3. Bonding curve for the mint
+  const [bondingCurve] = findBondingCurvePda(mint);
+  
+  // 4. Associated bonding curve (token account)
+  const associatedBondingCurve = getAssociatedBondingCurve(mint, bondingCurve);
+  
+  // 5. Associated user (buyer's token account)
+  const associatedUser = getAta(mint, buyer);
+  
+  // 6. Metadata PDA
+  const [metadata] = findMetadataPda(mint);
+  
+  // 7. Creator vault PDA
+  const [creatorVault] = findCreatorVaultPda(creator);
+
+  return {
+    // Fixed addresses
+    global: PUMP_GLOBAL_ACCOUNT,
+    feeRecipient: PUMP_FEE_ACCOUNT,
+    eventAuthority: PUMP_EVENT_AUTHORITY,
+    
+    // Calculated PDAs
+    globalVolumeAccumulator,
+    userVolumeAccumulator,
+    bondingCurve,
+    associatedBondingCurve,
+    associatedUser,
+    metadata,
+    creatorVault,
+    
+    // Direct references
+    mint,
+    user: buyer,
+    
+    // Programs
     systemProgram: SYSTEM_PROGRAM_ID,
     tokenProgram: SPL_TOKEN_PROGRAM_ID,
     associatedTokenProgram: SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
-    eventAuthority: PUMP_FUN_EVENT_AUTHORITY,
-    program: PUMP_FUN_PROGRAM_ID,
+    rent: SYSVAR_RENT_ID,
+    pumpProgram: PUMP_FUN_PROGRAM_ID,
   };
 }

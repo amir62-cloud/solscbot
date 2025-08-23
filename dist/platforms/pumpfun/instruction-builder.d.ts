@@ -9,6 +9,7 @@ export interface BuyInstructionParams {
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     userTokenAccount: PublicKey;
+    creatorVault: PublicKey;
     solAmount: BN;
     minTokenAmount: BN;
 }

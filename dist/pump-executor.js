@@ -40,7 +40,7 @@ class PumpExecutor {
             // Calculate minimum tokens (simple calculation for now)
             const minTokenAmount = new bn_js_1.default(1);
             // 1. Get all required addresses from AddressProvider
-            const addresses = (0, _1.getRequiredAddressesForBuy)(this.wallet.publicKey, params.mint, params.amount, minTokenAmount);
+            const addresses = (0, _1.getRequiredAddressesForBuy)(params.mint, this.wallet.publicKey, params.creator);
             // 2. (Optional) Get current curve state for advanced calculations
             const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
             if (curveState) {
@@ -50,15 +50,15 @@ class PumpExecutor {
             // 3. Build transaction instructions
             const instructions = [];
             // Check if user token account exists, create if not
-            const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.userTokenAccount);
+            const userTokenAccountInfo = await this.connection.getAccountInfo(addresses.associatedUser);
             if (!userTokenAccountInfo) {
                 const createAtaIx = (0, spl_token_1.createAssociatedTokenAccountInstruction)(this.wallet.publicKey, // payer
-                addresses.userTokenAccount, // ata
+                addresses.associatedUser, // ata
                 this.wallet.publicKey, // owner
                 addresses.mint // mint
                 );
                 instructions.push(createAtaIx);
-                console.log(`📝 Adding create ATA instruction for: ${addresses.userTokenAccount.toString()}`);
+                console.log(`📝 Adding create ATA instruction for: ${addresses.associatedUser.toString()}`);
             }
             // 4. Build buy instruction using InstructionBuilder
             const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
@@ -66,8 +66,9 @@ class PumpExecutor {
                 mint: addresses.mint,
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
-                userTokenAccount: addresses.userTokenAccount,
-                buyer: addresses.buyer,
+                userTokenAccount: addresses.associatedUser,
+                creatorVault: addresses.creatorVault,
+                buyer: addresses.user,
                 solAmount: params.amount,
                 minTokenAmount: new bn_js_1.default(0) // این حداقل را بعداً محاسبه می‌کنیم
             });
@@ -112,16 +113,15 @@ class PumpExecutor {
      * 🔍 Find associated bonding curve address
      */
     async findAssociatedBondingCurveAddress(bondingCurve, mint) {
-        return (0, _1.findAssociatedBondingCurvePda)(bondingCurve, mint)[0];
+        return (0, _1.getAssociatedBondingCurve)(mint, bondingCurve);
     }
     /**
      * Get bonding curve state
      */
     async getBondingCurveState(mint) {
         // Simple calculation for this method
-        const dummyAmount = new bn_js_1.default(1000000);
-        const dummyMinTokens = new bn_js_1.default(1);
-        const addresses = (0, _1.getRequiredAddressesForBuy)(this.wallet.publicKey, mint, dummyAmount, dummyMinTokens);
+        const dummyCreator = new web3_js_1.PublicKey('11111111111111111111111111111111'); // Dummy creator
+        const addresses = (0, _1.getRequiredAddressesForBuy)(mint, this.wallet.publicKey, dummyCreator);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

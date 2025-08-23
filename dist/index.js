@@ -18,7 +18,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PumpFunBot = exports.GLOBAL_ACCOUNTS = exports.EVENT_AUTHORITY = exports.FEE_RECIPIENT = exports.PumpFunCurveManager = exports.PumpFunInstructionBuilder = exports.findEventAuthorityPda = exports.findAssociatedBondingCurvePda = exports.findBondingCurvePda = exports.getRequiredAddressesForBuy = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PriorityFeePlugin = exports.FixedPriorityFee = exports.DynamicPriorityFee = exports.PriorityFeeManager = void 0;
+exports.PumpFunBot = exports.GLOBAL_ACCOUNTS = exports.EVENT_AUTHORITY = exports.FEE_RECIPIENT = exports.PumpFunCurveManager = exports.PumpFunInstructionBuilder = exports.findEventAuthorityPda = exports.getAssociatedBondingCurve = exports.findBondingCurvePda = exports.getRequiredAddressesForBuy = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PriorityFeePlugin = exports.FixedPriorityFee = exports.DynamicPriorityFee = exports.PriorityFeeManager = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const pump_bot_1 = require("./pump-bot");
 const manager_1 = require("./core/priority-fee/manager");
@@ -239,7 +239,7 @@ Object.defineProperty(exports, "PUMP_FEE_ACCOUNT", { enumerable: true, get: func
 Object.defineProperty(exports, "PUMP_EVENT_AUTHORITY", { enumerable: true, get: function () { return pubkeys_1.PUMP_EVENT_AUTHORITY; } });
 Object.defineProperty(exports, "getRequiredAddressesForBuy", { enumerable: true, get: function () { return pubkeys_1.getRequiredAddressesForBuy; } });
 Object.defineProperty(exports, "findBondingCurvePda", { enumerable: true, get: function () { return pubkeys_1.findBondingCurvePda; } });
-Object.defineProperty(exports, "findAssociatedBondingCurvePda", { enumerable: true, get: function () { return pubkeys_1.findAssociatedBondingCurvePda; } });
+Object.defineProperty(exports, "getAssociatedBondingCurve", { enumerable: true, get: function () { return pubkeys_1.getAssociatedBondingCurve; } });
 Object.defineProperty(exports, "findEventAuthorityPda", { enumerable: true, get: function () { return pubkeys_1.findEventAuthorityPda; } });
 // Pump.fun platform exports
 var instruction_builder_1 = require("./platforms/pumpfun/instruction-builder");

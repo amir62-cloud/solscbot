@@ -277,7 +277,7 @@ export {
     PUMP_EVENT_AUTHORITY,
     getRequiredAddressesForBuy,
     findBondingCurvePda,
-    findAssociatedBondingCurvePda,
+    getAssociatedBondingCurve,
     findEventAuthorityPda
 } from './core/pubkeys';
 

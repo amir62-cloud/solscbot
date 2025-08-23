@@ -3,7 +3,16 @@ import BN from 'bn.js';
 import { PriorityFeeManager } from './';
 import { TradeLogger } from './trade-logger';
 /**
- * Configuration for automatic buying
+ * C    const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
+      mint: addresses.mint,
+      bondingCurve: addresses.bondingCurve,
+      associatedBondingCurve: addresses.associatedBondingCurve,
+      userTokenAccount: addresses.userTokenAccount,
+      creatorVault: addresses.creatorVault,
+      buyer: addresses.buyer,
+      solAmount: solToSpend,
+      minTokenAmount: expectedTokens
+    });ion for automatic buying
  */
 export interface AutoBuyConfig {
     /** Amount to spend in SOL */
