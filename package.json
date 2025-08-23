@@ -21,8 +21,7 @@
     "clean": "node cleanup.js",
     "rebuild": "npm run clean && npm run build",
     "lint": "echo 'Linting...'",
-    "format": "echo 'Formatting...'",
-    "export:pk": "tsx scripts/export-private-key.ts"
+    "format": "echo 'Formatting...'"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",

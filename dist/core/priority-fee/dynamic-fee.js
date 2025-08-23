@@ -1,11 +1,16 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.DynamicPriorityFee = void 0;
-const index_1 = require("./index");
+exports.DynamicPriorityFee = exports.PriorityFeePlugin = void 0;
+/**
+ * Base abstract class for priority fee calculation plugins.
+ */
+class PriorityFeePlugin {
+}
+exports.PriorityFeePlugin = PriorityFeePlugin;
 /**
  * Dynamic priority fee plugin using getRecentPrioritizationFees.
  */
-class DynamicPriorityFee extends index_1.PriorityFeePlugin {
+class DynamicPriorityFee extends PriorityFeePlugin {
     /**
      * Initialize the dynamic fee plugin.
      * @param connection Solana RPC connection for network requests.

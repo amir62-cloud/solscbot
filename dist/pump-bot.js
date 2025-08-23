@@ -71,6 +71,10 @@ class PumpFunBot {
         this.isActive = true;
         this.stats.startTime = Date.now();
         await this.connectWebSocket();
+        // Start memory cleanup interval (every 10 minutes)
+        this.cleanupInterval = setInterval(() => {
+            this.cleanupSeenTokens();
+        }, 10 * 60 * 1000);
         // Start statistics logging
         this.startStatsLogging();
         console.log('✅ Bot started successfully! Waiting for new tokens...');
@@ -81,6 +85,11 @@ class PumpFunBot {
     async stop() {
         console.log('🛑 Stopping PumpFun Sniper Bot...');
         this.isActive = false;
+        // Clear cleanup interval
+        if (this.cleanupInterval) {
+            clearInterval(this.cleanupInterval);
+            this.cleanupInterval = undefined;
+        }
         if (this.ws) {
             this.ws.close();
             this.ws = undefined;
@@ -186,11 +195,12 @@ class PumpFunBot {
                 return;
             }
             // Prepare token info for AutoBuyer
+            const bondingCurveKey = message.bondingCurveKey || message.mint; // Fallback to mint if bondingCurveKey is undefined
             const tokenInfo = {
                 mint,
-                bondingCurve: new web3_js_1.PublicKey(message.bondingCurveKey),
-                associatedBondingCurve: new web3_js_1.PublicKey(message.bondingCurveKey), // This might need adjustment
-                creator: new web3_js_1.PublicKey(message.bondingCurveKey), // This might need adjustment  
+                bondingCurve: new web3_js_1.PublicKey(bondingCurveKey),
+                associatedBondingCurve: new web3_js_1.PublicKey(bondingCurveKey), // This might need adjustment
+                creator: new web3_js_1.PublicKey(bondingCurveKey), // Using bondingCurveKey as creator for now  
                 name: message.name,
                 symbol: message.symbol,
                 detected_at: Date.now()
@@ -328,6 +338,17 @@ class PumpFunBot {
     updateFilters(newFilters) {
         this.filters = Object.assign(Object.assign({}, this.filters), newFilters);
         console.log(`🔧 Bot filters updated:`, this.filters);
+    }
+    /**
+     * Clean up seen tokens to prevent memory leaks
+     */
+    cleanupSeenTokens() {
+        const beforeCount = this.seenTokens.size;
+        // Keep only recent tokens (clear all for simplicity, or keep last 1000)
+        if (this.seenTokens.size > 1000) {
+            this.seenTokens.clear();
+            console.log(`🧹 Cleaned up seen tokens. Before: ${beforeCount}, After: ${this.seenTokens.size}`);
+        }
     }
     /**
      * Get current bot statistics

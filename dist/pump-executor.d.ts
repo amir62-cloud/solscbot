@@ -1,6 +1,6 @@
 import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import BN from 'bn.js';
-import { BondingCurveState } from './platforms/pumpfun';
+import { BondingCurveState } from './';
 export interface SignatureProvider {
     publicKey: string;
     signTransaction: (transaction: Transaction) => Promise<Transaction>;
@@ -9,6 +9,7 @@ export interface TradeParams {
     mint: PublicKey;
     amount: BN;
     slippagePercent: number;
+    creator: PublicKey;
     signatureProvider?: SignatureProvider;
 }
 /**

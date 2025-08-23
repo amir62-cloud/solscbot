@@ -1,6 +1,6 @@
 import { Connection, Keypair } from '@solana/web3.js';
 import { AutoBuyConfig } from './auto-buyer';
-import { PriorityFeeManager } from './core/priority-fee';
+import { PriorityFeeManager } from './core/priority-fee/manager';
 /**
  * Statistics for tracking bot performance
  */
@@ -38,6 +38,7 @@ export declare class PumpFunBot {
     private isActive;
     private stats;
     private seenTokens;
+    private cleanupInterval?;
     private config;
     private filters;
     constructor(connection: Connection, wallet: Keypair, config?: Partial<AutoBuyConfig>, priorityFeeManager?: PriorityFeeManager);
@@ -85,6 +86,10 @@ export declare class PumpFunBot {
      * Update bot filters
      */
     updateFilters(newFilters: Partial<typeof this.filters>): void;
+    /**
+     * Clean up seen tokens to prevent memory leaks
+     */
+    private cleanupSeenTokens;
     /**
      * Get current bot statistics
      */

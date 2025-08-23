@@ -16,7 +16,7 @@
 
 import { Connection, Keypair } from '@solana/web3.js';
 import { PumpFunBot } from './pump-bot';
-import { PriorityFeeManager } from './core/priority-fee';
+import { PriorityFeeManager } from './core/priority-fee/manager';
 import { CONFIG } from './config';
 import fs from 'fs';
 import path from 'path';
@@ -260,3 +260,42 @@ if (require.main === module) {
         process.exit(1);
     });
 }
+
+// ============================================================================
+// 📦 LIBRARY EXPORTS - Consolidated from all index.ts files
+// ============================================================================
+
+// Core exports
+export { PriorityFeeManager } from './core/priority-fee/manager';
+export { DynamicPriorityFee } from './core/priority-fee/dynamic-fee';
+export { FixedPriorityFee } from './core/priority-fee/fixed-fee';
+export { PriorityFeePlugin } from './core/priority-fee/dynamic-fee';
+export { 
+    PUMP_FUN_PROGRAM_ID, 
+    PUMP_GLOBAL_ACCOUNT, 
+    PUMP_FEE_ACCOUNT, 
+    PUMP_EVENT_AUTHORITY,
+    getRequiredAddressesForBuy,
+    findBondingCurvePda,
+    findAssociatedBondingCurvePda,
+    findEventAuthorityPda
+} from './core/pubkeys';
+
+// Pump.fun platform exports
+export { PumpFunInstructionBuilder } from './platforms/pumpfun/instruction-builder';
+export { PumpFunCurveManager } from './platforms/pumpfun/curve-manager';
+
+// Types
+export type { BondingCurveState, DecodedBondingCurve } from './platforms/pumpfun/curve-manager';
+export type { BuyInstructionParams } from './platforms/pumpfun/instruction-builder';
+export type { SignatureProvider } from './pump-executor';
+
+// Legacy alias exports for backward compatibility
+export { 
+    PUMP_FEE_ACCOUNT as FEE_RECIPIENT, 
+    PUMP_EVENT_AUTHORITY as EVENT_AUTHORITY, 
+    PUMP_GLOBAL_ACCOUNT as GLOBAL_ACCOUNTS 
+} from './core/pubkeys';
+
+// Main bot class
+export { PumpFunBot } from './pump-bot';

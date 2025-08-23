@@ -1,4 +1,4 @@
-import { PriorityFeePlugin } from './index';
+import { PriorityFeePlugin } from './dynamic-fee';
 /**
  * Fixed priority fee plugin.
  */

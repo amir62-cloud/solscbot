@@ -1,7 +1,7 @@
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
 import WebSocket from 'ws';
 import { AutoBuyer, AutoBuyConfig, TokenInfo, AutoBuyResult } from './auto-buyer';
-import { PriorityFeeManager } from './core/priority-fee';
+import { PriorityFeeManager } from './core/priority-fee/manager';
 import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
 
@@ -68,6 +68,7 @@ export class PumpFunBot {
   private isActive = false;
   private stats: BotStats;
   private seenTokens = new Set<string>();
+  private cleanupInterval?: NodeJS.Timeout;
   
   // Filtering configuration
   private config: AutoBuyConfig;
@@ -149,6 +150,11 @@ export class PumpFunBot {
     
     await this.connectWebSocket();
     
+    // Start memory cleanup interval (every 10 minutes)
+    this.cleanupInterval = setInterval(() => {
+      this.cleanupSeenTokens();
+    }, 10 * 60 * 1000);
+    
     // Start statistics logging
     this.startStatsLogging();
     
@@ -162,6 +168,12 @@ export class PumpFunBot {
     console.log('🛑 Stopping PumpFun Sniper Bot...');
     
     this.isActive = false;
+    
+    // Clear cleanup interval
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = undefined;
+    }
     
     if (this.ws) {
       this.ws.close();
@@ -286,11 +298,12 @@ export class PumpFunBot {
       }
 
       // Prepare token info for AutoBuyer
+      const bondingCurveKey = message.bondingCurveKey || message.mint; // Fallback to mint if bondingCurveKey is undefined
       const tokenInfo: TokenInfo = {
         mint,
-        bondingCurve: new PublicKey(message.bondingCurveKey),
-        associatedBondingCurve: new PublicKey(message.bondingCurveKey), // This might need adjustment
-        creator: new PublicKey(message.bondingCurveKey), // This might need adjustment  
+        bondingCurve: new PublicKey(bondingCurveKey),
+        associatedBondingCurve: new PublicKey(bondingCurveKey), // This might need adjustment
+        creator: new PublicKey(bondingCurveKey), // Using bondingCurveKey as creator for now  
         name: message.name,
         symbol: message.symbol,
         detected_at: Date.now()
@@ -449,6 +462,18 @@ export class PumpFunBot {
   updateFilters(newFilters: Partial<typeof this.filters>): void {
     this.filters = { ...this.filters, ...newFilters };
     console.log(`🔧 Bot filters updated:`, this.filters);
+  }
+
+  /**
+   * Clean up seen tokens to prevent memory leaks
+   */
+  private cleanupSeenTokens(): void {
+    const beforeCount = this.seenTokens.size;
+    // Keep only recent tokens (clear all for simplicity, or keep last 1000)
+    if (this.seenTokens.size > 1000) {
+      this.seenTokens.clear();
+      console.log(`🧹 Cleaned up seen tokens. Before: ${beforeCount}, After: ${this.seenTokens.size}`);
+    }
   }
 
   /**

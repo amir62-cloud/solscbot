@@ -18,9 +18,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.PumpFunBot = exports.GLOBAL_ACCOUNTS = exports.EVENT_AUTHORITY = exports.FEE_RECIPIENT = exports.PumpFunCurveManager = exports.PumpFunInstructionBuilder = exports.findEventAuthorityPda = exports.findAssociatedBondingCurvePda = exports.findBondingCurvePda = exports.getRequiredAddressesForBuy = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PriorityFeePlugin = exports.FixedPriorityFee = exports.DynamicPriorityFee = exports.PriorityFeeManager = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const pump_bot_1 = require("./pump-bot");
-const priority_fee_1 = require("./core/priority-fee");
+const manager_1 = require("./core/priority-fee/manager");
 const config_1 = require("./config");
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
@@ -141,7 +142,7 @@ async function main() {
         let priorityFeeManager;
         if (config_1.CONFIG.PRIORITY_FEES.ENABLE_DYNAMIC || config_1.CONFIG.PRIORITY_FEES.ENABLE_FIXED) {
             logger.info('🚀 Initializing Priority Fee Manager...');
-            priorityFeeManager = new priority_fee_1.PriorityFeeManager(connection, config_1.CONFIG.PRIORITY_FEES.ENABLE_DYNAMIC, config_1.CONFIG.PRIORITY_FEES.ENABLE_FIXED, config_1.CONFIG.PRIORITY_FEES.FIXED_AMOUNT, config_1.CONFIG.PRIORITY_FEES.EXTRA_PERCENTAGE, config_1.CONFIG.PRIORITY_FEES.HARD_CAP);
+            priorityFeeManager = new manager_1.PriorityFeeManager(connection, config_1.CONFIG.PRIORITY_FEES.ENABLE_DYNAMIC, config_1.CONFIG.PRIORITY_FEES.ENABLE_FIXED, config_1.CONFIG.PRIORITY_FEES.FIXED_AMOUNT, config_1.CONFIG.PRIORITY_FEES.EXTRA_PERCENTAGE, config_1.CONFIG.PRIORITY_FEES.HARD_CAP);
             logger.success('Priority Fee Manager initialized');
         }
         nextTime = logger.timing('Priority Fee Setup', nextTime);
@@ -219,4 +220,38 @@ if (require.main === module) {
         process.exit(1);
     });
 }
+// ============================================================================
+// 📦 LIBRARY EXPORTS - Consolidated from all index.ts files
+// ============================================================================
+// Core exports
+var manager_2 = require("./core/priority-fee/manager");
+Object.defineProperty(exports, "PriorityFeeManager", { enumerable: true, get: function () { return manager_2.PriorityFeeManager; } });
+var dynamic_fee_1 = require("./core/priority-fee/dynamic-fee");
+Object.defineProperty(exports, "DynamicPriorityFee", { enumerable: true, get: function () { return dynamic_fee_1.DynamicPriorityFee; } });
+var fixed_fee_1 = require("./core/priority-fee/fixed-fee");
+Object.defineProperty(exports, "FixedPriorityFee", { enumerable: true, get: function () { return fixed_fee_1.FixedPriorityFee; } });
+var dynamic_fee_2 = require("./core/priority-fee/dynamic-fee");
+Object.defineProperty(exports, "PriorityFeePlugin", { enumerable: true, get: function () { return dynamic_fee_2.PriorityFeePlugin; } });
+var pubkeys_1 = require("./core/pubkeys");
+Object.defineProperty(exports, "PUMP_FUN_PROGRAM_ID", { enumerable: true, get: function () { return pubkeys_1.PUMP_FUN_PROGRAM_ID; } });
+Object.defineProperty(exports, "PUMP_GLOBAL_ACCOUNT", { enumerable: true, get: function () { return pubkeys_1.PUMP_GLOBAL_ACCOUNT; } });
+Object.defineProperty(exports, "PUMP_FEE_ACCOUNT", { enumerable: true, get: function () { return pubkeys_1.PUMP_FEE_ACCOUNT; } });
+Object.defineProperty(exports, "PUMP_EVENT_AUTHORITY", { enumerable: true, get: function () { return pubkeys_1.PUMP_EVENT_AUTHORITY; } });
+Object.defineProperty(exports, "getRequiredAddressesForBuy", { enumerable: true, get: function () { return pubkeys_1.getRequiredAddressesForBuy; } });
+Object.defineProperty(exports, "findBondingCurvePda", { enumerable: true, get: function () { return pubkeys_1.findBondingCurvePda; } });
+Object.defineProperty(exports, "findAssociatedBondingCurvePda", { enumerable: true, get: function () { return pubkeys_1.findAssociatedBondingCurvePda; } });
+Object.defineProperty(exports, "findEventAuthorityPda", { enumerable: true, get: function () { return pubkeys_1.findEventAuthorityPda; } });
+// Pump.fun platform exports
+var instruction_builder_1 = require("./platforms/pumpfun/instruction-builder");
+Object.defineProperty(exports, "PumpFunInstructionBuilder", { enumerable: true, get: function () { return instruction_builder_1.PumpFunInstructionBuilder; } });
+var curve_manager_1 = require("./platforms/pumpfun/curve-manager");
+Object.defineProperty(exports, "PumpFunCurveManager", { enumerable: true, get: function () { return curve_manager_1.PumpFunCurveManager; } });
+// Legacy alias exports for backward compatibility
+var pubkeys_2 = require("./core/pubkeys");
+Object.defineProperty(exports, "FEE_RECIPIENT", { enumerable: true, get: function () { return pubkeys_2.PUMP_FEE_ACCOUNT; } });
+Object.defineProperty(exports, "EVENT_AUTHORITY", { enumerable: true, get: function () { return pubkeys_2.PUMP_EVENT_AUTHORITY; } });
+Object.defineProperty(exports, "GLOBAL_ACCOUNTS", { enumerable: true, get: function () { return pubkeys_2.PUMP_GLOBAL_ACCOUNT; } });
+// Main bot class
+var pump_bot_2 = require("./pump-bot");
+Object.defineProperty(exports, "PumpFunBot", { enumerable: true, get: function () { return pump_bot_2.PumpFunBot; } });
 //# sourceMappingURL=index.js.map

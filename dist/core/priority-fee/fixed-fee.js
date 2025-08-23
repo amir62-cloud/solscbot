@@ -1,11 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FixedPriorityFee = void 0;
-const index_1 = require("./index");
+const dynamic_fee_1 = require("./dynamic-fee");
 /**
  * Fixed priority fee plugin.
  */
-class FixedPriorityFee extends index_1.PriorityFeePlugin {
+class FixedPriorityFee extends dynamic_fee_1.PriorityFeePlugin {
     /**
      * Initialize the fixed fee plugin.
      * @param fixedFee Fixed priority fee in microlamports.

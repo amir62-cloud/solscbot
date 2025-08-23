@@ -8,7 +8,7 @@ const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
 // Import our new modular architecture
-const pumpfun_1 = require("./platforms/pumpfun");
+const _1 = require("./");
 /**
  * 🚀 Pump.fun Trade Executor - Refactored with Chainstack Architecture
  *
@@ -21,7 +21,7 @@ class PumpExecutor {
     constructor(wallet, connection) {
         this.connection = connection;
         this.wallet = wallet;
-        this.curveManager = new pumpfun_1.PumpFunCurveManager(connection);
+        this.curveManager = new _1.PumpFunCurveManager(connection);
         console.log('⚡ PumpExecutor initialized with modular Chainstack-style architecture');
     }
     /**
@@ -38,7 +38,7 @@ class PumpExecutor {
             console.log(`🟢 Executing REAL BUY: ${params.amount.toString()} lamports worth of ${params.mint.toString()}`);
             console.log(`📝 Using wallet: ${this.wallet.publicKey.toString()}`);
             // 1. Get all required addresses from AddressProvider
-            const addresses = await pumpfun_1.PumpFunAddressProvider.getRequiredAddressesForBuy(params.mint, this.wallet.publicKey);
+            const addresses = (0, _1.getRequiredAddressesForBuy)(params.mint, this.wallet.publicKey, params.creator);
             // 2. (Optional) Get current curve state for advanced calculations
             const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
             if (curveState) {
@@ -60,15 +60,15 @@ class PumpExecutor {
             }
             // 4. Build buy instruction using InstructionBuilder
             const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
-            const buyIx = pumpfun_1.PumpFunInstructionBuilder.createBuyInstruction({
+            const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
                 mint: addresses.mint,
+                creator: addresses.creator, // ✅ اضافه کردن creator
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
                 userTokenAccount: addresses.userTokenAccount,
                 buyer: addresses.buyer,
-                global: addresses.global,
-                amount: params.amount,
-                maxSolCost: maxSolCost
+                solAmount: params.amount,
+                minTokenAmount: new bn_js_1.default(0) // این حداقل را بعداً محاسبه می‌کنیم
             });
             instructions.push(buyIx);
             // 5. Create and send transaction (same as before)
@@ -105,19 +105,21 @@ class PumpExecutor {
      * Find bonding curve address for a mint
      */
     async findBondingCurveAddress(mint) {
-        return pumpfun_1.PumpFunAddressProvider.findBondingCurveAddress(mint);
+        return (0, _1.findBondingCurvePda)(mint)[0];
     }
     /**
      * 🔍 Find associated bonding curve address
      */
     async findAssociatedBondingCurveAddress(bondingCurve, mint) {
-        return pumpfun_1.PumpFunAddressProvider.findAssociatedBondingCurveAddress(bondingCurve, mint);
+        return (0, _1.findAssociatedBondingCurvePda)(bondingCurve, mint)[0];
     }
     /**
      * Get bonding curve state
      */
     async getBondingCurveState(mint) {
-        const addresses = await pumpfun_1.PumpFunAddressProvider.getRequiredAddressesForBuy(mint, this.wallet.publicKey);
+        // Use a placeholder creator for this method - only needed for address resolution
+        const dummyCreator = new web3_js_1.PublicKey('11111111111111111111111111111111');
+        const addresses = (0, _1.getRequiredAddressesForBuy)(mint, this.wallet.publicKey, dummyCreator);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

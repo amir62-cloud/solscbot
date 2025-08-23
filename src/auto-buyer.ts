@@ -2,11 +2,11 @@ import { Connection, PublicKey, Keypair, Transaction } from '@solana/web3.js';
 import { createAssociatedTokenAccountInstruction } from '@solana/spl-token';
 import BN from 'bn.js';
 import { 
-  PumpFunAddressProvider,
   PumpFunInstructionBuilder,
-  PumpFunCurveManager
-} from './platforms/pumpfun';
-import { PriorityFeeManager } from './core/priority-fee';
+  PumpFunCurveManager,
+  getRequiredAddressesForBuy,
+  PriorityFeeManager
+} from './';
 import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
 
@@ -299,9 +299,10 @@ export class AutoBuyer {
   }> {
     // 1. Get all required addresses
     const addressStart = Date.now();
-    const addresses = await PumpFunAddressProvider.getRequiredAddressesForBuy(
+    const addresses = getRequiredAddressesForBuy(
       tokenInfo.mint,
-      this.wallet.publicKey
+      this.wallet.publicKey,
+      tokenInfo.creator
     );
     const addressDuration = Date.now() - addressStart;
     
@@ -391,13 +392,13 @@ export class AutoBuyer {
     // Build buy instruction
     const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
       mint: addresses.mint,
+      creator: addresses.creator,  // ✅ اضافه کردن creator
       bondingCurve: addresses.bondingCurve,
       associatedBondingCurve: addresses.associatedBondingCurve,
       userTokenAccount: addresses.userTokenAccount,
       buyer: addresses.buyer,
-      global: addresses.global,
-      amount: buyAmountLamports,
-      maxSolCost: maxSolCost
+      solAmount: buyAmountLamports,
+      minTokenAmount: expectedTokens
     });
 
     instructions.push(buyIx);

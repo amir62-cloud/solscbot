@@ -7,7 +7,7 @@ exports.AutoBuyer = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
-const pumpfun_1 = require("./platforms/pumpfun");
+const _1 = require("./");
 const trade_logger_1 = require("./trade-logger");
 const config_1 = require("./config");
 /**
@@ -21,7 +21,7 @@ class AutoBuyer {
         this.connection = connection;
         this.wallet = wallet;
         this.config = config;
-        this.curveManager = new pumpfun_1.PumpFunCurveManager(connection);
+        this.curveManager = new _1.PumpFunCurveManager(connection);
         this.priorityFeeManager = priorityFeeManager;
         this.tradeLogger = tradeLogger || new trade_logger_1.TradeLogger();
         console.log(`🤖 AutoBuyer initialized:`);
@@ -200,7 +200,7 @@ class AutoBuyer {
         var _a;
         // 1. Get all required addresses
         const addressStart = Date.now();
-        const addresses = await pumpfun_1.PumpFunAddressProvider.getRequiredAddressesForBuy(tokenInfo.mint, this.wallet.publicKey);
+        const addresses = (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, this.wallet.publicKey, tokenInfo.creator);
         const addressDuration = Date.now() - addressStart;
         this.tradeLogger.logBuyStep(tradeId, 'ADDRESS_RESOLUTION', {
             mint: addresses.mint.toString(),
@@ -273,15 +273,15 @@ class AutoBuyer {
             }
         }
         // Build buy instruction
-        const buyIx = pumpfun_1.PumpFunInstructionBuilder.createBuyInstruction({
+        const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
             mint: addresses.mint,
+            creator: addresses.creator, // ✅ اضافه کردن creator
             bondingCurve: addresses.bondingCurve,
             associatedBondingCurve: addresses.associatedBondingCurve,
             userTokenAccount: addresses.userTokenAccount,
             buyer: addresses.buyer,
-            global: addresses.global,
-            amount: buyAmountLamports,
-            maxSolCost: maxSolCost
+            solAmount: buyAmountLamports,
+            minTokenAmount: expectedTokens
         });
         instructions.push(buyIx);
         this.tradeLogger.logBuyStep(tradeId, 'INSTRUCTION_BUILDING', {

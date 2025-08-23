@@ -4,52 +4,27 @@ import BN from 'bn.js';
  * Parameters for creating a buy instruction
  */
 export interface BuyInstructionParams {
-    mint: PublicKey;
-    bondingCurve: PublicKey;
-    associatedBondingCurve: PublicKey;
-    userTokenAccount: PublicKey;
     buyer: PublicKey;
-    global: PublicKey;
-    amount: BN;
-    maxSolCost: BN;
-}
-/**
- * Parameters for creating a sell instruction
- */
-export interface SellInstructionParams {
     mint: PublicKey;
+    creator: PublicKey;
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
     userTokenAccount: PublicKey;
-    seller: PublicKey;
-    global: PublicKey;
-    tokenAmount: BN;
-    minSolOutput: BN;
+    solAmount: BN;
+    minTokenAmount: BN;
 }
 /**
  * Instruction builder for Pump.fun protocol operations
  */
 export declare class PumpFunInstructionBuilder {
     /**
-     * Create a buy instruction for Pump.fun
-     * @param params Buy instruction parameters
-     * @returns TransactionInstruction for buying tokens
+     * Builds the buy instruction for the pump.fun program with the correct 14 accounts.
+     * This structure is critical and must match the on-chain program's expectations.
      */
     static createBuyInstruction(params: BuyInstructionParams): TransactionInstruction;
-    /**
-     * Create a sell instruction for Pump.fun
-     * @param params Sell instruction parameters
-     * @returns TransactionInstruction for selling tokens
-     */
-    static createSellInstruction(params: SellInstructionParams): TransactionInstruction;
     /**
      * Get buy instruction discriminator
      * @returns Buy instruction discriminator buffer
      */
     static getBuyDiscriminator(): Buffer;
-    /**
-     * Get sell instruction discriminator
-     * @returns Sell instruction discriminator buffer
-     */
-    static getSellDiscriminator(): Buffer;
 }

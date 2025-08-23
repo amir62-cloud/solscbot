@@ -5,12 +5,14 @@ import WebSocket from 'ws';
 
 // Import our new modular architecture
 import { 
-  PumpFunAddressProvider,
   PumpFunInstructionBuilder,
   PumpFunCurveManager,
-  BondingCurveState
-} from './platforms/pumpfun';
-import { PriorityFeeManager } from './core/priority-fee';
+  BondingCurveState,
+  getRequiredAddressesForBuy, 
+  findBondingCurvePda, 
+  findAssociatedBondingCurvePda,
+  PriorityFeeManager
+} from './';
 import { AutoBuyer, AutoBuyConfig, TokenInfo } from './auto-buyer';
 import { CONFIG } from './config';
 
@@ -24,6 +26,7 @@ export interface TradeParams {
     mint: PublicKey;
     amount: BN;
     slippagePercent: number;
+    creator: PublicKey;
     signatureProvider?: SignatureProvider;
 }
 
@@ -63,9 +66,10 @@ export class PumpExecutor {
             console.log(`📝 Using wallet: ${this.wallet.publicKey.toString()}`);
             
             // 1. Get all required addresses from AddressProvider
-            const addresses = await PumpFunAddressProvider.getRequiredAddressesForBuy(
+            const addresses = getRequiredAddressesForBuy(
                 params.mint, 
-                this.wallet.publicKey
+                this.wallet.publicKey,
+                params.creator
             );
 
             // 2. (Optional) Get current curve state for advanced calculations
@@ -95,13 +99,13 @@ export class PumpExecutor {
             const maxSolCost = params.amount.mul(new BN(100 + params.slippagePercent)).div(new BN(100));
             const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
                 mint: addresses.mint,
+                creator: addresses.creator,  // ✅ اضافه کردن creator
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,
                 userTokenAccount: addresses.userTokenAccount,
                 buyer: addresses.buyer,
-                global: addresses.global,
-                amount: params.amount,
-                maxSolCost: maxSolCost
+                solAmount: params.amount,
+                minTokenAmount: new BN(0) // این حداقل را بعداً محاسبه می‌کنیم
             });
             
             instructions.push(buyIx);
@@ -146,21 +150,23 @@ export class PumpExecutor {
      * Find bonding curve address for a mint
      */
     public async findBondingCurveAddress(mint: PublicKey): Promise<PublicKey> {
-        return PumpFunAddressProvider.findBondingCurveAddress(mint);
+        return findBondingCurvePda(mint)[0];
     }
 
     /**
      * 🔍 Find associated bonding curve address
      */
     public async findAssociatedBondingCurveAddress(bondingCurve: PublicKey, mint: PublicKey): Promise<PublicKey> {
-        return PumpFunAddressProvider.findAssociatedBondingCurveAddress(bondingCurve, mint);
+        return findAssociatedBondingCurvePda(bondingCurve, mint)[0];
     }
 
     /**
      * Get bonding curve state
      */
     public async getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null> {
-        const addresses = await PumpFunAddressProvider.getRequiredAddressesForBuy(mint, this.wallet.publicKey);
+        // Use a placeholder creator for this method - only needed for address resolution
+        const dummyCreator = new PublicKey('11111111111111111111111111111111');
+        const addresses = getRequiredAddressesForBuy(mint, this.wallet.publicKey, dummyCreator);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

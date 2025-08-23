@@ -1,6 +1,6 @@
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
 import BN from 'bn.js';
-import { PriorityFeeManager } from './core/priority-fee';
+import { PriorityFeeManager } from './';
 import { TradeLogger } from './trade-logger';
 /**
  * Configuration for automatic buying

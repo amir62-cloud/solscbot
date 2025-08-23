@@ -1,5 +1,14 @@
 import { Connection, PublicKey } from '@solana/web3.js';
-import { PriorityFeePlugin } from './index';
+/**
+ * Base abstract class for priority fee calculation plugins.
+ */
+export declare abstract class PriorityFeePlugin {
+    /**
+     * Calculate the priority fee.
+     * @returns Priority fee in microlamports, or null if no fee should be applied.
+     */
+    abstract getPriorityFee(accounts?: PublicKey[]): Promise<number | null>;
+}
 /**
  * Dynamic priority fee plugin using getRecentPrioritizationFees.
  */

@@ -7,6 +7,9 @@ export declare const SPL_ASSOCIATED_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SYSVAR_RENT_ID: PublicKey;
 export declare const PUMP_FUN_PROGRAM_ID: PublicKey;
 export declare const METADATA_PROGRAM_ID: PublicKey;
+export declare const PUMP_GLOBAL_ACCOUNT: PublicKey;
+export declare const PUMP_FEE_ACCOUNT: PublicKey;
+export declare const PUMP_EVENT_AUTHORITY: PublicKey;
 export declare const PUMP_FUN_GLOBAL: PublicKey;
 export declare const PUMP_FUN_FEE: PublicKey;
 export declare const PUMP_FUN_EVENT_AUTHORITY: PublicKey;
@@ -21,6 +24,12 @@ export declare function findEventAuthorityPda(): [PublicKey, number];
  * @returns [PublicKey, bump]
  */
 export declare function findBondingCurvePda(mint: PublicKey): [PublicKey, number];
+/**
+ * Find creator vault PDA (based on Chainstack Labs reference)
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+export declare function findCreatorVaultPda(creator: PublicKey): [PublicKey, number];
 /**
  * Find Associated Bonding Curve (ATA of bonding curve for the token)
  * This is an Associated Token Account (ATA) calculation, not a PDA
@@ -52,4 +61,28 @@ export declare const SystemAddresses: {
     readonly RENT_SYSVAR: PublicKey;
     readonly PUMP_FUN_PROGRAM: PublicKey;
     readonly METADATA_PROGRAM: PublicKey;
+};
+/**
+ * Get all required addresses for a Pump.fun buy operation
+ * This replaces the functionality of PumpFunAddressProvider
+ * @param mint Token mint address
+ * @param buyer Buyer's wallet public key
+ * @param creator Creator public key (needed for creator vault)
+ * @returns Object containing all required addresses
+ */
+export declare function getRequiredAddressesForBuy(mint: PublicKey, buyer: PublicKey, creator: PublicKey): {
+    mint: PublicKey;
+    bondingCurve: PublicKey;
+    associatedBondingCurve: PublicKey;
+    userTokenAccount: PublicKey;
+    buyer: PublicKey;
+    creator: PublicKey;
+    global: PublicKey;
+    creatorVault: PublicKey;
+    feeRecipient: PublicKey;
+    systemProgram: PublicKey;
+    tokenProgram: PublicKey;
+    associatedTokenProgram: PublicKey;
+    eventAuthority: PublicKey;
+    program: PublicKey;
 };

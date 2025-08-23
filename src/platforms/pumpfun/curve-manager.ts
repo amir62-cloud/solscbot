@@ -127,7 +127,7 @@ export class PumpFunCurveManager {
   /**
    * Calculate expected SOL received for token input
    * @param state Bonding curve state
-   * @param tokenAmount Amount of tokens to sell
+   * @param tokenAmount Amount of tokens  
    * @returns Expected SOL to receive (in lamports)
    */
   calculateSolOut(state: BondingCurveState, tokenAmount: BN): BN {
