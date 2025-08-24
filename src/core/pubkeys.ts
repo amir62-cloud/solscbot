@@ -41,50 +41,46 @@ export const PUMP_FUN_EVENT_AUTHORITY = PUMP_EVENT_AUTHORITY;
  * @param txSignature Transaction signature
  * @returns Creator public key
  */
-export async function getCreatorFromLog(connection: Connection, txSignature: string): Promise<PublicKey> {
-  try {
-    const tx = await connection.getParsedTransaction(txSignature, { 
-      commitment: 'confirmed',
-      maxSupportedTransactionVersion: 0
-    });
-    
-    if (!tx || !tx.meta || !tx.meta.logMessages) {
-      throw new Error('Transaction not found or no logs available');
+/**
+ * Extracts creator from transaction logs with a patient retry
+ * mechanism optimized for public RPC nodes.
+ * @param connection The Solana connection object.
+ * @param txSignature The transaction signature to look up.
+ * @returns Creator's PublicKey or null if not found within the retry limit.
+ */
+export async function getCreatorFromLog(
+    connection: Connection,
+    txSignature: string,
+    // ✅ پارامترهای جدید و بهینه شده برای نود عمومی
+    maxRetries: number = 20,     // 20 attempts
+    retryInterval: number = 500  // 500ms interval (Total wait: 10 seconds)
+): Promise<PublicKey | null> {
+    let attempts = 0;
+    while (attempts < maxRetries) {
+        try {
+            const tx = await connection.getParsedTransaction(txSignature, 'confirmed');
+
+            if (tx && tx.meta?.logMessages) {
+                const logLine = tx.meta.logMessages.find(log => log.includes('Creator:'));
+                if (logLine) {
+                    const creatorStr = logLine.split('Creator: ')[1]?.trim();
+                    if (creatorStr) {
+                        return new PublicKey(creatorStr);
+                    }
+                }
+            }
+        } catch (error) {
+            // Ignore errors (like "Transaction not found") and retry
+        }
+
+        attempts++;
+        if (attempts < maxRetries) {
+            await new Promise(resolve => setTimeout(resolve, retryInterval));
+        }
     }
 
-    // Look for creator in transaction logs
-    const logLine = tx.meta.logMessages.find(log => 
-      log.includes('Creator:') || 
-      log.includes('user:') || 
-      log.includes('initializer:') ||
-      log.includes('authority:')
-    );
-    
-    if (!logLine) {
-      throw new Error('Creator not found in transaction logs');
-    }
-
-    // Extract creator address from log
-    let creatorStr = '';
-    if (logLine.includes('Creator:')) {
-      creatorStr = logLine.split('Creator:')[1]?.trim().split(' ')[0];
-    } else if (logLine.includes('user:')) {
-      creatorStr = logLine.split('user:')[1]?.trim().split(' ')[0];
-    } else if (logLine.includes('initializer:')) {
-      creatorStr = logLine.split('initializer:')[1]?.trim().split(' ')[0];
-    } else if (logLine.includes('authority:')) {
-      creatorStr = logLine.split('authority:')[1]?.trim().split(' ')[0];
-    }
-
-    if (!creatorStr || creatorStr.length < 32) {
-      throw new Error('Invalid creator address in logs');
-    }
-
-    return new PublicKey(creatorStr);
-  } catch (error) {
-    console.error('Error extracting creator from logs:', error);
-    throw error;
-  }
+    console.warn(`[SKIP] Could not find transaction ${txSignature.slice(0, 20)}... after ${maxRetries} attempts.`);
+    return null;
 }
 
 /**

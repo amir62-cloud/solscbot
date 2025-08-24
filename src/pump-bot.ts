@@ -4,6 +4,7 @@ import { AutoBuyer, AutoBuyConfig, TokenInfo, AutoBuyResult } from './auto-buyer
 import { PriorityFeeManager } from './core/priority-fee/manager';
 import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
+import { getCreatorFromLog } from './core/pubkeys'; // ✅ ایمپورت جدید
 
 /**
  * WebSocket message structure from pumpportal.fun
@@ -79,6 +80,7 @@ export class PumpFunBot {
     symbolFilter?: RegExp;
     blacklistedCreators?: Set<string>;
     onlyNewTokens?: boolean;
+    maxAgeSeconds?: number; // Maximum age of token since creation (in seconds)
   };
 
   constructor(
@@ -126,7 +128,8 @@ export class PumpFunBot {
     this.filters = {
       minLiquidity: config?.minLiquidity,
       maxMarketCap: config?.maxMarketCap,
-      onlyNewTokens: true // Only buy newly created tokens
+      onlyNewTokens: true, // Only buy newly created tokens
+      maxAgeSeconds: 30 // Only buy tokens created within last 30 seconds
     };
 
     console.log(`🤖 PumpFunBot initialized`);
@@ -268,20 +271,48 @@ export class PumpFunBot {
       const mint = new PublicKey(message.mint);
       const mintStr = mint.toString();
       
+      // Calculate time since token creation
+      const currentTime = Date.now();
+      let tokenCreatedTime: number;
+      let timeSinceCreation: number;
+      let secondsSinceCreation: number;
+      
+      // Validate and handle createdTimestamp
+      if (message.createdTimestamp && !isNaN(message.createdTimestamp) && message.createdTimestamp > 0) {
+        tokenCreatedTime = message.createdTimestamp * 1000; // Convert to milliseconds
+        timeSinceCreation = currentTime - tokenCreatedTime;
+        secondsSinceCreation = Math.floor(timeSinceCreation / 1000);
+        
+        // Ensure positive values
+        if (secondsSinceCreation < 0) {
+          secondsSinceCreation = 0;
+        }
+      } else {
+        // Fallback: treat as fresh token if timestamp is invalid
+        tokenCreatedTime = currentTime;
+        timeSinceCreation = 0;
+        secondsSinceCreation = 0;
+        console.log(`⚠️ Invalid createdTimestamp, treating as fresh token`);
+      }
+      
       console.log(`\n🎯 NEW TOKEN DETECTED: ${mintStr}`);
       console.log(`   📛 Name: ${message.name || 'Unknown'}`);
       console.log(`   🏷️ Symbol: ${message.symbol || 'Unknown'}`);
       console.log(`   💰 Market Cap: ${message.marketCapSol} SOL`);
-      console.log(`   🏗️ Creator: ${message.bondingCurveKey}`);
+      console.log(`   🏗️ Creator: (will be extracted from bonding curve)`);
+      console.log(`   ⏰ Created: ${secondsSinceCreation}s ago (${new Date(tokenCreatedTime).toISOString()})`);
+      console.log(`   🔍 Age Status: ${secondsSinceCreation <= (this.filters.maxAgeSeconds || 30) ? '✅ Fresh' : '❌ Too Old'}`);
 
-      // Log token detection
+      // Log token detection with timing info
       this.tradeLogger.logTokenDetection({
         mint: mint,
         tokenAddress: mintStr,
         name: message.name,
         symbol: message.symbol,
         marketCapSol: message.marketCapSol,
-        bondingCurve: new PublicKey(message.bondingCurveKey)
+        bondingCurve: new PublicKey(message.bondingCurveKey),
+        createdTimestamp: tokenCreatedTime,
+        secondsSinceCreation: secondsSinceCreation
       });
 
       // Check if we've already seen this token
@@ -291,26 +322,48 @@ export class PumpFunBot {
       }
       this.seenTokens.add(mintStr);
 
-      // Apply filters
+      // Apply filters (includes age check)
       if (!this.passesFilters(message)) {
         console.log(`🚫 Token filtered out`);
         return;
       }
 
-      // Prepare token info for AutoBuyer
+      // ✅ **گام کلیدی: استخراج Creator واقعی با استفاده از امضای تراکنش**
+      const createSignature = message.signature;
+      let creator: PublicKey | null = null;
+      
+      try {
+        creator = await getCreatorFromLog(this.connection, createSignature);
+        if (creator) {
+          console.log(`✅ Creator successfully extracted from signature: ${creator.toString()}`);
+        }
+      } catch (error) {
+        console.log(`⚠️ Could not extract creator from transaction logs, using fallback method`);
+      }
+      
+      if (!creator) {
+        console.warn(`[SKIP] Could not extract creator for mint ${mintStr}.`);
+        return;
+      }
+
+      // Prepare token info for AutoBuyer (reuse calculated values from detection)
       const bondingCurveKey = message.bondingCurveKey || message.mint; // Fallback to mint if bondingCurveKey is undefined
       const tokenInfo: TokenInfo = {
         mint,
         bondingCurve: new PublicKey(bondingCurveKey),
         associatedBondingCurve: new PublicKey(bondingCurveKey), // This might need adjustment
-        creator: new PublicKey(bondingCurveKey), // Using bondingCurveKey as creator for now  
+        creator: creator, // ✅ استفاده از Creator واقعی
         name: message.name,
         symbol: message.symbol,
-        detected_at: Date.now()
+        detected_at: Date.now(),
+        createdTimestamp: tokenCreatedTime,
+        secondsSinceCreation: secondsSinceCreation
       };
 
       // Execute auto-buy
       console.log(`🚀 TRIGGERING AUTO-BUY for ${mintStr}`);
+      console.log(`   ⏰ Time since launch: ${secondsSinceCreation}s`);
+      console.log(`   🎯 Buy timing: ${secondsSinceCreation}s post-launch`);
       this.stats.buyAttempts++;
       
       const result = await this.autoBuyer.executeBuy(tokenInfo);
@@ -327,6 +380,25 @@ export class PumpFunBot {
    * Apply filters to determine if token should be bought
    */
   private passesFilters(message: PumpPortalMessage): boolean {
+    // Age filter - Check if token is too old
+    if (this.filters.maxAgeSeconds) {
+      const currentTime = Date.now();
+      
+      // Validate createdTimestamp
+      if (message.createdTimestamp && !isNaN(message.createdTimestamp) && message.createdTimestamp > 0) {
+        const tokenCreatedTime = message.createdTimestamp * 1000; // Convert to milliseconds
+        const timeSinceCreation = currentTime - tokenCreatedTime;
+        const secondsSinceCreation = Math.floor(timeSinceCreation / 1000);
+        
+        // Only apply age filter if we have valid timestamp and positive age
+        if (secondsSinceCreation > 0 && secondsSinceCreation > this.filters.maxAgeSeconds) {
+          console.log(`🚫 Token too old: ${secondsSinceCreation}s > ${this.filters.maxAgeSeconds}s since creation`);
+          return false;
+        }
+      }
+      // If timestamp is invalid, we'll allow it through (treated as fresh)
+    }
+
     // Market cap filter
     if (this.filters.maxMarketCap) {
       const marketCap = parseFloat(message.marketCapSol);
@@ -359,6 +431,8 @@ export class PumpFunBot {
    * Process auto-buy result and update statistics
    */
   private processBuyResult(result: AutoBuyResult, tokenInfo: TokenInfo): void {
+    const timingInfo = tokenInfo.secondsSinceCreation ? `(${tokenInfo.secondsSinceCreation}s post-launch)` : '';
+    
     if (result.success) {
       this.stats.successfulBuys++;
       this.stats.totalSpent += this.config.buyAmountSol;
@@ -373,12 +447,14 @@ export class PumpFunBot {
       console.log(`   🪙 Tokens Received: ${result.tokensReceived?.toNumber() || 'Unknown'}`);
       console.log(`   ⏱️ Execution Time: ${result.executionTimeMs}ms`);
       console.log(`   💲 Final Price: ${result.finalPrice?.toFixed(8)} SOL`);
+      console.log(`   🕐 Buy Timing: ${timingInfo}`);
       
     } else {
       console.log(`❌ AUTO-BUY FAILED!`);
       console.log(`   🎯 Token: ${tokenInfo.mint.toString()}`);
       console.log(`   ❌ Error: ${result.error}`);
       console.log(`   ⏱️ Execution Time: ${result.executionTimeMs}ms`);
+      console.log(`   🕐 Buy Timing: ${timingInfo}`);
     }
 
     // Update average execution time

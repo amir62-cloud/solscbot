@@ -7,13 +7,12 @@ import WebSocket from 'ws';
 import { 
   PumpFunInstructionBuilder,
   PumpFunCurveManager,
-  BondingCurveState,
+  DecodedBondingCurve,
   getRequiredAddressesForBuy, 
   findBondingCurvePda, 
   getAssociatedBondingCurve,
   PriorityFeeManager
 } from './';
-import { getBondingCurveStatus } from './platforms/pumpfun/curve-manager';
 import { AutoBuyer, AutoBuyConfig, TokenInfo } from './auto-buyer';
 import { CONFIG } from './config';
 
@@ -78,7 +77,7 @@ export class PumpExecutor {
             );
 
             // 2. Check bonding curve status for migration
-            const curveState = await getBondingCurveStatus(this.connection, addresses.bondingCurve);
+            const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
             const isAmm = curveState ? curveState.complete : false;
             
             if (curveState) {
@@ -186,7 +185,7 @@ export class PumpExecutor {
     /**
      * Get bonding curve state
      */
-    public async getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null> {
+    public async getBondingCurveState(mint: PublicKey): Promise<DecodedBondingCurve | null> {
         // Simple calculation for this method
         const dummyCreator = new PublicKey('11111111111111111111111111111111'); // Dummy creator
         const addresses = getRequiredAddressesForBuy(mint, dummyCreator, this.wallet.publicKey);

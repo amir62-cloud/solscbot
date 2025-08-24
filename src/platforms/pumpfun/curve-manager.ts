@@ -41,9 +41,9 @@ export class PumpFunCurveManager {
   /**
    * Get bonding curve state from on-chain account
    * @param bondingCurveAddress Address of the bonding curve
-   * @returns BondingCurveState or null if not found
+   * @returns DecodedBondingCurve or null if not found
    */
-  async getBondingCurveState(bondingCurveAddress: PublicKey): Promise<BondingCurveState | null> {
+  async getBondingCurveState(bondingCurveAddress: PublicKey): Promise<DecodedBondingCurve | null> {
     try {
       const accountInfo = await this.connection.getAccountInfo(bondingCurveAddress);
       
@@ -52,17 +52,8 @@ export class PumpFunCurveManager {
         return null;
       }
 
-      // Decode using IDL structure
-      const decoded = this.decodeBondingCurveData(accountInfo.data);
-      
-      return {
-        virtualTokenReserves: decoded.virtualTokenReserves,
-        virtualSolReserves: decoded.virtualSolReserves,
-        realTokenReserves: decoded.realTokenReserves,
-        realSolReserves: decoded.realSolReserves,
-        tokenTotalSupply: decoded.tokenTotalSupply,
-        complete: decoded.complete
-      };
+      // ✅ حالا کل آبجکت decode شده را برمی‌گردانیم
+      return this.decodeBondingCurveData(accountInfo.data);
 
     } catch (error) {
       console.error('❌ Failed to get bonding curve state:', error);
@@ -76,18 +67,16 @@ export class PumpFunCurveManager {
    * @returns Decoded bonding curve data
    */
   private decodeBondingCurveData(data: Buffer): DecodedBondingCurve {
-    // Skip discriminator (8 bytes)
-    let offset = 8;
-
     return {
       discriminator: data.subarray(0, 8),
-      virtualTokenReserves: new BN(data.subarray(offset, offset + 8), 'le'),
-      virtualSolReserves: new BN(data.subarray(offset + 8, offset + 16), 'le'),
-      realTokenReserves: new BN(data.subarray(offset + 16, offset + 24), 'le'),
-      realSolReserves: new BN(data.subarray(offset + 24, offset + 32), 'le'),
-      tokenTotalSupply: new BN(data.subarray(offset + 32, offset + 40), 'le'),
-      complete: data[offset + 40] === 1,
-      creator: new PublicKey(data.subarray(offset + 41, offset + 73))
+      virtualTokenReserves: new BN(data.subarray(8, 16), 'le'),
+      virtualSolReserves: new BN(data.subarray(16, 24), 'le'),
+      realTokenReserves: new BN(data.subarray(24, 32), 'le'),
+      realSolReserves: new BN(data.subarray(32, 40), 'le'),
+      tokenTotalSupply: new BN(data.subarray(40, 48), 'le'),
+      complete: data[48] === 1,
+      // ✅ اصلاح کلیدی: آفست صحیح برای creator بایت 49 تا 81 است
+      creator: new PublicKey(data.subarray(49, 81))
     };
   }
 
@@ -96,7 +85,7 @@ export class PumpFunCurveManager {
    * @param state Bonding curve state
    * @returns Price in SOL per token (as decimal)
    */
-  calculatePrice(state: BondingCurveState): number {
+  calculatePrice(state: DecodedBondingCurve): number {
     if (state.virtualTokenReserves.isZero()) {
       return 0;
     }
@@ -112,7 +101,7 @@ export class PumpFunCurveManager {
    * @param solAmount Amount of SOL to spend (in lamports)
    * @returns Expected tokens to receive
    */
-  calculateTokensOut(state: BondingCurveState, solAmount: BN): BN {
+  calculateTokensOut(state: DecodedBondingCurve, solAmount: BN): BN {
     // Bonding curve formula: tokens_out = (sol_in * virtual_token_reserves) / (virtual_sol_reserves + sol_in)
     const numerator = solAmount.mul(state.virtualTokenReserves);
     const denominator = state.virtualSolReserves.add(solAmount);
@@ -130,7 +119,7 @@ export class PumpFunCurveManager {
    * @param tokenAmount Amount of tokens  
    * @returns Expected SOL to receive (in lamports)
    */
-  calculateSolOut(state: BondingCurveState, tokenAmount: BN): BN {
+  calculateSolOut(state: DecodedBondingCurve, tokenAmount: BN): BN {
     // Bonding curve formula: sol_out = (token_in * virtual_sol_reserves) / (virtual_token_reserves + token_in)
     const numerator = tokenAmount.mul(state.virtualSolReserves);
     const denominator = state.virtualTokenReserves.add(tokenAmount);
@@ -147,7 +136,7 @@ export class PumpFunCurveManager {
    * @param state Bonding curve state
    * @returns True if curve is complete
    */
-  isCurveComplete(state: BondingCurveState): boolean {
+  isCurveComplete(state: DecodedBondingCurve): boolean {
     return state.complete;
   }
 
@@ -156,7 +145,7 @@ export class PumpFunCurveManager {
    * @param state Bonding curve state
    * @returns Progress percentage (0-100)
    */
-  getCurveProgress(state: BondingCurveState): number {
+  getCurveProgress(state: DecodedBondingCurve): number {
     if (state.complete) {
       return 100;
     }

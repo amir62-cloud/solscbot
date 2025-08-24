@@ -191,7 +191,7 @@ async function main(): Promise<void> {
             buyAmountSol: CONFIG.BASE_POSITION_SIZE,
             maxSlippage: CONFIG.MAX_SLIPPAGE,
             maxRetries: CONFIG.MAX_RETRIES,
-            stabilizationDelay: 2000, // 2 seconds for market stabilization
+            stabilizationDelay: 0, // ❌ Removed: Now using real-time account validator
             usePriorityFee: CONFIG.PRIORITY_FEES.ENABLE_DYNAMIC || CONFIG.PRIORITY_FEES.ENABLE_FIXED,
             minLiquidity: 1.0, // Minimum 1 SOL liquidity
             maxMarketCap: 50.0 // Maximum 50 SOL market cap for entry
