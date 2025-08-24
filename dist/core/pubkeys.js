@@ -50,47 +50,30 @@ exports.PUMP_FUN_EVENT_AUTHORITY = exports.PUMP_EVENT_AUTHORITY;
  * @param txSignature Transaction signature
  * @returns Creator public key
  */
+/**
+ * Simple creator extraction from transaction logs (single attempt)
+ * @param connection The Solana connection object.
+ * @param txSignature The transaction signature to look up.
+ * @returns Creator's PublicKey or null if not found.
+ */
 async function getCreatorFromLog(connection, txSignature) {
-    var _a, _b, _c, _d;
+    var _a, _b;
     try {
-        const tx = await connection.getParsedTransaction(txSignature, {
-            commitment: 'confirmed',
-            maxSupportedTransactionVersion: 0
-        });
-        if (!tx || !tx.meta || !tx.meta.logMessages) {
-            throw new Error('Transaction not found or no logs available');
+        const tx = await connection.getParsedTransaction(txSignature, 'confirmed');
+        if (tx && ((_a = tx.meta) === null || _a === void 0 ? void 0 : _a.logMessages)) {
+            const logLine = tx.meta.logMessages.find(log => log.includes('Creator:'));
+            if (logLine) {
+                const creatorStr = (_b = logLine.split('Creator: ')[1]) === null || _b === void 0 ? void 0 : _b.trim();
+                if (creatorStr) {
+                    return new web3_js_1.PublicKey(creatorStr);
+                }
+            }
         }
-        // Look for creator in transaction logs
-        const logLine = tx.meta.logMessages.find(log => log.includes('Creator:') ||
-            log.includes('user:') ||
-            log.includes('initializer:') ||
-            log.includes('authority:'));
-        if (!logLine) {
-            throw new Error('Creator not found in transaction logs');
-        }
-        // Extract creator address from log
-        let creatorStr = '';
-        if (logLine.includes('Creator:')) {
-            creatorStr = (_a = logLine.split('Creator:')[1]) === null || _a === void 0 ? void 0 : _a.trim().split(' ')[0];
-        }
-        else if (logLine.includes('user:')) {
-            creatorStr = (_b = logLine.split('user:')[1]) === null || _b === void 0 ? void 0 : _b.trim().split(' ')[0];
-        }
-        else if (logLine.includes('initializer:')) {
-            creatorStr = (_c = logLine.split('initializer:')[1]) === null || _c === void 0 ? void 0 : _c.trim().split(' ')[0];
-        }
-        else if (logLine.includes('authority:')) {
-            creatorStr = (_d = logLine.split('authority:')[1]) === null || _d === void 0 ? void 0 : _d.trim().split(' ')[0];
-        }
-        if (!creatorStr || creatorStr.length < 32) {
-            throw new Error('Invalid creator address in logs');
-        }
-        return new web3_js_1.PublicKey(creatorStr);
     }
     catch (error) {
-        console.error('Error extracting creator from logs:', error);
-        throw error;
+        // Silent fail for single attempt
     }
+    return null;
 }
 /**
  * Find Event Authority PDA for Pump.fun program (backup method)

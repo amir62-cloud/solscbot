@@ -71,6 +71,11 @@ export class PumpFunBot {
   private seenTokens = new Set<string>();
   private cleanupInterval?: NodeJS.Timeout;
   
+  // Worker Pool Management
+  private jobQueue: TokenInfo[] = [];
+  private activeWorkers = 0;
+  private maxConcurrentWorkers = 5; // ثابت از config
+  
   // Filtering configuration
   private config: AutoBuyConfig;
   private filters: {
@@ -274,13 +279,12 @@ export class PumpFunBot {
       // Calculate time since token creation
       const currentTime = Date.now();
       let tokenCreatedTime: number;
-      let timeSinceCreation: number;
       let secondsSinceCreation: number;
       
       // Validate and handle createdTimestamp
       if (message.createdTimestamp && !isNaN(message.createdTimestamp) && message.createdTimestamp > 0) {
         tokenCreatedTime = message.createdTimestamp * 1000; // Convert to milliseconds
-        timeSinceCreation = currentTime - tokenCreatedTime;
+        const timeSinceCreation = currentTime - tokenCreatedTime;
         secondsSinceCreation = Math.floor(timeSinceCreation / 1000);
         
         // Ensure positive values
@@ -290,7 +294,6 @@ export class PumpFunBot {
       } else {
         // Fallback: treat as fresh token if timestamp is invalid
         tokenCreatedTime = currentTime;
-        timeSinceCreation = 0;
         secondsSinceCreation = 0;
         console.log(`⚠️ Invalid createdTimestamp, treating as fresh token`);
       }
@@ -299,21 +302,7 @@ export class PumpFunBot {
       console.log(`   📛 Name: ${message.name || 'Unknown'}`);
       console.log(`   🏷️ Symbol: ${message.symbol || 'Unknown'}`);
       console.log(`   💰 Market Cap: ${message.marketCapSol} SOL`);
-      console.log(`   🏗️ Creator: (will be extracted from bonding curve)`);
-      console.log(`   ⏰ Created: ${secondsSinceCreation}s ago (${new Date(tokenCreatedTime).toISOString()})`);
-      console.log(`   🔍 Age Status: ${secondsSinceCreation <= (this.filters.maxAgeSeconds || 30) ? '✅ Fresh' : '❌ Too Old'}`);
-
-      // Log token detection with timing info
-      this.tradeLogger.logTokenDetection({
-        mint: mint,
-        tokenAddress: mintStr,
-        name: message.name,
-        symbol: message.symbol,
-        marketCapSol: message.marketCapSol,
-        bondingCurve: new PublicKey(message.bondingCurveKey),
-        createdTimestamp: tokenCreatedTime,
-        secondsSinceCreation: secondsSinceCreation
-      });
+      console.log(`   ⏰ Created: ${secondsSinceCreation}s ago`);
 
       // Check if we've already seen this token
       if (this.seenTokens.has(mintStr)) {
@@ -328,52 +317,129 @@ export class PumpFunBot {
         return;
       }
 
-      // ✅ **گام کلیدی: استخراج Creator واقعی با استفاده از امضای تراکنش**
-      const createSignature = message.signature;
-      let creator: PublicKey | null = null;
-      
-      try {
-        creator = await getCreatorFromLog(this.connection, createSignature);
-        if (creator) {
-          console.log(`✅ Creator successfully extracted from signature: ${creator.toString()}`);
-        }
-      } catch (error) {
-        console.log(`⚠️ Could not extract creator from transaction logs, using fallback method`);
-      }
-      
-      if (!creator) {
-        console.warn(`[SKIP] Could not extract creator for mint ${mintStr}.`);
-        return;
-      }
-
-      // Prepare token info for AutoBuyer (reuse calculated values from detection)
-      const bondingCurveKey = message.bondingCurveKey || message.mint; // Fallback to mint if bondingCurveKey is undefined
+      // Prepare token info and add to job queue
+      const bondingCurveKey = message.bondingCurveKey || message.mint;
       const tokenInfo: TokenInfo = {
         mint,
         bondingCurve: new PublicKey(bondingCurveKey),
-        associatedBondingCurve: new PublicKey(bondingCurveKey), // This might need adjustment
-        creator: creator, // ✅ استفاده از Creator واقعی
+        associatedBondingCurve: new PublicKey(bondingCurveKey),
         name: message.name,
         symbol: message.symbol,
         detected_at: Date.now(),
         createdTimestamp: tokenCreatedTime,
-        secondsSinceCreation: secondsSinceCreation
+        secondsSinceCreation: secondsSinceCreation,
+        signature: message.signature // ✅ اضافه کردن signature برای استخراج creator
       };
 
-      // Execute auto-buy
-      console.log(`🚀 TRIGGERING AUTO-BUY for ${mintStr}`);
-      console.log(`   ⏰ Time since launch: ${secondsSinceCreation}s`);
-      console.log(`   🎯 Buy timing: ${secondsSinceCreation}s post-launch`);
-      this.stats.buyAttempts++;
+      // Add to job queue (تولیدکننده)
+      this.jobQueue.push(tokenInfo);
+      console.log(`📋 Token added to job queue. Queue size: ${this.jobQueue.length}`);
       
-      const result = await this.autoBuyer.executeBuy(tokenInfo);
-      
-      // Process result
-      this.processBuyResult(result, tokenInfo);
+      // Launch worker to process jobs (بیدار کردن کارگرها)
+      this.launchWorker();
 
     } catch (error) {
       console.error('❌ Error handling token detection:', error);
     }
+  }
+
+  /**
+   * Launch a worker to process jobs from the queue (Worker Pool Architecture)
+   */
+  private launchWorker(): void {
+    // بررسی ظرفیت کارگرها
+    if (this.activeWorkers >= this.maxConcurrentWorkers) {
+      console.log(`🚧 Max workers (${this.maxConcurrentWorkers}) already active`);
+      return;
+    }
+    
+    // بررسی وجود کار در صف
+    if (this.jobQueue.length === 0) {
+      console.log(`📭 Job queue is empty`);
+      return;
+    }
+    
+    // بیدار کردن یک کارگر جدید
+    this.activeWorkers++;
+    console.log(`🚀 Launching worker ${this.activeWorkers}/${this.maxConcurrentWorkers}`);
+    
+    // شروع پردازش غیرهمزمان
+    this.processJob().catch(error => {
+      console.error('❌ Worker error:', error);
+    }).finally(() => {
+      this.activeWorkers--;
+      console.log(`✅ Worker finished. Active: ${this.activeWorkers}/${this.maxConcurrentWorkers}`);
+      
+      // تلاش برای راه‌اندازی کارگر بعدی اگر کار باقی مانده
+      if (this.jobQueue.length > 0) {
+        this.launchWorker();
+      }
+    });
+  }
+
+  /**
+   * Process a single job from the queue with retry logic
+   */
+  private async processJob(): Promise<void> {
+    const tokenInfo = this.jobQueue.shift();
+    if (!tokenInfo) {
+      return;
+    }
+
+    const mintStr = tokenInfo.mint.toString();
+    console.log(`\n⚡ Worker processing token: ${mintStr}`);
+    console.log(`   📋 Remaining in queue: ${this.jobQueue.length}`);
+
+    // ✅ **گام کلیدی: استخراج Creator واقعی با استفاده از امضای تراکنش**
+    let creator: PublicKey | null = null;
+    const maxRetries = 3;
+    const retryDelay = 200; // milliseconds
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        // استفاده از signature واقعی از پیام pump portal
+        const signature = tokenInfo.signature;
+        if (!signature) {
+          throw new Error('No signature available for creator extraction');
+        }
+        
+        creator = await getCreatorFromLog(this.connection, signature);
+        
+        if (creator) {
+          console.log(`✅ Creator extracted on attempt ${attempt}: ${creator.toString()}`);
+          break;
+        }
+      } catch (error) {
+        console.log(`⚠️ Creator extraction attempt ${attempt}/${maxRetries} failed: ${error}`);
+        
+        if (attempt < maxRetries) {
+          console.log(`⏳ Retrying in ${retryDelay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, retryDelay));
+        }
+      }
+    }
+    
+    if (!creator) {
+      console.warn(`[SKIP] Could not extract creator for mint ${mintStr} after ${maxRetries} attempts.`);
+      return;
+    }
+
+    // Update tokenInfo with extracted creator
+    const completeTokenInfo: TokenInfo = {
+      ...tokenInfo,
+      creator: creator
+    };
+
+    // Execute auto-buy
+    console.log(`🚀 TRIGGERING AUTO-BUY for ${mintStr}`);
+    console.log(`   ⏰ Time since launch: ${tokenInfo.secondsSinceCreation}s`);
+    console.log(`   🎯 Buy timing: ${tokenInfo.secondsSinceCreation}s post-launch`);
+    this.stats.buyAttempts++;
+    
+    const result = await this.autoBuyer.executeBuy(completeTokenInfo);
+    
+    // Process result
+    this.processBuyResult(result, completeTokenInfo);
   }
 
   /**

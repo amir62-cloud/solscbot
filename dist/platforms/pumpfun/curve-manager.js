@@ -17,7 +17,7 @@ class PumpFunCurveManager {
     /**
      * Get bonding curve state from on-chain account
      * @param bondingCurveAddress Address of the bonding curve
-     * @returns BondingCurveState or null if not found
+     * @returns DecodedBondingCurve or null if not found
      */
     async getBondingCurveState(bondingCurveAddress) {
         try {
@@ -26,16 +26,8 @@ class PumpFunCurveManager {
                 console.warn(`⚠️ Bonding curve account not found: ${bondingCurveAddress.toString()}`);
                 return null;
             }
-            // Decode using IDL structure
-            const decoded = this.decodeBondingCurveData(accountInfo.data);
-            return {
-                virtualTokenReserves: decoded.virtualTokenReserves,
-                virtualSolReserves: decoded.virtualSolReserves,
-                realTokenReserves: decoded.realTokenReserves,
-                realSolReserves: decoded.realSolReserves,
-                tokenTotalSupply: decoded.tokenTotalSupply,
-                complete: decoded.complete
-            };
+            // ✅ حالا کل آبجکت decode شده را برمی‌گردانیم
+            return this.decodeBondingCurveData(accountInfo.data);
         }
         catch (error) {
             console.error('❌ Failed to get bonding curve state:', error);
@@ -48,17 +40,16 @@ class PumpFunCurveManager {
      * @returns Decoded bonding curve data
      */
     decodeBondingCurveData(data) {
-        // Skip discriminator (8 bytes)
-        let offset = 8;
         return {
             discriminator: data.subarray(0, 8),
-            virtualTokenReserves: new bn_js_1.default(data.subarray(offset, offset + 8), 'le'),
-            virtualSolReserves: new bn_js_1.default(data.subarray(offset + 8, offset + 16), 'le'),
-            realTokenReserves: new bn_js_1.default(data.subarray(offset + 16, offset + 24), 'le'),
-            realSolReserves: new bn_js_1.default(data.subarray(offset + 24, offset + 32), 'le'),
-            tokenTotalSupply: new bn_js_1.default(data.subarray(offset + 32, offset + 40), 'le'),
-            complete: data[offset + 40] === 1,
-            creator: new web3_js_1.PublicKey(data.subarray(offset + 41, offset + 73))
+            virtualTokenReserves: new bn_js_1.default(data.subarray(8, 16), 'le'),
+            virtualSolReserves: new bn_js_1.default(data.subarray(16, 24), 'le'),
+            realTokenReserves: new bn_js_1.default(data.subarray(24, 32), 'le'),
+            realSolReserves: new bn_js_1.default(data.subarray(32, 40), 'le'),
+            tokenTotalSupply: new bn_js_1.default(data.subarray(40, 48), 'le'),
+            complete: data[48] === 1,
+            // ✅ اصلاح کلیدی: آفست صحیح برای creator بایت 49 تا 81 است
+            creator: new web3_js_1.PublicKey(data.subarray(49, 81))
         };
     }
     /**

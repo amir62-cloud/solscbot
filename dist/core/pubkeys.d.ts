@@ -22,7 +22,13 @@ export declare const PUMP_FUN_EVENT_AUTHORITY: PublicKey;
  * @param txSignature Transaction signature
  * @returns Creator public key
  */
-export declare function getCreatorFromLog(connection: Connection, txSignature: string): Promise<PublicKey>;
+/**
+ * Simple creator extraction from transaction logs (single attempt)
+ * @param connection The Solana connection object.
+ * @param txSignature The transaction signature to look up.
+ * @returns Creator's PublicKey or null if not found.
+ */
+export declare function getCreatorFromLog(connection: Connection, txSignature: string): Promise<PublicKey | null>;
 /**
  * Find Event Authority PDA for Pump.fun program (backup method)
  * @returns [PublicKey, bump]

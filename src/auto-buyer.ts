@@ -60,6 +60,7 @@ export interface TokenInfo {
   secondsSinceCreation?: number;
   detected_at?: number;
   createdTimestamp?: number;
+  signature?: string; // ✅ اضافه شده برای Worker Pool Architecture
 }
 
 export class AutoBuyer {
@@ -93,84 +94,16 @@ export class AutoBuyer {
     };
   }
 
-  // متد اصلی executeBuy که توسط pump-bot فراخوانی میشه
+    // متد ساده executeBuy - فرض: تمام اطلاعات ورودی ۱۰۰٪ معتبر است
   async executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult> {
     const startTime = Date.now();
     console.log(`🎯 شروع خرید token: ${tokenInfo.mint.toString()}`);
 
     try {
-      // شبیه‌سازی تراکنش قبل از ارسال
-      console.log(`🔍 شبیه‌سازی تراکنش...`);
-      const simulationResult = await this.simulateTransaction(tokenInfo);
-      
-      if (!simulationResult.success) {
-        console.error(`❌ شبیه‌سازی ناموفق: ${simulationResult.error}`);
-        return {
-          success: false,
-          error: simulationResult.error,
-          timestamp: Date.now(),
-          tokenAddress: tokenInfo.mint.toString()
-        };
-      }
-      
-      console.log(`✅ شبیه‌سازی موفق! ارسال تراکنش واقعی...`);
-      
-      // ارسال تراکنش واقعی
-      const transaction = simulationResult.transaction!;
-      const signature = await this.connection.sendTransaction(transaction);
-      
-      console.log(`📋 Signature: ${signature}`);
-      
-      // تأیید تراکنش
-      const confirmation = await this.connection.confirmTransaction(signature, 'confirmed');
-      
-      if (confirmation.value.err) {
-        console.error(`❌ تراکنش رد شد:`, confirmation.value.err);
-        return {
-          success: false,
-          error: `تراکنش رد شد: ${JSON.stringify(confirmation.value.err)}`,
-          timestamp: Date.now(),
-          tokenAddress: tokenInfo.mint.toString()
-        };
-      }
-      
-      console.log(`✅ تراکنش تأیید شد!`);
-      
-      return {
-        success: true,
-        signature,
-        timestamp: Date.now(),
-        tokenAddress: tokenInfo.mint.toString(),
-        solSpent: this.config.buyAmountSol
-      };
-      
-    } catch (error) {
-      console.error(`❌ خطا در executeBuy:`, error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : String(error),
-        timestamp: Date.now(),
-        tokenAddress: tokenInfo.mint.toString()
-      };
-    }
-  }
-
-  // متد جدید برای شبیه‌سازی تراکنش
-  private async simulateTransaction(
-    tokenInfo: TokenInfo
-  ): Promise<{ success: boolean; transaction?: VersionedTransaction; error?: string }> {
-    try {
-      // دریافت creator از curve data اگر وجود نداره
-      let creator = tokenInfo.creator;
-      if (!creator) {
-        // برای تست از wallet خودمون استفاده میکنیم
-        creator = this.wallet.publicKey;
-      }
-      
       // دریافت آدرس‌های مورد نیاز
       const addresses = await getRequiredAddressesForBuy(
         tokenInfo.mint,
-        creator,
+        tokenInfo.creator!,
         this.wallet.publicKey
       );
       
@@ -181,11 +114,11 @@ export class AutoBuyer {
       if (!curveData) {
         return {
           success: false,
-          error: 'خطا در دریافت curve data'
+          error: 'خطا در دریافت curve data',
+          timestamp: Date.now(),
+          tokenAddress: tokenInfo.mint.toString()
         };
       }
-      
-      const curveManager = new PumpFunCurveManager(this.connection);
       
       // محاسبه tokens با استفاده از curve data
       const virtualSolReserves = curveData.virtualSolReserves;
@@ -227,7 +160,7 @@ export class AutoBuyer {
 
       instructions.push(buyIx);
 
-      // ساخت تراکنش
+      // ساخت و ارسال تراکنش
       const { blockhash } = await this.connection.getLatestBlockhash();
       const messageV0 = new TransactionMessage({
         payerKey: this.wallet.publicKey,
@@ -238,28 +171,41 @@ export class AutoBuyer {
       const transaction = new VersionedTransaction(messageV0);
       transaction.sign([this.wallet]);
 
-      // شبیه‌سازی
-      const simulation = await this.connection.simulateTransaction(transaction, {
-        replaceRecentBlockhash: true,
-        commitment: 'confirmed'
-      });
-
-      if (simulation.value.err) {
+      // ارسال تراکنش
+      const signature = await this.connection.sendTransaction(transaction);
+      console.log(`📋 Signature: ${signature}`);
+      
+      // تأیید تراکنش
+      const confirmation = await this.connection.confirmTransaction(signature, 'confirmed');
+      
+      if (confirmation.value.err) {
+        console.error(`❌ تراکنش رد شد:`, confirmation.value.err);
         return {
           success: false,
-          error: `شبیه‌سازی ناموفق: ${JSON.stringify(simulation.value.err)}`
+          error: `تراکنش رد شد: ${JSON.stringify(confirmation.value.err)}`,
+          timestamp: Date.now(),
+          tokenAddress: tokenInfo.mint.toString()
         };
       }
-
+      
+      console.log(`✅ تراکنش تأیید شد!`);
+      
       return {
         success: true,
-        transaction
+        signature,
+        timestamp: Date.now(),
+        tokenAddress: tokenInfo.mint.toString(),
+        solSpent: this.config.buyAmountSol,
+        executionTimeMs: Date.now() - startTime
       };
-
+      
     } catch (error) {
+      console.error(`❌ خطا در executeBuy:`, error);
       return {
         success: false,
-        error: `خطا در شبیه‌سازی: ${error instanceof Error ? error.message : String(error)}`
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: Date.now(),
+        tokenAddress: tokenInfo.mint.toString()
       };
     }
   }

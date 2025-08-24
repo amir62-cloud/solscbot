@@ -1,6 +1,6 @@
 import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import BN from 'bn.js';
-import { BondingCurveState } from './';
+import { DecodedBondingCurve } from './';
 export interface SignatureProvider {
     publicKey: string;
     signTransaction: (transaction: Transaction) => Promise<Transaction>;
@@ -48,5 +48,5 @@ export declare class PumpExecutor {
     /**
      * Get bonding curve state
      */
-    getBondingCurveState(mint: PublicKey): Promise<BondingCurveState | null>;
+    getBondingCurveState(mint: PublicKey): Promise<DecodedBondingCurve | null>;
 }

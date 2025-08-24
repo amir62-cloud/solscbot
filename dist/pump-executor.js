@@ -9,7 +9,6 @@ const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
 // Import our new modular architecture
 const _1 = require("./");
-const curve_manager_1 = require("./platforms/pumpfun/curve-manager");
 /**
  * 🚀 Pump.fun Trade Executor - Refactored with Chainstack Architecture
  *
@@ -43,7 +42,7 @@ class PumpExecutor {
             // 1. Get all required addresses from AddressProvider
             const addresses = (0, _1.getRequiredAddressesForBuy)(params.mint, params.creator, this.wallet.publicKey);
             // 2. Check bonding curve status for migration
-            const curveState = await (0, curve_manager_1.getBondingCurveStatus)(this.connection, addresses.bondingCurve);
+            const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
             const isAmm = curveState ? curveState.complete : false;
             if (curveState) {
                 console.log(`📊 Curve progress: ${this.curveManager.getCurveProgress(curveState).toFixed(2)}%`);

@@ -3,16 +3,7 @@ import BN from 'bn.js';
 import { PriorityFeeManager } from './';
 import { TradeLogger } from './trade-logger';
 /**
- * C    const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
-      mint: addresses.mint,
-      bondingCurve: addresses.bondingCurve,
-      associatedBondingCurve: addresses.associatedBondingCurve,
-      userTokenAccount: addresses.userTokenAccount,
-      creatorVault: addresses.creatorVault,
-      buyer: addresses.buyer,
-      solAmount: solToSpend,
-      minTokenAmount: expectedTokens
-    });ion for automatic buying
+ * Configuration for automatic buying
  */
 export interface AutoBuyConfig {
     /** Amount to spend in SOL */
@@ -38,60 +29,35 @@ export interface AutoBuyResult {
     signature?: string;
     tokensReceived?: BN;
     error?: string;
-    executionTimeMs: number;
+    timestamp: number;
+    tokenAddress: string;
+    solSpent?: number;
+    executionTimeMs?: number;
     finalPrice?: number;
-    slippageActual?: number;
 }
 /**
- * Token information for auto-buying
+ * Token information for buying
  */
 export interface TokenInfo {
     mint: PublicKey;
     bondingCurve: PublicKey;
-    associatedBondingCurve: PublicKey;
-    creator: PublicKey;
-    name?: string;
+    associatedBondingCurve?: PublicKey;
+    creator?: PublicKey;
     symbol?: string;
-    detected_at: number;
+    name?: string;
+    uri?: string;
+    secondsSinceCreation?: number;
+    detected_at?: number;
+    createdTimestamp?: number;
+    signature?: string;
 }
-/**
- * 🚀 Automatic Token Buyer - Chainstack Style
- *
- * This class automatically executes buy orders immediately after token detection
- * with proper risk management, slippage protection, and retry logic.
- */
 export declare class AutoBuyer {
     private connection;
     private wallet;
     private config;
-    private curveManager;
-    private priorityFeeManager?;
+    private priorityFeeManager;
     private tradeLogger;
-    constructor(connection: Connection, wallet: Keypair, config: AutoBuyConfig, priorityFeeManager?: PriorityFeeManager, tradeLogger?: TradeLogger);
-    /**
-     * Main entry point: Execute automatic buy for detected token
-     * @param tokenInfo Token information from detection
-     * @returns Auto-buy result
-     */
-    executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult>;
-    /**
-     * Pre-flight checks before buying
-     */
-    private preflightChecks;
-    /**
-     * Execute single buy attempt
-     */
-    private executeSingleBuy;
-    /**
-     * Utility: Sleep for given milliseconds
-     */
-    private sleep;
-    /**
-     * Get default auto-buy configuration
-     */
+    constructor(connection: Connection, wallet: Keypair, config: AutoBuyConfig, priorityFeeManager: PriorityFeeManager, tradeLogger: TradeLogger);
     static getDefaultConfig(): AutoBuyConfig;
-    /**
-     * Create auto-buyer with default configuration
-     */
-    static createDefault(connection: Connection, wallet: Keypair, priorityFeeManager?: PriorityFeeManager): AutoBuyer;
+    executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult>;
 }

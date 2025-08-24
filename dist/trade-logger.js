@@ -62,7 +62,10 @@ class TradeLogger {
             token_symbol: tokenInfo.symbol || 'Unknown',
             market_cap_sol: tokenInfo.marketCapSol || 'Unknown',
             detection_source: 'pumpportal.fun',
-            bonding_curve: ((_b = tokenInfo.bondingCurve) === null || _b === void 0 ? void 0 : _b.toString()) || 'Unknown'
+            bonding_curve: ((_b = tokenInfo.bondingCurve) === null || _b === void 0 ? void 0 : _b.toString()) || 'Unknown',
+            created_timestamp: tokenInfo.createdTimestamp || null,
+            seconds_since_creation: tokenInfo.secondsSinceCreation || null,
+            age_status: tokenInfo.secondsSinceCreation <= 30 ? 'fresh' : 'old'
         };
         if (!data.tokens_detected) {
             data.tokens_detected = [];
@@ -72,6 +75,9 @@ class TradeLogger {
         console.log(`🎯 TOKEN DETECTED LOGGED: ${detection.token_address}`);
         console.log(`   📛 Name: ${detection.token_name}`);
         console.log(`   🏷️ Symbol: ${detection.token_symbol}`);
+        if (detection.seconds_since_creation !== null) {
+            console.log(`   ⏰ Age: ${detection.seconds_since_creation}s (${detection.age_status})`);
+        }
         console.log(`   💰 Market Cap: ${detection.market_cap_sol} SOL`);
     }
     /**

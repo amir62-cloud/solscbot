@@ -33,9 +33,9 @@ export declare class PumpFunCurveManager {
     /**
      * Get bonding curve state from on-chain account
      * @param bondingCurveAddress Address of the bonding curve
-     * @returns BondingCurveState or null if not found
+     * @returns DecodedBondingCurve or null if not found
      */
-    getBondingCurveState(bondingCurveAddress: PublicKey): Promise<BondingCurveState | null>;
+    getBondingCurveState(bondingCurveAddress: PublicKey): Promise<DecodedBondingCurve | null>;
     /**
      * Decode bonding curve account data
      * @param data Raw account data
@@ -47,33 +47,33 @@ export declare class PumpFunCurveManager {
      * @param state Bonding curve state
      * @returns Price in SOL per token (as decimal)
      */
-    calculatePrice(state: BondingCurveState): number;
+    calculatePrice(state: DecodedBondingCurve): number;
     /**
      * Calculate expected tokens received for SOL input
      * @param state Bonding curve state
      * @param solAmount Amount of SOL to spend (in lamports)
      * @returns Expected tokens to receive
      */
-    calculateTokensOut(state: BondingCurveState, solAmount: BN): BN;
+    calculateTokensOut(state: DecodedBondingCurve, solAmount: BN): BN;
     /**
      * Calculate expected SOL received for token input
      * @param state Bonding curve state
      * @param tokenAmount Amount of tokens
      * @returns Expected SOL to receive (in lamports)
      */
-    calculateSolOut(state: BondingCurveState, tokenAmount: BN): BN;
+    calculateSolOut(state: DecodedBondingCurve, tokenAmount: BN): BN;
     /**
      * Check if bonding curve is complete (migrated to Raydium)
      * @param state Bonding curve state
      * @returns True if curve is complete
      */
-    isCurveComplete(state: BondingCurveState): boolean;
+    isCurveComplete(state: DecodedBondingCurve): boolean;
     /**
      * Get curve progress percentage
      * @param state Bonding curve state
      * @returns Progress percentage (0-100)
      */
-    getCurveProgress(state: BondingCurveState): number;
+    getCurveProgress(state: DecodedBondingCurve): number;
     /**
      * Validate bonding curve state structure
      * @param state Bonding curve state

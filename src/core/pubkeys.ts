@@ -42,44 +42,31 @@ export const PUMP_FUN_EVENT_AUTHORITY = PUMP_EVENT_AUTHORITY;
  * @returns Creator public key
  */
 /**
- * Extracts creator from transaction logs with a patient retry
- * mechanism optimized for public RPC nodes.
+ * Simple creator extraction from transaction logs (single attempt)
  * @param connection The Solana connection object.
  * @param txSignature The transaction signature to look up.
- * @returns Creator's PublicKey or null if not found within the retry limit.
+ * @returns Creator's PublicKey or null if not found.
  */
 export async function getCreatorFromLog(
     connection: Connection,
-    txSignature: string,
-    // ✅ پارامترهای جدید و بهینه شده برای نود عمومی
-    maxRetries: number = 20,     // 20 attempts
-    retryInterval: number = 500  // 500ms interval (Total wait: 10 seconds)
+    txSignature: string
 ): Promise<PublicKey | null> {
-    let attempts = 0;
-    while (attempts < maxRetries) {
-        try {
-            const tx = await connection.getParsedTransaction(txSignature, 'confirmed');
+    try {
+        const tx = await connection.getParsedTransaction(txSignature, 'confirmed');
 
-            if (tx && tx.meta?.logMessages) {
-                const logLine = tx.meta.logMessages.find(log => log.includes('Creator:'));
-                if (logLine) {
-                    const creatorStr = logLine.split('Creator: ')[1]?.trim();
-                    if (creatorStr) {
-                        return new PublicKey(creatorStr);
-                    }
+        if (tx && tx.meta?.logMessages) {
+            const logLine = tx.meta.logMessages.find(log => log.includes('Creator:'));
+            if (logLine) {
+                const creatorStr = logLine.split('Creator: ')[1]?.trim();
+                if (creatorStr) {
+                    return new PublicKey(creatorStr);
                 }
             }
-        } catch (error) {
-            // Ignore errors (like "Transaction not found") and retry
         }
-
-        attempts++;
-        if (attempts < maxRetries) {
-            await new Promise(resolve => setTimeout(resolve, retryInterval));
-        }
+    } catch (error) {
+        // Silent fail for single attempt
     }
 
-    console.warn(`[SKIP] Could not find transaction ${txSignature.slice(0, 20)}... after ${maxRetries} attempts.`);
     return null;
 }
 

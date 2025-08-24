@@ -39,6 +39,9 @@ export declare class PumpFunBot {
     private stats;
     private seenTokens;
     private cleanupInterval?;
+    private jobQueue;
+    private activeWorkers;
+    private maxConcurrentWorkers;
     private config;
     private filters;
     constructor(connection: Connection, wallet: Keypair, config?: Partial<AutoBuyConfig>, priorityFeeManager?: PriorityFeeManager);
@@ -58,6 +61,14 @@ export declare class PumpFunBot {
      * Handle new token detection
      */
     private handleTokenDetection;
+    /**
+     * Launch a worker to process jobs from the queue (Worker Pool Architecture)
+     */
+    private launchWorker;
+    /**
+     * Process a single job from the queue with retry logic
+     */
+    private processJob;
     /**
      * Apply filters to determine if token should be bought
      */
