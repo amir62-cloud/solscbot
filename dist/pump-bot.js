@@ -1,4 +1,37 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -9,6 +42,9 @@ const ws_1 = __importDefault(require("ws"));
 const auto_buyer_1 = require("./auto-buyer");
 const trade_logger_1 = require("./trade-logger");
 const pubkeys_1 = require("./core/pubkeys"); // ✅ ایمپورت جدید
+const dotenv = __importStar(require("dotenv"));
+// Load environment variables
+dotenv.config();
 /**
  * 🚀 Advanced Pump.fun Sniper Bot with Auto-Buy
  *
@@ -31,11 +67,13 @@ class PumpFunBot {
         // Worker Pool Management
         this.jobQueue = [];
         this.activeWorkers = 0;
-        this.maxConcurrentWorkers = 5; // ثابت از config
+        this.maxConcurrentWorkers = parseInt(process.env.MAX_CONCURRENT_WORKERS || '5'); // از .env یا default 5
         this.connection = connection;
         this.wallet = wallet;
         this.priorityFeeManager = priorityFeeManager;
         this.tradeLogger = new trade_logger_1.TradeLogger();
+        // Log Worker Pool Configuration
+        console.log(`🏗️ Worker Pool Configuration: ${this.maxConcurrentWorkers} max workers (from ENV: ${process.env.MAX_CONCURRENT_WORKERS || 'undefined'})`);
         // Initialize configuration
         this.config = Object.assign(Object.assign({}, auto_buyer_1.AutoBuyer.getDefaultConfig()), config);
         // Initialize AutoBuyer with TradeLogger
@@ -277,7 +315,7 @@ class PumpFunBot {
         // ✅ **گام کلیدی: استخراج Creator واقعی با استفاده از امضای تراکنش**
         let creator = null;
         const maxRetries = 3;
-        const retryDelay = 200; // milliseconds
+        const retryDelay = 500; // 500ms delay برای کاهش RPC pressure
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
             try {
                 // استفاده از signature واقعی از پیام pump portal
@@ -300,8 +338,10 @@ class PumpFunBot {
             }
         }
         if (!creator) {
-            console.warn(`[SKIP] Could not extract creator for mint ${mintStr} after ${maxRetries} attempts.`);
-            return;
+            console.warn(`⚠️ Could not extract creator for mint ${mintStr} after ${maxRetries} attempts.`);
+            console.log(`🔄 Using fallback creator strategy for continuing purchase...`);
+            // استفاده از fallback creator برای ادامه فرآیند خرید
+            creator = new web3_js_1.PublicKey('11111111111111111111111111111112'); // System Program as fallback
         }
         // Update tokenInfo with extracted creator
         const completeTokenInfo = Object.assign(Object.assign({}, tokenInfo), { creator: creator });

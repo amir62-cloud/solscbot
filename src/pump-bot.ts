@@ -5,6 +5,10 @@ import { PriorityFeeManager } from './core/priority-fee/manager';
 import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
 import { getCreatorFromLog } from './core/pubkeys'; // ✅ ایمپورت جدید
+import * as dotenv from 'dotenv';
+
+// Load environment variables
+dotenv.config();
 
 /**
  * WebSocket message structure from pumpportal.fun
@@ -74,7 +78,7 @@ export class PumpFunBot {
   // Worker Pool Management
   private jobQueue: TokenInfo[] = [];
   private activeWorkers = 0;
-  private maxConcurrentWorkers = 5; // ثابت از config
+  private maxConcurrentWorkers = parseInt(process.env.MAX_CONCURRENT_WORKERS || '5'); // از .env یا default 5
   
   // Filtering configuration
   private config: AutoBuyConfig;
@@ -98,6 +102,9 @@ export class PumpFunBot {
     this.wallet = wallet;
     this.priorityFeeManager = priorityFeeManager;
     this.tradeLogger = new TradeLogger();
+    
+    // Log Worker Pool Configuration
+    console.log(`🏗️ Worker Pool Configuration: ${this.maxConcurrentWorkers} max workers (from ENV: ${process.env.MAX_CONCURRENT_WORKERS || 'undefined'})`);
     
     // Initialize configuration
     this.config = {
@@ -393,7 +400,7 @@ export class PumpFunBot {
     // ✅ **گام کلیدی: استخراج Creator واقعی با استفاده از امضای تراکنش**
     let creator: PublicKey | null = null;
     const maxRetries = 3;
-    const retryDelay = 200; // milliseconds
+    const retryDelay = 500; // 500ms delay برای کاهش RPC pressure
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
@@ -420,8 +427,10 @@ export class PumpFunBot {
     }
     
     if (!creator) {
-      console.warn(`[SKIP] Could not extract creator for mint ${mintStr} after ${maxRetries} attempts.`);
-      return;
+      console.warn(`⚠️ Could not extract creator for mint ${mintStr} after ${maxRetries} attempts.`);
+      console.log(`🔄 Using fallback creator strategy for continuing purchase...`);
+      // استفاده از fallback creator برای ادامه فرآیند خرید
+      creator = new PublicKey('11111111111111111111111111111112'); // System Program as fallback
     }
 
     // Update tokenInfo with extracted creator
