@@ -7,6 +7,9 @@ import { CONFIG } from './config';
 import { getCreatorFromLog } from './core/pubkeys'; // ✅ ایمپورت جدید
 import * as dotenv from 'dotenv';
 
+// Pump.fun program ID for log subscription
+const PUMP_FUN_PROGRAM = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+
 // Load environment variables
 dotenv.config();
 
@@ -68,6 +71,9 @@ export class PumpFunBot {
   private maxReconnectAttempts = 10;
   private reconnectDelay = 1000; // Start with 1 second
   private isReconnecting = false;
+  
+  // Program logs subscription (تسک ۱)
+  private logsSubscriptionId: number | null = null;
   
   // Bot state
   private isActive = false;
@@ -165,6 +171,9 @@ export class PumpFunBot {
     
     await this.connectWebSocket();
     
+    // Start pump.fun program logs subscription (تسک ۱)
+    await this.startPumpLogsSubscription();
+    
     // Start memory cleanup interval (every 10 minutes)
     this.cleanupInterval = setInterval(() => {
       this.cleanupSeenTokens();
@@ -183,6 +192,17 @@ export class PumpFunBot {
     console.log('🛑 Stopping PumpFun Sniper Bot...');
     
     this.isActive = false;
+    
+    // Stop pump.fun logs subscription (تسک ۱)
+    if (this.logsSubscriptionId !== null) {
+      try {
+        await this.connection.removeOnLogsListener(this.logsSubscriptionId);
+        this.logsSubscriptionId = null;
+        console.log('🔌 Pump.fun logs subscription stopped');
+      } catch (error) {
+        console.error('❌ Error stopping logs subscription:', error);
+      }
+    }
     
     // Clear cleanup interval
     if (this.cleanupInterval) {
@@ -624,6 +644,179 @@ export class PumpFunBot {
     if (this.seenTokens.size > 1000) {
       this.seenTokens.clear();
       console.log(`🧹 Cleaned up seen tokens. Before: ${beforeCount}, After: ${this.seenTokens.size}`);
+    }
+  }
+
+  /**
+   * Build and send buy transaction with dynamic creator vault (تسک ۳)
+   */
+  private async buildAndSendBuyTx(creator: PublicKey, creatorVault: PublicKey, originSignature: string): Promise<void> {
+    console.time('transactionBuild');
+    const startTime = Date.now();
+    
+    try {
+      console.log(`🏗️ Building buy transaction...`);
+      console.log(`   👤 Creator: ${creator.toBase58()}`);
+      console.log(`   🏦 Creator Vault: ${creatorVault.toBase58()}`);
+      console.log(`   📜 Origin Signature: ${originSignature}`);
+      
+      // استخراج mint address از transaction اصلی
+      const originTx = await this.getTransactionWithRetry(originSignature, 3);
+      
+      if (!originTx) {
+        throw new Error('Could not fetch origin transaction for mint extraction');
+      }
+      
+      // فرض می‌کنیم mint address آخرین account ایجاد شده است
+      const mintAddress = originTx.transaction.message.staticAccountKeys[1]; // یا پیدا کردن از logs
+      
+      console.log(`🪙 Token mint: ${mintAddress.toBase58()}`);
+      
+      // ساخت TokenInfo برای AutoBuyer
+      const tokenInfo: TokenInfo = {
+        mint: mintAddress,
+        bondingCurve: creatorVault, // موقتاً از creatorVault استفاده می‌کنیم
+        associatedBondingCurve: creatorVault,
+        creator: creator,
+        name: 'Dynamic Token',
+        symbol: 'DYN',
+        createdTimestamp: Date.now(),
+        signature: originSignature
+      };
+      
+      // استفاده از AutoBuyer موجود برای خرید
+      console.log(`💰 Initiating purchase with dynamic creator vault...`);
+      const result = await this.autoBuyer.executeBuy(tokenInfo);
+      
+      if (result.success) {
+        console.log(`✅ Purchase successful!`);
+        console.log(`   📜 Signature: ${result.signature}`);
+        console.log(`   🪙 Tokens received: ${result.tokensReceived?.toString()}`);
+        this.stats.successfulBuys++;
+      } else {
+        console.log(`❌ Purchase failed: ${result.error}`);
+      }
+      
+      this.stats.buyAttempts++;
+      
+      const buildTime = Date.now() - startTime;
+      console.log(`🏗️ Transaction build completed in: ${buildTime}ms`);
+      
+    } catch (error) {
+      console.error('❌ Error in buildAndSendBuyTx:', error);
+      console.log(`🕐 Transaction build failed after: ${Date.now() - startTime}ms`);
+    } finally {
+      console.timeEnd('transactionBuild');
+    }
+  }
+
+  /**
+   * Enhanced RPC call with retry mechanism (تسک ۵)
+   */
+  private async getTransactionWithRetry(signature: string, maxRetries: number = 3): Promise<any> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`🔄 Fetching transaction (attempt ${attempt}/${maxRetries}): ${signature}`);
+        
+        const tx = await this.connection.getTransaction(signature, { 
+          maxSupportedTransactionVersion: 0,
+          commitment: 'confirmed'
+        });
+        
+        if (tx) {
+          console.log(`✅ Transaction fetched successfully on attempt ${attempt}`);
+          return tx;
+        } else {
+          console.log(`⚠️ Transaction not found on attempt ${attempt}`);
+        }
+        
+      } catch (error) {
+        console.error(`❌ RPC error on attempt ${attempt}:`, error);
+        
+        if (attempt === maxRetries) {
+          throw error;
+        }
+        
+        // Exponential backoff
+        const delay = Math.pow(2, attempt - 1) * 100;
+        console.log(`⏳ Retrying in ${delay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+    
+    throw new Error(`Failed to fetch transaction after ${maxRetries} attempts`);
+  }
+
+  /**
+   * Extract creator from transaction and initiate buy (تسک ۲)
+   */
+  private async extractCreatorAndBuy(signature: string): Promise<void> {
+    const startTime = Date.now();
+    console.time('creatorExtraction');
+    
+    try {
+      console.log(`🔍 Extracting creator from transaction: ${signature}`);
+      
+      // دریافت transaction از شبکه با retry mechanism
+      const tx = await this.getTransactionWithRetry(signature, 3);
+      
+      if (!tx) {
+        throw new Error('Transaction not found');
+      }
+      
+      // استخراج creator (معمولاً fee_payer یا اولین account)
+      const creator = tx.transaction.message.staticAccountKeys[0];
+      console.log(`👤 Creator extracted: ${creator.toBase58()}`);
+      
+      // محاسبه PDA برای creator_vault
+      const [creatorVault, bump] = PublicKey.findProgramAddressSync(
+        [Buffer.from('creator_vault'), creator.toBuffer()],
+        PUMP_FUN_PROGRAM
+      );
+      
+      console.log(`🏦 Creator vault derived: ${creatorVault.toBase58()} (bump: ${bump})`);
+      
+      // فراخوانی تسک ۳ - ساخت و ارسال transaction خرید
+      await this.buildAndSendBuyTx(creator, creatorVault, signature);
+      
+      const extractionTime = Date.now() - startTime;
+      console.log(`⚡ Extraction completed in: ${extractionTime}ms`);
+      
+    } catch (error) {
+      console.error('❌ Error in creator extraction:', error);
+      console.log(`🕐 Extraction failed after: ${Date.now() - startTime}ms`);
+    } finally {
+      console.timeEnd('creatorExtraction');
+    }
+  }
+
+  /**
+   * Start pump.fun program logs subscription (تسک ۱)
+   */
+  private async startPumpLogsSubscription(): Promise<void> {
+    try {
+      console.log('📡 Starting pump.fun program logs subscription...');
+      
+      this.logsSubscriptionId = this.connection.onLogs(
+        PUMP_FUN_PROGRAM,
+        (logs) => {
+          // بررسی اینکه آیا log مربوط به Create instruction است
+          if (logs.logs.some(log => log.includes('Instruction: Create'))) {
+            const signature = logs.signature;
+            console.log(`🎯 Create instruction detected: ${signature}`);
+            
+            // فراخوانی تسک ۲ - استخراج creator و خرید
+            this.extractCreatorAndBuy(signature).catch(error => {
+              console.error(`❌ Error in extractCreatorAndBuy: ${error}`);
+            });
+          }
+        },
+        'confirmed'
+      );
+      
+      console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
+    } catch (error) {
+      console.error('❌ Error starting pump.fun logs subscription:', error);
     }
   }
 

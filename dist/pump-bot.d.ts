@@ -35,6 +35,7 @@ export declare class PumpFunBot {
     private maxReconnectAttempts;
     private reconnectDelay;
     private isReconnecting;
+    private logsSubscriptionId;
     private isActive;
     private stats;
     private seenTokens;
@@ -101,6 +102,22 @@ export declare class PumpFunBot {
      * Clean up seen tokens to prevent memory leaks
      */
     private cleanupSeenTokens;
+    /**
+     * Build and send buy transaction with dynamic creator vault (تسک ۳)
+     */
+    private buildAndSendBuyTx;
+    /**
+     * Enhanced RPC call with retry mechanism (تسک ۵)
+     */
+    private getTransactionWithRetry;
+    /**
+     * Extract creator from transaction and initiate buy (تسک ۲)
+     */
+    private extractCreatorAndBuy;
+    /**
+     * Start pump.fun program logs subscription (تسک ۱)
+     */
+    private startPumpLogsSubscription;
     /**
      * Get current bot statistics
      */
