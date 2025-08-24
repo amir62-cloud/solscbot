@@ -1,67 +1,33 @@
 import { EventEmitter } from 'events';
-import { WalletManager } from './wallet-manager';
+import { Connection, Keypair } from '@solana/web3.js';
 export interface BotConfig {
     buyAmountSol: number;
     slippagePercent: number;
-    maxPositionsPerWallet: number;
-    enableParallelTrading: boolean;
     priorityFee?: number;
 }
-export interface TradeResult {
-    walletAddress: string;
-    mintAddress: string;
-    signature: string;
-    tokensReceived: string;
-    solAmount: number;
-    success: boolean;
-    error?: string;
-}
 /**
- * Main bot manager coordinating all components for parallel trading
- * Manages token detection, wallet coordination, and trade execution
+ * Simplified Bot Manager - just a thin wrapper around PumpFunBot
+ * All heavy lifting now handled by Worker Pool Architecture in pump-bot.ts
  */
 export declare class BotManager extends EventEmitter {
-    private walletManager;
-    private executors;
-    private connection;
+    private pumpBot;
     private config;
     private isRunning;
-    private activePositions;
-    constructor(walletManager: WalletManager, config: BotConfig);
+    constructor(connection: Connection, wallet: Keypair, config: BotConfig);
     /**
-     * Public method for handling detected tokens from external detector
+     * Public method for handling detected tokens (delegated to PumpFunBot)
      */
     handleDetectedToken(tokenData: any): Promise<void>;
     /**
-     * Initialize trade executors for all wallets from WalletManager
-     */
-    private initializeExecutors;
-    /**
-     * Execute trades in parallel across all wallets
-     */
-    private executeParallelTrades;
-    /**
-     * Execute trades sequentially (fallback mode)
-     */
-    private executeSequentialTrades;
-    /**
-     * Execute single trade for a specific wallet with retry logic
-     */
-    private executeTrade;
-    /**
-     * Get wallets available for trading (not at position limit)
-     */
-    private getAvailableWallets;
-    /**
-     * Start the bot
+     * Start the bot (delegate to PumpFunBot)
      */
     start(): Promise<void>;
     /**
-     * Stop the bot
+     * Stop the bot (delegate to PumpFunBot)
      */
     stop(): Promise<void>;
     /**
-     * Get bot status
+     * Get simplified bot status
      */
     getStatus(): any;
     /**
