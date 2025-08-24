@@ -1,8 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PUMP_FUN_EVENT_AUTHORITY = exports.PUMP_FUN_FEE = exports.PUMP_FUN_GLOBAL = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_GLOBAL_VOLUME_ACCUMULATOR = exports.METADATA_PROGRAM_ID = exports.PUMP_FUN_PROGRAM_ID = exports.SYSVAR_RENT_ID = exports.SPL_ASSOCIATED_TOKEN_PROGRAM_ID = exports.SPL_TOKEN_PROGRAM_ID = exports.SYSTEM_PROGRAM_ID = exports.TOKEN_DECIMALS = exports.LAMPORTS_PER_SOL = void 0;
+exports.PUMP_FUN_EVENT_AUTHORITY = exports.PUMP_FUN_FEE = exports.PUMP_FUN_GLOBAL = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_GLOBAL_VOLUME_ACCUMULATOR = exports.METADATA_PROGRAM_ID = exports.PUMP_PROGRAM_ID = exports.AMM_PROGRAM_ID = exports.PUMP_FUN_PROGRAM_ID = exports.SYSVAR_RENT_ID = exports.SPL_ASSOCIATED_TOKEN_PROGRAM_ID = exports.SPL_TOKEN_PROGRAM_ID = exports.SYSTEM_PROGRAM_ID = exports.TOKEN_DECIMALS = exports.LAMPORTS_PER_SOL = void 0;
+exports.getCreatorFromLog = getCreatorFromLog;
 exports.findEventAuthorityPda = findEventAuthorityPda;
 exports.findBondingCurvePda = findBondingCurvePda;
+exports.getCreatorVaultPdaPump = getCreatorVaultPdaPump;
+exports.getCreatorVaultPdaAmm = getCreatorVaultPdaAmm;
+exports.getCreatorVaultAuthorityPda = getCreatorVaultAuthorityPda;
+exports.getCreatorVaultAta = getCreatorVaultAta;
 exports.findCreatorVaultPda = findCreatorVaultPda;
 exports.findGlobalVolumeAccumulatorPda = findGlobalVolumeAccumulatorPda;
 exports.findUserVolumeAccumulatorPda = findUserVolumeAccumulatorPda;
@@ -24,6 +29,9 @@ exports.SPL_ASSOCIATED_TOKEN_PROGRAM_ID = spl_token_1.ASSOCIATED_TOKEN_PROGRAM_I
 exports.SYSVAR_RENT_ID = web3_js_1.SYSVAR_RENT_PUBKEY;
 // Pump.fun program
 exports.PUMP_FUN_PROGRAM_ID = new web3_js_1.PublicKey(idl_1.PUMP_FUN_PROGRAM_ADDRESS);
+// AMM Program ID for migrated tokens
+exports.AMM_PROGRAM_ID = new web3_js_1.PublicKey('Amg52Np3QWo74twduwc35ZzQH4XYP3x8qSf1yMLUT9WJ');
+exports.PUMP_PROGRAM_ID = new web3_js_1.PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 // Metaplex metadata program
 exports.METADATA_PROGRAM_ID = new web3_js_1.PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 // Global Volume Accumulator - ثابت جدید و حیاتی
@@ -36,6 +44,54 @@ exports.PUMP_EVENT_AUTHORITY = new web3_js_1.PublicKey('Ce6TQqeHC9p8KetsN6JsjHK7
 exports.PUMP_FUN_GLOBAL = exports.PUMP_GLOBAL_ACCOUNT;
 exports.PUMP_FUN_FEE = exports.PUMP_FEE_ACCOUNT;
 exports.PUMP_FUN_EVENT_AUTHORITY = exports.PUMP_EVENT_AUTHORITY;
+/**
+ * Extract creator from transaction logs dynamically
+ * @param connection Solana connection
+ * @param txSignature Transaction signature
+ * @returns Creator public key
+ */
+async function getCreatorFromLog(connection, txSignature) {
+    var _a, _b, _c, _d;
+    try {
+        const tx = await connection.getParsedTransaction(txSignature, {
+            commitment: 'confirmed',
+            maxSupportedTransactionVersion: 0
+        });
+        if (!tx || !tx.meta || !tx.meta.logMessages) {
+            throw new Error('Transaction not found or no logs available');
+        }
+        // Look for creator in transaction logs
+        const logLine = tx.meta.logMessages.find(log => log.includes('Creator:') ||
+            log.includes('user:') ||
+            log.includes('initializer:') ||
+            log.includes('authority:'));
+        if (!logLine) {
+            throw new Error('Creator not found in transaction logs');
+        }
+        // Extract creator address from log
+        let creatorStr = '';
+        if (logLine.includes('Creator:')) {
+            creatorStr = (_a = logLine.split('Creator:')[1]) === null || _a === void 0 ? void 0 : _a.trim().split(' ')[0];
+        }
+        else if (logLine.includes('user:')) {
+            creatorStr = (_b = logLine.split('user:')[1]) === null || _b === void 0 ? void 0 : _b.trim().split(' ')[0];
+        }
+        else if (logLine.includes('initializer:')) {
+            creatorStr = (_c = logLine.split('initializer:')[1]) === null || _c === void 0 ? void 0 : _c.trim().split(' ')[0];
+        }
+        else if (logLine.includes('authority:')) {
+            creatorStr = (_d = logLine.split('authority:')[1]) === null || _d === void 0 ? void 0 : _d.trim().split(' ')[0];
+        }
+        if (!creatorStr || creatorStr.length < 32) {
+            throw new Error('Invalid creator address in logs');
+        }
+        return new web3_js_1.PublicKey(creatorStr);
+    }
+    catch (error) {
+        console.error('Error extracting creator from logs:', error);
+        throw error;
+    }
+}
 /**
  * Find Event Authority PDA for Pump.fun program (backup method)
  * @returns [PublicKey, bump]
@@ -52,10 +108,43 @@ function findBondingCurvePda(mint) {
     return web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('bonding-curve'), mint.toBuffer()], exports.PUMP_FUN_PROGRAM_ID);
 }
 /**
- * Find creator vault PDA
+ * Find creator vault PDA for Pump program
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+function getCreatorVaultPdaPump(creator) {
+    return web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('creator-vault'), creator.toBuffer()], exports.PUMP_PROGRAM_ID);
+}
+/**
+ * Find creator vault PDA for AMM program (migrated tokens)
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+function getCreatorVaultPdaAmm(creator) {
+    return web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('creator_vault'), creator.toBuffer()], exports.AMM_PROGRAM_ID);
+}
+/**
+ * Find creator vault authority PDA for AMM program
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+function getCreatorVaultAuthorityPda(creator) {
+    return web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('creator_vault_authority'), creator.toBuffer()], exports.AMM_PROGRAM_ID);
+}
+/**
+ * Get creator vault ATA (Associated Token Account)
+ * @param creatorVault Creator vault public key
+ * @param mint Token mint public key
+ * @returns ATA public key
+ */
+function getCreatorVaultAta(creatorVault, mint) {
+    return (0, spl_token_1.getAssociatedTokenAddressSync)(mint, creatorVault, true);
+}
+/**
+ * Find creator vault PDA (legacy - for backward compatibility)
  */
 function findCreatorVaultPda(creator) {
-    return web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('creator-vault'), creator.toBuffer()], exports.PUMP_FUN_PROGRAM_ID);
+    return getCreatorVaultPdaPump(creator);
 }
 /**
  * Find global volume accumulator PDA based on official pump.fun documentation

@@ -1,7 +1,21 @@
-import { PublicKey, TransactionInstruction, SystemProgram, SYSVAR_RENT_PUBKEY, AccountMeta } from '@solana/web3.js';
+import { PublicKey, TransactionInstruction, SystemProgram, SYSVAR_RENT_PUBKEY, AccountMeta, Connection } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import BN from 'bn.js';
-import { PUMP_FUN_PROGRAM_ID, PUMP_FEE_ACCOUNT, PUMP_EVENT_AUTHORITY, PUMP_GLOBAL_ACCOUNT, METADATA_PROGRAM_ID, PUMP_GLOBAL_VOLUME_ACCUMULATOR } from '../../core/pubkeys';
+import { 
+  PUMP_FUN_PROGRAM_ID, 
+  PUMP_FEE_ACCOUNT, 
+  PUMP_EVENT_AUTHORITY, 
+  PUMP_GLOBAL_ACCOUNT, 
+  METADATA_PROGRAM_ID, 
+  PUMP_GLOBAL_VOLUME_ACCUMULATOR,
+  PUMP_PROGRAM_ID,
+  AMM_PROGRAM_ID,
+  getCreatorFromLog,
+  getCreatorVaultPdaPump,
+  getCreatorVaultPdaAmm,
+  getCreatorVaultAuthorityPda,
+  getCreatorVaultAta
+} from '../../core/pubkeys';
 
 /**
  * Parameters for creating a buy instruction
@@ -105,6 +119,113 @@ export class PumpFunInstructionBuilder {
   }
 
   
+
+  /**
+   * Build buy instruction with dynamic creator and AMM support
+   * @param connection Solana connection
+   * @param buyer Buyer public key
+   * @param mint Token mint public key
+   * @param amount SOL amount to spend
+   * @param creator Creator public key (from token info or transaction)
+   * @param isAmm Whether token has migrated to AMM
+   * @returns Buy transaction instruction
+   */
+  static async buildBuyInstructionWithCreator(
+    connection: Connection,
+    buyer: PublicKey,
+    mint: PublicKey,
+    amount: number,
+    creator: PublicKey,
+    isAmm: boolean = false
+  ): Promise<TransactionInstruction> {
+    try {
+      let creatorVault: PublicKey;
+      let additionalAccounts: AccountMeta[] = [];
+      let programId = PUMP_PROGRAM_ID;
+
+      if (isAmm) {
+        // Token has migrated to AMM
+        programId = AMM_PROGRAM_ID;
+        [creatorVault] = getCreatorVaultPdaAmm(creator);
+        const [authority] = getCreatorVaultAuthorityPda(creator);
+        const ata = getCreatorVaultAta(creatorVault, mint);
+        
+        additionalAccounts = [
+          { pubkey: authority, isSigner: false, isWritable: true },
+          { pubkey: ata, isSigner: false, isWritable: true }
+        ];
+      } else {
+        // Token still in pump phase
+        [creatorVault] = getCreatorVaultPdaPump(creator);
+      }
+
+      // Convert amount to BN
+      const solAmount = new BN(amount * 1_000_000_000); // Convert SOL to lamports
+      const estimatedTokenAmount = solAmount.mul(new BN(1000000)); // Estimate tokens
+      const maxSolCost = solAmount.mul(new BN(105)).div(new BN(100)); // 5% slippage
+
+      // Create instruction data
+      const discriminatorValue = BigInt('16927863322537952870');
+      const discriminator = Buffer.alloc(8);
+      discriminator.writeBigUInt64LE(discriminatorValue, 0);
+      
+      const data = Buffer.concat([
+        discriminator,
+        estimatedTokenAmount.toArrayLike(Buffer, 'le', 8),
+        maxSolCost.toArrayLike(Buffer, 'le', 8)
+      ]);
+
+      // Create base accounts
+      const keys: AccountMeta[] = [
+        { pubkey: PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
+        { pubkey: PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
+        { pubkey: mint, isSigner: false, isWritable: false },
+        // Additional accounts will be added based on pump/AMM mode
+        { pubkey: buyer, isSigner: true, isWritable: true },
+        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+        { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+        { pubkey: creatorVault, isSigner: false, isWritable: true },
+        ...additionalAccounts
+      ];
+
+      return new TransactionInstruction({
+        keys,
+        programId,
+        data
+      });
+    } catch (error) {
+      console.error('Error building buy instruction with creator:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Build buy instruction with dynamic creator extraction and AMM support
+   * @param connection Solana connection
+   * @param buyer Buyer public key
+   * @param mint Token mint public key
+   * @param amount SOL amount to spend
+   * @param txSignature Transaction signature to extract creator from
+   * @param isAmm Whether token has migrated to AMM
+   * @returns Buy transaction instruction
+   */
+  static async buildBuyInstruction(
+    connection: Connection,
+    buyer: PublicKey,
+    mint: PublicKey,
+    amount: number,
+    txSignature: string,
+    isAmm: boolean = false
+  ): Promise<TransactionInstruction> {
+    try {
+      // Extract creator dynamically from transaction logs
+      const creator = await getCreatorFromLog(connection, txSignature);
+      return await this.buildBuyInstructionWithCreator(connection, buyer, mint, amount, creator, isAmm);
+    } catch (error) {
+      console.error('Error building buy instruction:', error);
+      throw error;
+    }
+  }
 
   /**
    * Get buy instruction discriminator

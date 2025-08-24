@@ -13,6 +13,7 @@ import {
   getAssociatedBondingCurve,
   PriorityFeeManager
 } from './';
+import { getBondingCurveStatus } from './platforms/pumpfun/curve-manager';
 import { AutoBuyer, AutoBuyConfig, TokenInfo } from './auto-buyer';
 import { CONFIG } from './config';
 
@@ -27,6 +28,7 @@ export interface TradeParams {
     amount: BN;
     slippagePercent: number;
     creator: PublicKey;
+    txSignature?: string; // اضافه کردن signature برای استخراج creator
     signatureProvider?: SignatureProvider;
 }
 
@@ -75,11 +77,14 @@ export class PumpExecutor {
                 this.wallet.publicKey
             );
 
-            // 2. (Optional) Get current curve state for advanced calculations
-            const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
+            // 2. Check bonding curve status for migration
+            const curveState = await getBondingCurveStatus(this.connection, addresses.bondingCurve);
+            const isAmm = curveState ? curveState.complete : false;
+            
             if (curveState) {
                 console.log(`📊 Curve progress: ${this.curveManager.getCurveProgress(curveState).toFixed(2)}%`);
                 console.log(`💰 Current price: ${this.curveManager.calculatePrice(curveState).toFixed(8)} SOL`);
+                console.log(`🔄 Migration status: ${isAmm ? 'Migrated to AMM' : 'Still in pump phase'}`);
             }
 
             // 3. Build transaction instructions
@@ -98,20 +103,35 @@ export class PumpExecutor {
                 console.log(`📝 Adding create ATA instruction for: ${addresses.associatedUser.toString()}`);
             }
 
-            // 4. Build buy instruction using InstructionBuilder
-            const maxSolCost = params.amount.mul(new BN(100 + params.slippagePercent)).div(new BN(100));
-            const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
-                mint: addresses.mint,
-                bondingCurve: addresses.bondingCurve,
-                associatedBondingCurve: addresses.associatedBondingCurve,
-                userTokenAccount: addresses.associatedUser,
-                creatorVault: addresses.creatorVault,
-                buyer: addresses.user,
-                solAmount: params.amount,
-                minTokenAmount: new BN(0) // این حداقل را بعداً محاسبه می‌کنیم
-            });
-            
-            instructions.push(buyIx);
+            // 4. Build buy instruction using new buildBuyInstruction method
+            if (params.txSignature) {
+                const amountInSol = params.amount.toNumber() / 1_000_000_000; // Convert lamports to SOL
+                const buyIx = await PumpFunInstructionBuilder.buildBuyInstruction(
+                    this.connection,
+                    this.wallet.publicKey,
+                    params.mint,
+                    amountInSol,
+                    params.txSignature,
+                    isAmm
+                );
+                instructions.push(buyIx);
+                console.log(`📝 Using new buildBuyInstruction with ${isAmm ? 'AMM' : 'Pump'} mode`);
+            } else {
+                // Fallback to old method if no txSignature provided
+                const maxSolCost = params.amount.mul(new BN(100 + params.slippagePercent)).div(new BN(100));
+                const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
+                    mint: addresses.mint,
+                    bondingCurve: addresses.bondingCurve,
+                    associatedBondingCurve: addresses.associatedBondingCurve,
+                    userTokenAccount: addresses.associatedUser,
+                    creatorVault: addresses.creatorVault,
+                    buyer: addresses.user,
+                    solAmount: params.amount,
+                    minTokenAmount: new BN(0)
+                });
+                instructions.push(buyIx);
+                console.log(`📝 Using legacy createBuyInstruction method`);
+            }
 
             // 5. Create and send transaction (same as before)
             const transaction = new Transaction().add(...instructions);

@@ -211,12 +211,18 @@ class AutoBuyer {
             user_token_account: addresses.associatedUser.toString(),
             duration_ms: addressDuration
         }, addressDuration);
-        // 2. Get current curve state for calculations
+        // 2. Get current curve state for calculations and migration check
         const curveStart = Date.now();
         const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
         const curveDuration = Date.now() - curveStart;
         if (!curveState) {
             throw new Error('Unable to fetch curve state');
+        }
+        // Check if token has migrated to AMM
+        const isAmm = curveState.complete;
+        if (curveState) {
+            console.log(`📊 Curve progress: ${this.curveManager.getCurveProgress(curveState).toFixed(2)}%`);
+            console.log(`🔄 Migration status: ${isAmm ? 'Migrated to AMM' : 'Still in pump phase'}`);
         }
         this.tradeLogger.logBuyStep(tradeId, 'CURVE_STATE_FETCH', {
             curve_progress: this.curveManager.getCurveProgress(curveState),
@@ -274,17 +280,10 @@ class AutoBuyer {
                 });
             }
         }
-        // Build buy instruction
-        const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
-            mint: addresses.mint,
-            bondingCurve: addresses.bondingCurve,
-            associatedBondingCurve: addresses.associatedBondingCurve,
-            userTokenAccount: addresses.associatedUser,
-            creatorVault: addresses.creatorVault,
-            buyer: addresses.user,
-            solAmount: buyAmountLamports,
-            minTokenAmount: expectedTokens
-        });
+        // Build buy instruction with correct creator
+        const buyAmountSol = buyAmountLamports.toNumber() / 1000000000; // Convert to SOL
+        const buyIx = await _1.PumpFunInstructionBuilder.buildBuyInstructionWithCreator(this.connection, addresses.user, addresses.mint, buyAmountSol, tokenInfo.creator, // Use creator from token info
+        isAmm);
         instructions.push(buyIx);
         this.tradeLogger.logBuyStep(tradeId, 'INSTRUCTION_BUILDING', {
             instruction_count: instructions.length,

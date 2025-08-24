@@ -73,6 +73,93 @@ class PumpFunInstructionBuilder {
         });
     }
     /**
+     * Build buy instruction with dynamic creator and AMM support
+     * @param connection Solana connection
+     * @param buyer Buyer public key
+     * @param mint Token mint public key
+     * @param amount SOL amount to spend
+     * @param creator Creator public key (from token info or transaction)
+     * @param isAmm Whether token has migrated to AMM
+     * @returns Buy transaction instruction
+     */
+    static async buildBuyInstructionWithCreator(connection, buyer, mint, amount, creator, isAmm = false) {
+        try {
+            let creatorVault;
+            let additionalAccounts = [];
+            let programId = pubkeys_1.PUMP_PROGRAM_ID;
+            if (isAmm) {
+                // Token has migrated to AMM
+                programId = pubkeys_1.AMM_PROGRAM_ID;
+                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaAmm)(creator);
+                const [authority] = (0, pubkeys_1.getCreatorVaultAuthorityPda)(creator);
+                const ata = (0, pubkeys_1.getCreatorVaultAta)(creatorVault, mint);
+                additionalAccounts = [
+                    { pubkey: authority, isSigner: false, isWritable: true },
+                    { pubkey: ata, isSigner: false, isWritable: true }
+                ];
+            }
+            else {
+                // Token still in pump phase
+                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaPump)(creator);
+            }
+            // Convert amount to BN
+            const solAmount = new bn_js_1.default(amount * 1000000000); // Convert SOL to lamports
+            const estimatedTokenAmount = solAmount.mul(new bn_js_1.default(1000000)); // Estimate tokens
+            const maxSolCost = solAmount.mul(new bn_js_1.default(105)).div(new bn_js_1.default(100)); // 5% slippage
+            // Create instruction data
+            const discriminatorValue = BigInt('16927863322537952870');
+            const discriminator = Buffer.alloc(8);
+            discriminator.writeBigUInt64LE(discriminatorValue, 0);
+            const data = Buffer.concat([
+                discriminator,
+                estimatedTokenAmount.toArrayLike(Buffer, 'le', 8),
+                maxSolCost.toArrayLike(Buffer, 'le', 8)
+            ]);
+            // Create base accounts
+            const keys = [
+                { pubkey: pubkeys_1.PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
+                { pubkey: pubkeys_1.PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
+                { pubkey: mint, isSigner: false, isWritable: false },
+                // Additional accounts will be added based on pump/AMM mode
+                { pubkey: buyer, isSigner: true, isWritable: true },
+                { pubkey: web3_js_1.SystemProgram.programId, isSigner: false, isWritable: false },
+                { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+                { pubkey: creatorVault, isSigner: false, isWritable: true },
+                ...additionalAccounts
+            ];
+            return new web3_js_1.TransactionInstruction({
+                keys,
+                programId,
+                data
+            });
+        }
+        catch (error) {
+            console.error('Error building buy instruction with creator:', error);
+            throw error;
+        }
+    }
+    /**
+     * Build buy instruction with dynamic creator extraction and AMM support
+     * @param connection Solana connection
+     * @param buyer Buyer public key
+     * @param mint Token mint public key
+     * @param amount SOL amount to spend
+     * @param txSignature Transaction signature to extract creator from
+     * @param isAmm Whether token has migrated to AMM
+     * @returns Buy transaction instruction
+     */
+    static async buildBuyInstruction(connection, buyer, mint, amount, txSignature, isAmm = false) {
+        try {
+            // Extract creator dynamically from transaction logs
+            const creator = await (0, pubkeys_1.getCreatorFromLog)(connection, txSignature);
+            return await this.buildBuyInstructionWithCreator(connection, buyer, mint, amount, creator, isAmm);
+        }
+        catch (error) {
+            console.error('Error building buy instruction:', error);
+            throw error;
+        }
+    }
+    /**
      * Get buy instruction discriminator
      * @returns Buy instruction discriminator buffer
      */

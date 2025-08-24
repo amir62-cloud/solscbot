@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, Connection } from '@solana/web3.js';
 export declare const LAMPORTS_PER_SOL = 1000000000;
 export declare const TOKEN_DECIMALS = 6;
 export declare const SYSTEM_PROGRAM_ID: PublicKey;
@@ -6,6 +6,8 @@ export declare const SPL_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SPL_ASSOCIATED_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SYSVAR_RENT_ID: PublicKey;
 export declare const PUMP_FUN_PROGRAM_ID: PublicKey;
+export declare const AMM_PROGRAM_ID: PublicKey;
+export declare const PUMP_PROGRAM_ID: PublicKey;
 export declare const METADATA_PROGRAM_ID: PublicKey;
 export declare const PUMP_GLOBAL_VOLUME_ACCUMULATOR: PublicKey;
 export declare const PUMP_GLOBAL_ACCOUNT: PublicKey;
@@ -14,6 +16,13 @@ export declare const PUMP_EVENT_AUTHORITY: PublicKey;
 export declare const PUMP_FUN_GLOBAL: PublicKey;
 export declare const PUMP_FUN_FEE: PublicKey;
 export declare const PUMP_FUN_EVENT_AUTHORITY: PublicKey;
+/**
+ * Extract creator from transaction logs dynamically
+ * @param connection Solana connection
+ * @param txSignature Transaction signature
+ * @returns Creator public key
+ */
+export declare function getCreatorFromLog(connection: Connection, txSignature: string): Promise<PublicKey>;
 /**
  * Find Event Authority PDA for Pump.fun program (backup method)
  * @returns [PublicKey, bump]
@@ -26,7 +35,32 @@ export declare function findEventAuthorityPda(): [PublicKey, number];
  */
 export declare function findBondingCurvePda(mint: PublicKey): [PublicKey, number];
 /**
- * Find creator vault PDA
+ * Find creator vault PDA for Pump program
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+export declare function getCreatorVaultPdaPump(creator: PublicKey): [PublicKey, number];
+/**
+ * Find creator vault PDA for AMM program (migrated tokens)
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+export declare function getCreatorVaultPdaAmm(creator: PublicKey): [PublicKey, number];
+/**
+ * Find creator vault authority PDA for AMM program
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+export declare function getCreatorVaultAuthorityPda(creator: PublicKey): [PublicKey, number];
+/**
+ * Get creator vault ATA (Associated Token Account)
+ * @param creatorVault Creator vault public key
+ * @param mint Token mint public key
+ * @returns ATA public key
+ */
+export declare function getCreatorVaultAta(creatorVault: PublicKey, mint: PublicKey): PublicKey;
+/**
+ * Find creator vault PDA (legacy - for backward compatibility)
  */
 export declare function findCreatorVaultPda(creator: PublicKey): [PublicKey, number];
 /**

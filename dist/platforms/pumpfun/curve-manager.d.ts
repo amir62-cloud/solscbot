@@ -81,3 +81,10 @@ export declare class PumpFunCurveManager {
      */
     validateState(state: BondingCurveState): boolean;
 }
+/**
+ * Get bonding curve status for migration check
+ * @param connection Solana connection
+ * @param bondingCurveAddress Bonding curve address
+ * @returns Bonding curve state or null
+ */
+export declare function getBondingCurveStatus(connection: Connection, bondingCurveAddress: PublicKey): Promise<BondingCurveState | null>;

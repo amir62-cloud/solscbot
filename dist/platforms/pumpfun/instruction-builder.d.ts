@@ -1,4 +1,4 @@
-import { PublicKey, TransactionInstruction } from '@solana/web3.js';
+import { PublicKey, TransactionInstruction, Connection } from '@solana/web3.js';
 import BN from 'bn.js';
 /**
  * Parameters for creating a buy instruction
@@ -22,6 +22,28 @@ export declare class PumpFunInstructionBuilder {
      * This structure is critical and must match the on-chain program's expectations.
      */
     static createBuyInstruction(params: BuyInstructionParams): TransactionInstruction;
+    /**
+     * Build buy instruction with dynamic creator and AMM support
+     * @param connection Solana connection
+     * @param buyer Buyer public key
+     * @param mint Token mint public key
+     * @param amount SOL amount to spend
+     * @param creator Creator public key (from token info or transaction)
+     * @param isAmm Whether token has migrated to AMM
+     * @returns Buy transaction instruction
+     */
+    static buildBuyInstructionWithCreator(connection: Connection, buyer: PublicKey, mint: PublicKey, amount: number, creator: PublicKey, isAmm?: boolean): Promise<TransactionInstruction>;
+    /**
+     * Build buy instruction with dynamic creator extraction and AMM support
+     * @param connection Solana connection
+     * @param buyer Buyer public key
+     * @param mint Token mint public key
+     * @param amount SOL amount to spend
+     * @param txSignature Transaction signature to extract creator from
+     * @param isAmm Whether token has migrated to AMM
+     * @returns Buy transaction instruction
+     */
+    static buildBuyInstruction(connection: Connection, buyer: PublicKey, mint: PublicKey, amount: number, txSignature: string, isAmm?: boolean): Promise<TransactionInstruction>;
     /**
      * Get buy instruction discriminator
      * @returns Buy instruction discriminator buffer

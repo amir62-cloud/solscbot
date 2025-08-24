@@ -55,9 +55,22 @@ const logger = {
  */
 function loadWallet() {
     try {
+        // First try to load from environment variable
+        if (process.env.SOLANA_PRIVATE_KEY) {
+            logger.info('Loading wallet from environment variable...');
+            const privateKeyBase64 = process.env.SOLANA_PRIVATE_KEY;
+            const privateKeyBuffer = Buffer.from(privateKeyBase64, 'base64');
+            if (privateKeyBuffer.length !== 64) {
+                throw new Error('Invalid private key length in environment variable. Expected 64 bytes.');
+            }
+            const wallet = web3_js_1.Keypair.fromSecretKey(privateKeyBuffer);
+            logger.success(`Wallet loaded successfully from environment: ${wallet.publicKey.toString()}`);
+            return wallet;
+        }
+        // Fallback to file-based loading
         const privateKeyPath = path_1.default.join(__dirname, '..', 'wallet-private-key.json');
         if (!fs_1.default.existsSync(privateKeyPath)) {
-            throw new Error(`Private key file not found at: ${privateKeyPath}`);
+            throw new Error(`Private key not found in environment variable or file: ${privateKeyPath}`);
         }
         const privateKeyData = fs_1.default.readFileSync(privateKeyPath, 'utf8');
         const privateKeyArray = JSON.parse(privateKeyData);
@@ -65,7 +78,7 @@ function loadWallet() {
             throw new Error('Invalid private key format. Expected array of 64 numbers.');
         }
         const wallet = web3_js_1.Keypair.fromSecretKey(new Uint8Array(privateKeyArray));
-        logger.success(`Wallet loaded successfully: ${wallet.publicKey.toString()}`);
+        logger.success(`Wallet loaded successfully from file: ${wallet.publicKey.toString()}`);
         return wallet;
     }
     catch (error) {

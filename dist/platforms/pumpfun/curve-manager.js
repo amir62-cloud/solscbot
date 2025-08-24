@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PumpFunCurveManager = void 0;
+exports.getBondingCurveStatus = getBondingCurveStatus;
 const web3_js_1 = require("@solana/web3.js");
 const bn_js_1 = __importDefault(require("bn.js"));
 /**
@@ -140,4 +141,14 @@ class PumpFunCurveManager {
     }
 }
 exports.PumpFunCurveManager = PumpFunCurveManager;
+/**
+ * Get bonding curve status for migration check
+ * @param connection Solana connection
+ * @param bondingCurveAddress Bonding curve address
+ * @returns Bonding curve state or null
+ */
+async function getBondingCurveStatus(connection, bondingCurveAddress) {
+    const manager = new PumpFunCurveManager(connection);
+    return await manager.getBondingCurveState(bondingCurveAddress);
+}
 //# sourceMappingURL=curve-manager.js.map

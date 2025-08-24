@@ -1,4 +1,4 @@
-import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from '@solana/web3.js';
+import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY, Connection } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PUMP_FUN_PROGRAM_ADDRESS } from '../idl';
 
@@ -15,6 +15,10 @@ export const SYSVAR_RENT_ID = SYSVAR_RENT_PUBKEY;
 // Pump.fun program
 export const PUMP_FUN_PROGRAM_ID = new PublicKey(PUMP_FUN_PROGRAM_ADDRESS);
 
+// AMM Program ID for migrated tokens
+export const AMM_PROGRAM_ID = new PublicKey('Amg52Np3QWo74twduwc35ZzQH4XYP3x8qSf1yMLUT9WJ');
+export const PUMP_PROGRAM_ID = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+
 // Metaplex metadata program
 export const METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 
@@ -30,6 +34,58 @@ export const PUMP_EVENT_AUTHORITY = new PublicKey('Ce6TQqeHC9p8KetsN6JsjHK7UTZk7
 export const PUMP_FUN_GLOBAL = PUMP_GLOBAL_ACCOUNT;
 export const PUMP_FUN_FEE = PUMP_FEE_ACCOUNT;
 export const PUMP_FUN_EVENT_AUTHORITY = PUMP_EVENT_AUTHORITY;
+
+/**
+ * Extract creator from transaction logs dynamically
+ * @param connection Solana connection
+ * @param txSignature Transaction signature
+ * @returns Creator public key
+ */
+export async function getCreatorFromLog(connection: Connection, txSignature: string): Promise<PublicKey> {
+  try {
+    const tx = await connection.getParsedTransaction(txSignature, { 
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0
+    });
+    
+    if (!tx || !tx.meta || !tx.meta.logMessages) {
+      throw new Error('Transaction not found or no logs available');
+    }
+
+    // Look for creator in transaction logs
+    const logLine = tx.meta.logMessages.find(log => 
+      log.includes('Creator:') || 
+      log.includes('user:') || 
+      log.includes('initializer:') ||
+      log.includes('authority:')
+    );
+    
+    if (!logLine) {
+      throw new Error('Creator not found in transaction logs');
+    }
+
+    // Extract creator address from log
+    let creatorStr = '';
+    if (logLine.includes('Creator:')) {
+      creatorStr = logLine.split('Creator:')[1]?.trim().split(' ')[0];
+    } else if (logLine.includes('user:')) {
+      creatorStr = logLine.split('user:')[1]?.trim().split(' ')[0];
+    } else if (logLine.includes('initializer:')) {
+      creatorStr = logLine.split('initializer:')[1]?.trim().split(' ')[0];
+    } else if (logLine.includes('authority:')) {
+      creatorStr = logLine.split('authority:')[1]?.trim().split(' ')[0];
+    }
+
+    if (!creatorStr || creatorStr.length < 32) {
+      throw new Error('Invalid creator address in logs');
+    }
+
+    return new PublicKey(creatorStr);
+  } catch (error) {
+    console.error('Error extracting creator from logs:', error);
+    throw error;
+  }
+}
 
 /**
  * Find Event Authority PDA for Pump.fun program (backup method)
@@ -55,13 +111,56 @@ export function findBondingCurvePda(mint: PublicKey): [PublicKey, number] {
 }
 
 /**
- * Find creator vault PDA
+ * Find creator vault PDA for Pump program
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
  */
-export function findCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
+export function getCreatorVaultPdaPump(creator: PublicKey): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
     [Buffer.from('creator-vault'), creator.toBuffer()],
-    PUMP_FUN_PROGRAM_ID
+    PUMP_PROGRAM_ID
   );
+}
+
+/**
+ * Find creator vault PDA for AMM program (migrated tokens)
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+export function getCreatorVaultPdaAmm(creator: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from('creator_vault'), creator.toBuffer()],
+    AMM_PROGRAM_ID
+  );
+}
+
+/**
+ * Find creator vault authority PDA for AMM program
+ * @param creator Creator public key
+ * @returns [PublicKey, bump]
+ */
+export function getCreatorVaultAuthorityPda(creator: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from('creator_vault_authority'), creator.toBuffer()],
+    AMM_PROGRAM_ID
+  );
+}
+
+/**
+ * Get creator vault ATA (Associated Token Account)
+ * @param creatorVault Creator vault public key
+ * @param mint Token mint public key
+ * @returns ATA public key
+ */
+export function getCreatorVaultAta(creatorVault: PublicKey, mint: PublicKey): PublicKey {
+  return getAssociatedTokenAddressSync(mint, creatorVault, true);
+}
+
+/**
+ * Find creator vault PDA (legacy - for backward compatibility)
+ */
+export function findCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
+  return getCreatorVaultPdaPump(creator);
 }
 
 /**

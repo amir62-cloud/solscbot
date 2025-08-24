@@ -10,6 +10,7 @@ export interface TradeParams {
     amount: BN;
     slippagePercent: number;
     creator: PublicKey;
+    txSignature?: string;
     signatureProvider?: SignatureProvider;
 }
 /**

@@ -9,6 +9,7 @@ const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
 // Import our new modular architecture
 const _1 = require("./");
+const curve_manager_1 = require("./platforms/pumpfun/curve-manager");
 /**
  * 🚀 Pump.fun Trade Executor - Refactored with Chainstack Architecture
  *
@@ -41,11 +42,13 @@ class PumpExecutor {
             const minTokenAmount = new bn_js_1.default(1);
             // 1. Get all required addresses from AddressProvider
             const addresses = (0, _1.getRequiredAddressesForBuy)(params.mint, params.creator, this.wallet.publicKey);
-            // 2. (Optional) Get current curve state for advanced calculations
-            const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
+            // 2. Check bonding curve status for migration
+            const curveState = await (0, curve_manager_1.getBondingCurveStatus)(this.connection, addresses.bondingCurve);
+            const isAmm = curveState ? curveState.complete : false;
             if (curveState) {
                 console.log(`📊 Curve progress: ${this.curveManager.getCurveProgress(curveState).toFixed(2)}%`);
                 console.log(`💰 Current price: ${this.curveManager.calculatePrice(curveState).toFixed(8)} SOL`);
+                console.log(`🔄 Migration status: ${isAmm ? 'Migrated to AMM' : 'Still in pump phase'}`);
             }
             // 3. Build transaction instructions
             const instructions = [];
@@ -60,19 +63,29 @@ class PumpExecutor {
                 instructions.push(createAtaIx);
                 console.log(`📝 Adding create ATA instruction for: ${addresses.associatedUser.toString()}`);
             }
-            // 4. Build buy instruction using InstructionBuilder
-            const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
-            const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
-                mint: addresses.mint,
-                bondingCurve: addresses.bondingCurve,
-                associatedBondingCurve: addresses.associatedBondingCurve,
-                userTokenAccount: addresses.associatedUser,
-                creatorVault: addresses.creatorVault,
-                buyer: addresses.user,
-                solAmount: params.amount,
-                minTokenAmount: new bn_js_1.default(0) // این حداقل را بعداً محاسبه می‌کنیم
-            });
-            instructions.push(buyIx);
+            // 4. Build buy instruction using new buildBuyInstruction method
+            if (params.txSignature) {
+                const amountInSol = params.amount.toNumber() / 1000000000; // Convert lamports to SOL
+                const buyIx = await _1.PumpFunInstructionBuilder.buildBuyInstruction(this.connection, this.wallet.publicKey, params.mint, amountInSol, params.txSignature, isAmm);
+                instructions.push(buyIx);
+                console.log(`📝 Using new buildBuyInstruction with ${isAmm ? 'AMM' : 'Pump'} mode`);
+            }
+            else {
+                // Fallback to old method if no txSignature provided
+                const maxSolCost = params.amount.mul(new bn_js_1.default(100 + params.slippagePercent)).div(new bn_js_1.default(100));
+                const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
+                    mint: addresses.mint,
+                    bondingCurve: addresses.bondingCurve,
+                    associatedBondingCurve: addresses.associatedBondingCurve,
+                    userTokenAccount: addresses.associatedUser,
+                    creatorVault: addresses.creatorVault,
+                    buyer: addresses.user,
+                    solAmount: params.amount,
+                    minTokenAmount: new bn_js_1.default(0)
+                });
+                instructions.push(buyIx);
+                console.log(`📝 Using legacy createBuyInstruction method`);
+            }
             // 5. Create and send transaction (same as before)
             const transaction = new web3_js_1.Transaction().add(...instructions);
             const { blockhash } = await this.connection.getLatestBlockhash('confirmed');

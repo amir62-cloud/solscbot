@@ -184,3 +184,17 @@ export class PumpFunCurveManager {
     );
   }
 }
+
+/**
+ * Get bonding curve status for migration check
+ * @param connection Solana connection
+ * @param bondingCurveAddress Bonding curve address
+ * @returns Bonding curve state or null
+ */
+export async function getBondingCurveStatus(
+  connection: Connection, 
+  bondingCurveAddress: PublicKey
+): Promise<BondingCurveState | null> {
+  const manager = new PumpFunCurveManager(connection);
+  return await manager.getBondingCurveState(bondingCurveAddress);
+}
