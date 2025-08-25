@@ -3,7 +3,7 @@
  * ⚡ Type-safe, Environment-aware, Performance-optimized
  */
 
-import { PublicKey } from '@solana/web3.js';
+import { Connection, PublicKey } from '@solana/web3.js';
 
 // 🔧 Environment Variables Helper
 const getEnvVar = (key: string, defaultValue: string): string => 
@@ -19,6 +19,16 @@ const getEnvBoolean = (key: string, defaultValue: boolean): boolean =>
 export const PROGRAM_ID = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
 export const BONDING_CURVE_PROGRAM = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
 export const POOL_DISCRIMINATOR = Buffer.from([99, 117, 114, 118, 101, 95, 112, 111]); // curve_pool
+
+// Real-Time Connection Setup
+const RPC_URL = 'https://api.mainnet-beta.solana.com'; // یا QuickNode رایگان
+const WS_URL = 'wss://api.mainnet-beta.solana.com'; // برای real-time
+export const connection = new Connection(RPC_URL, {
+  wsEndpoint: WS_URL,
+  commitment: 'processed', // سریع‌تر برای logs
+});
+
+export const PUMP_FUN_PROGRAM = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 
 // 🚀 RPC Configuration - Multi-provider Setup for Reliability
 const RPC_PROVIDERS = {

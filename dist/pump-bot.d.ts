@@ -43,9 +43,23 @@ export declare class PumpFunBot {
     private jobQueue;
     private activeWorkers;
     private maxConcurrentWorkers;
+    private httpCache;
+    private readonly defaultTTL;
     private config;
     private filters;
     constructor(connection: Connection, wallet: Keypair, config?: Partial<AutoBuyConfig>, priorityFeeManager?: PriorityFeeManager);
+    /**
+     * ✅ Extract token creation info from logs using borsh decoding (تسک ۲)
+     */
+    private extractFromLogs;
+    /**
+     * ✅ Cached HTTP request with TTL (تسک ۴)
+     */
+    private cachedRequest;
+    /**
+     * Clean expired cache entries
+     */
+    private cleanCache;
     /**
      * Start the bot with WebSocket connection
      */
@@ -110,10 +124,6 @@ export declare class PumpFunBot {
      * Enhanced RPC call with retry mechanism (تسک ۵)
      */
     private getTransactionWithRetry;
-    /**
-     * Extract creator from transaction and initiate buy (تسک ۲)
-     */
-    private extractCreatorAndBuy;
     /**
      * Start pump.fun program logs subscription (تسک ۱)
      */

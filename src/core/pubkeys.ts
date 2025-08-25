@@ -1,6 +1,7 @@
 import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY, Connection } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PUMP_FUN_PROGRAM_ADDRESS } from '../idl';
+import { PUMP_FUN_PROGRAM } from '../config';
 
 // Constants
 export const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -14,6 +15,14 @@ export const SYSVAR_RENT_ID = SYSVAR_RENT_PUBKEY;
 
 // Pump.fun program
 export const PUMP_FUN_PROGRAM_ID = new PublicKey(PUMP_FUN_PROGRAM_ADDRESS);
+
+// Creator Vault PDA Derivation
+export function getCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from('creator_vault'), creator.toBuffer()],
+    PUMP_FUN_PROGRAM
+  );
+}
 
 // AMM Program ID for migrated tokens
 export const AMM_PROGRAM_ID = new PublicKey('Amg52Np3QWo74twduwc35ZzQH4XYP3x8qSf1yMLUT9WJ');

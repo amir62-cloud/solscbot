@@ -6,6 +6,7 @@ export declare const SPL_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SPL_ASSOCIATED_TOKEN_PROGRAM_ID: PublicKey;
 export declare const SYSVAR_RENT_ID: PublicKey;
 export declare const PUMP_FUN_PROGRAM_ID: PublicKey;
+export declare function getCreatorVaultPda(creator: PublicKey): [PublicKey, number];
 export declare const AMM_PROGRAM_ID: PublicKey;
 export declare const PUMP_PROGRAM_ID: PublicKey;
 export declare const METADATA_PROGRAM_ID: PublicKey;

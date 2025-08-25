@@ -4,7 +4,7 @@
  * ⚡ Type-safe, Environment-aware, Performance-optimized
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getConfigSummary = exports.getConfig = exports.SAFE_CONFIG = exports.isProduction = exports.isDevelopment = exports.validateConfig = exports.PUMP_BONDING_CURVE = exports.PUMP_PROGRAM_ID = exports.RPC_ENDPOINT = exports.CONFIG = exports.POOL_DISCRIMINATOR = exports.BONDING_CURVE_PROGRAM = exports.PROGRAM_ID = void 0;
+exports.getConfigSummary = exports.getConfig = exports.SAFE_CONFIG = exports.isProduction = exports.isDevelopment = exports.validateConfig = exports.PUMP_BONDING_CURVE = exports.PUMP_PROGRAM_ID = exports.RPC_ENDPOINT = exports.CONFIG = exports.PUMP_FUN_PROGRAM = exports.connection = exports.POOL_DISCRIMINATOR = exports.BONDING_CURVE_PROGRAM = exports.PROGRAM_ID = void 0;
 const web3_js_1 = require("@solana/web3.js");
 // 🔧 Environment Variables Helper
 const getEnvVar = (key, defaultValue) => process.env[key] || defaultValue;
@@ -14,6 +14,14 @@ const getEnvBoolean = (key, defaultValue) => process.env[key] ? process.env[key]
 exports.PROGRAM_ID = new web3_js_1.PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
 exports.BONDING_CURVE_PROGRAM = new web3_js_1.PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
 exports.POOL_DISCRIMINATOR = Buffer.from([99, 117, 114, 118, 101, 95, 112, 111]); // curve_pool
+// Real-Time Connection Setup
+const RPC_URL = 'https://api.mainnet-beta.solana.com'; // یا QuickNode رایگان
+const WS_URL = 'wss://api.mainnet-beta.solana.com'; // برای real-time
+exports.connection = new web3_js_1.Connection(RPC_URL, {
+    wsEndpoint: WS_URL,
+    commitment: 'processed', // سریع‌تر برای logs
+});
+exports.PUMP_FUN_PROGRAM = new web3_js_1.PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 // 🚀 RPC Configuration - Multi-provider Setup for Reliability
 const RPC_PROVIDERS = {
     HELIUS: {

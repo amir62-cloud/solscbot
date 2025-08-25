@@ -2,6 +2,7 @@ import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } f
 import { createAssociatedTokenAccountInstruction } from '@solana/spl-token';
 import BN from 'bn.js';
 import WebSocket from 'ws';
+import * as borsh from '@coral-xyz/borsh';
 
 // Import our new modular architecture
 import { 
@@ -15,6 +16,7 @@ import {
 } from './';
 import { AutoBuyer, AutoBuyConfig, TokenInfo } from './auto-buyer';
 import { CONFIG } from './config';
+import { connection, PUMP_FUN_PROGRAM } from './config'; // از تسک ۱
 
 // Custom interface for signature provider
 export interface SignatureProvider {
@@ -29,6 +31,84 @@ export interface TradeParams {
     creator: PublicKey;
     txSignature?: string; // اضافه کردن signature برای استخراج creator
     signatureProvider?: SignatureProvider;
+}
+
+// Schema برای Create event از ریپو نمونه (دقیق برای pump.fun)
+const createEventSchema = borsh.struct([
+  borsh.publicKey('mint'),
+  borsh.str('name'),
+  borsh.str('symbol'),
+  borsh.str('uri'),
+  borsh.u16('sellFeeBasisPoints'),
+  borsh.bool('hasBeenSold'),
+  borsh.publicKey('poolAccount'),
+]);
+
+// Subscribe function
+function subscribeToTokenCreation() {
+  const subId = connection.onLogs(PUMP_FUN_PROGRAM, async (logs) => {
+    if (logs.err) return;
+    if (logs.logs.some(l => l.includes('Program log: Instruction: Create'))) {
+      // پیدا کردن log data
+      const dataLog = logs.logs.find(l => l.startsWith('Program data: '));
+      if (dataLog) {
+        const dataBase64 = dataLog.split('Program data: ')[1];
+        const dataBuffer = Buffer.from(dataBase64, 'base64');
+        try {
+          const event = createEventSchema.decode(dataBuffer.slice(8)); // skip discriminator اگر نیاز
+          const mint = event.mint; // PublicKey mint جدید
+          const creator = logs.signature ? await cachedGetCreatorFromSig(logs.signature) : null; // اگر نیاز، fallback به تسک ۳
+          if (mint && creator) {
+            console.log(`New token: ${mint.toBase58()}, Creator: ${creator.toBase58()}`);
+            buildAndSendBuyTx(mint, creator); // لینک به pipeline شما
+          }
+        } catch (e) {
+          console.error('Decode failed:', e);
+        }
+      }
+    }
+  }, 'processed');
+  return subId;
+}
+
+async function getCreatorFromSig(signature: string): Promise<PublicKey | null> {
+  // Placeholder for fallback method
+  return null;
+}
+
+// Cache و Retry Functions
+const txCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 30000;
+
+async function cachedGetCreatorFromSig(sig: string): Promise<PublicKey | null> {
+  if (txCache.has(sig) && Date.now() - txCache.get(sig)!.timestamp < CACHE_TTL) {
+    return txCache.get(sig)!.data;
+  }
+  try {
+    const tx = await retryGetTx(() => connection.getTransaction(sig, { maxSupportedTransactionVersion: 0 }));
+    const creator = tx?.transaction.message.staticAccountKeys[0] || null;
+    txCache.set(sig, { data: creator, timestamp: Date.now() });
+    return creator;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function retryGetTx(fn: () => Promise<any>, retries = 3, delay = 200): Promise<any> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (e: any) {
+      if (e.status !== 429) throw e;
+      await new Promise(res => setTimeout(res, delay * (i + 1)));
+    }
+  }
+  throw new Error('Retry failed');
+}
+
+async function buildAndSendBuyTx(mint: PublicKey, creator: PublicKey): Promise<void> {
+  // Placeholder for buy transaction pipeline
+  console.log(`Building buy transaction for mint: ${mint.toBase58()}`);
 }
 
 /**

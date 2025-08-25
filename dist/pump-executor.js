@@ -1,4 +1,37 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -7,8 +40,86 @@ exports.PumpExecutor = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
+const borsh = __importStar(require("@coral-xyz/borsh"));
 // Import our new modular architecture
 const _1 = require("./");
+const config_1 = require("./config"); // از تسک ۱
+// Schema برای Create event از ریپو نمونه (دقیق برای pump.fun)
+const createEventSchema = borsh.struct([
+    borsh.publicKey('mint'),
+    borsh.str('name'),
+    borsh.str('symbol'),
+    borsh.str('uri'),
+    borsh.u16('sellFeeBasisPoints'),
+    borsh.bool('hasBeenSold'),
+    borsh.publicKey('poolAccount'),
+]);
+// Subscribe function
+function subscribeToTokenCreation() {
+    const subId = config_1.connection.onLogs(config_1.PUMP_FUN_PROGRAM, async (logs) => {
+        if (logs.err)
+            return;
+        if (logs.logs.some(l => l.includes('Program log: Instruction: Create'))) {
+            // پیدا کردن log data
+            const dataLog = logs.logs.find(l => l.startsWith('Program data: '));
+            if (dataLog) {
+                const dataBase64 = dataLog.split('Program data: ')[1];
+                const dataBuffer = Buffer.from(dataBase64, 'base64');
+                try {
+                    const event = createEventSchema.decode(dataBuffer.slice(8)); // skip discriminator اگر نیاز
+                    const mint = event.mint; // PublicKey mint جدید
+                    const creator = logs.signature ? await cachedGetCreatorFromSig(logs.signature) : null; // اگر نیاز، fallback به تسک ۳
+                    if (mint && creator) {
+                        console.log(`New token: ${mint.toBase58()}, Creator: ${creator.toBase58()}`);
+                        buildAndSendBuyTx(mint, creator); // لینک به pipeline شما
+                    }
+                }
+                catch (e) {
+                    console.error('Decode failed:', e);
+                }
+            }
+        }
+    }, 'processed');
+    return subId;
+}
+async function getCreatorFromSig(signature) {
+    // Placeholder for fallback method
+    return null;
+}
+// Cache و Retry Functions
+const txCache = new Map();
+const CACHE_TTL = 30000;
+async function cachedGetCreatorFromSig(sig) {
+    if (txCache.has(sig) && Date.now() - txCache.get(sig).timestamp < CACHE_TTL) {
+        return txCache.get(sig).data;
+    }
+    try {
+        const tx = await retryGetTx(() => config_1.connection.getTransaction(sig, { maxSupportedTransactionVersion: 0 }));
+        const creator = (tx === null || tx === void 0 ? void 0 : tx.transaction.message.staticAccountKeys[0]) || null;
+        txCache.set(sig, { data: creator, timestamp: Date.now() });
+        return creator;
+    }
+    catch (e) {
+        return null;
+    }
+}
+async function retryGetTx(fn, retries = 3, delay = 200) {
+    for (let i = 0; i < retries; i++) {
+        try {
+            return await fn();
+        }
+        catch (e) {
+            if (e.status !== 429)
+                throw e;
+            await new Promise(res => setTimeout(res, delay * (i + 1)));
+        }
+    }
+    throw new Error('Retry failed');
+}
+async function buildAndSendBuyTx(mint, creator) {
+    // Placeholder for buy transaction pipeline
+    console.log(`Building buy transaction for mint: ${mint.toBase58()}`);
+}
 /**
  * 🚀 Pump.fun Trade Executor - Refactored with Chainstack Architecture
  *

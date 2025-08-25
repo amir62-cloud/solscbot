@@ -42,7 +42,17 @@ const ws_1 = __importDefault(require("ws"));
 const auto_buyer_1 = require("./auto-buyer");
 const trade_logger_1 = require("./trade-logger");
 const pubkeys_1 = require("./core/pubkeys"); // ✅ ایمپورت جدید
+const borsh = __importStar(require("@coral-xyz/borsh"));
 const dotenv = __importStar(require("dotenv"));
+// ✅ Borsh Schema for pump.fun create event
+const createEventSchema = borsh.struct([
+    borsh.str('name'),
+    borsh.str('symbol'),
+    borsh.str('uri'),
+    borsh.publicKey('mint'),
+    borsh.publicKey('bondingCurve'),
+    borsh.publicKey('user'),
+]);
 // Pump.fun program ID for log subscription
 const PUMP_FUN_PROGRAM = new web3_js_1.PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 // Load environment variables
@@ -72,6 +82,9 @@ class PumpFunBot {
         this.jobQueue = [];
         this.activeWorkers = 0;
         this.maxConcurrentWorkers = parseInt(process.env.MAX_CONCURRENT_WORKERS || '5'); // از .env یا default 5
+        // ✅ تسک ۴: HTTP Request Cache with TTL
+        this.httpCache = new Map();
+        this.defaultTTL = 30000; // 30 seconds default TTL
         this.connection = connection;
         this.wallet = wallet;
         this.priorityFeeManager = priorityFeeManager;
@@ -106,6 +119,94 @@ class PumpFunBot {
         console.log(`   📡 Endpoint: ${connection.rpcEndpoint}`);
         console.log(`   👛 Wallet: ${wallet.publicKey.toString()}`);
         console.log(`   💰 Buy Amount: ${this.config.buyAmountSol} SOL`);
+    }
+    /**
+     * ✅ Extract token creation info from logs using borsh decoding (تسک ۲)
+     */
+    extractFromLogs(logs, signature) {
+        try {
+            console.log(`🔍 Analyzing ${logs.length} log entries for signature: ${signature}`);
+            // Log all entries for debugging
+            logs.forEach((log, index) => {
+                console.log(`   Log ${index}: ${log}`);
+            });
+            // Different possible log patterns for pump.fun
+            const possiblePrefixes = [
+                'Program log: CREATE ',
+                'Program log: Create ',
+                'Program log: ',
+                'Program data: '
+            ];
+            for (const log of logs) {
+                for (const prefix of possiblePrefixes) {
+                    if (log.startsWith(prefix)) {
+                        const dataStr = log.slice(prefix.length).trim();
+                        console.log(`🎯 Found potential data with prefix "${prefix}": ${dataStr.substring(0, 100)}...`);
+                        try {
+                            // Try to decode as base64
+                            const dataBuffer = Buffer.from(dataStr, 'base64');
+                            console.log(`📊 Buffer length: ${dataBuffer.length} bytes`);
+                            if (dataBuffer.length > 0) {
+                                const decoded = createEventSchema.decode(dataBuffer);
+                                console.log(`✅ Successfully decoded borsh data`);
+                                return {
+                                    mint: new web3_js_1.PublicKey(decoded.mint),
+                                    name: decoded.name,
+                                    symbol: decoded.symbol,
+                                    uri: decoded.uri,
+                                    bondingCurve: new web3_js_1.PublicKey(decoded.bondingCurve),
+                                    creator: new web3_js_1.PublicKey(decoded.user),
+                                    createdTimestamp: Date.now(),
+                                    signature: signature
+                                };
+                            }
+                        }
+                        catch (decodeError) {
+                            console.log(`⚠️ Decode failed for prefix "${prefix}": ${decodeError}`);
+                            continue;
+                        }
+                    }
+                }
+            }
+            console.log(`❌ No valid data found in any log entry`);
+            return null;
+        }
+        catch (error) {
+            console.error('❌ extractFromLogs error:', error);
+            return null;
+        }
+    }
+    /**
+     * ✅ Cached HTTP request with TTL (تسک ۴)
+     */
+    async cachedRequest(key, fetcher, ttl = this.defaultTTL) {
+        const now = Date.now();
+        const cached = this.httpCache.get(key);
+        // Check if cache is valid
+        if (cached && (now - cached.timestamp) < cached.ttl) {
+            console.log(`🎯 Cache hit for: ${key}`);
+            return cached.data;
+        }
+        console.log(`🔄 Cache miss, fetching: ${key}`);
+        const data = await fetcher();
+        // Store in cache
+        this.httpCache.set(key, {
+            data,
+            timestamp: now,
+            ttl
+        });
+        return data;
+    }
+    /**
+     * Clean expired cache entries
+     */
+    cleanCache() {
+        const now = Date.now();
+        for (const [key, value] of this.httpCache.entries()) {
+            if ((now - value.timestamp) > value.ttl) {
+                this.httpCache.delete(key);
+            }
+        }
     }
     /**
      * Start the bot with WebSocket connection
@@ -480,6 +581,14 @@ class PumpFunBot {
             }
             this.stats.uptime = Date.now() - this.stats.startTime;
             this.logCurrentStats();
+            // ✅ تسک ۳: Performance metrics logging
+            console.log(`\n⚡ === PERFORMANCE METRICS ===`);
+            console.log(`   🚀 Active Workers: ${this.activeWorkers}/${this.maxConcurrentWorkers}`);
+            console.log(`   📋 Queue Length: ${this.jobQueue.length}`);
+            console.log(`   🔄 Tokens in Cache: ${this.seenTokens.size}`);
+            console.log(`   📡 WebSocket Status: ${this.logsSubscriptionId ? 'Connected' : 'Disconnected'}`);
+            console.log(`   💾 Memory Usage: ${(process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2)} MB`);
+            console.log(`==============================\n`);
         }, 60000); // Log every minute
     }
     /**
@@ -523,6 +632,9 @@ class PumpFunBot {
             this.seenTokens.clear();
             console.log(`🧹 Cleaned up seen tokens. Before: ${beforeCount}, After: ${this.seenTokens.size}`);
         }
+        // ✅ تسک ۴: Clean HTTP cache as well
+        this.cleanCache();
+        console.log(`🧹 HTTP cache cleaned. Current size: ${this.httpCache.size}`);
     }
     /**
      * Build and send buy transaction with dynamic creator vault (تسک ۳)
@@ -612,54 +724,38 @@ class PumpFunBot {
         throw new Error(`Failed to fetch transaction after ${maxRetries} attempts`);
     }
     /**
-     * Extract creator from transaction and initiate buy (تسک ۲)
-     */
-    async extractCreatorAndBuy(signature) {
-        const startTime = Date.now();
-        console.time('creatorExtraction');
-        try {
-            console.log(`🔍 Extracting creator from transaction: ${signature}`);
-            // دریافت transaction از شبکه با retry mechanism
-            const tx = await this.getTransactionWithRetry(signature, 3);
-            if (!tx) {
-                throw new Error('Transaction not found');
-            }
-            // استخراج creator (معمولاً fee_payer یا اولین account)
-            const creator = tx.transaction.message.staticAccountKeys[0];
-            console.log(`👤 Creator extracted: ${creator.toBase58()}`);
-            // محاسبه PDA برای creator_vault
-            const [creatorVault, bump] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('creator_vault'), creator.toBuffer()], PUMP_FUN_PROGRAM);
-            console.log(`🏦 Creator vault derived: ${creatorVault.toBase58()} (bump: ${bump})`);
-            // فراخوانی تسک ۳ - ساخت و ارسال transaction خرید
-            await this.buildAndSendBuyTx(creator, creatorVault, signature);
-            const extractionTime = Date.now() - startTime;
-            console.log(`⚡ Extraction completed in: ${extractionTime}ms`);
-        }
-        catch (error) {
-            console.error('❌ Error in creator extraction:', error);
-            console.log(`🕐 Extraction failed after: ${Date.now() - startTime}ms`);
-        }
-        finally {
-            console.timeEnd('creatorExtraction');
-        }
-    }
-    /**
      * Start pump.fun program logs subscription (تسک ۱)
      */
     async startPumpLogsSubscription() {
         try {
             console.log('📡 Starting pump.fun program logs subscription...');
             this.logsSubscriptionId = this.connection.onLogs(PUMP_FUN_PROGRAM, (logs) => {
-                // بررسی اینکه آیا log مربوط به Create instruction است
+                var _a;
+                // ✅ تسک ۲: Use optimized log extraction
                 if (logs.logs.some(log => log.includes('Instruction: Create'))) {
-                    const signature = logs.signature;
-                    console.log(`🎯 Create instruction detected: ${signature}`);
-                    // فراخوانی تسک ۲ - استخراج creator و خرید
-                    this.extractCreatorAndBuy(signature).catch(error => {
-                        console.error(`❌ Error in extractCreatorAndBuy: ${error}`);
-                    });
+                    console.log(`🎯 Create instruction detected: ${logs.signature}`);
+                    // Extract token info directly from logs (No HTTP request!)
+                    const tokenInfo = this.extractFromLogs(logs.logs, logs.signature);
+                    if (tokenInfo) {
+                        console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
+                        console.log(`   📛 Name: ${tokenInfo.name}`);
+                        console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
+                        console.log(`   👤 Creator: ${(_a = tokenInfo.creator) === null || _a === void 0 ? void 0 : _a.toString()}`);
+                        // Add to queue for processing
+                        this.jobQueue.push(tokenInfo);
+                        // Start processing if worker available
+                        if (this.activeWorkers < this.maxConcurrentWorkers) {
+                            this.processJob().catch(error => {
+                                console.error(`❌ Error in processJob: ${error}`);
+                            });
+                        }
+                    }
+                    else {
+                        console.log(`⚠️ Failed to extract token info from logs`);
+                    }
                 }
-            }, 'confirmed');
+            }, 'processed' // ✅ استفاده از processed برای سرعت بیشتر
+            );
             console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
         }
         catch (error) {

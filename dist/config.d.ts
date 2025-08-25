@@ -2,10 +2,12 @@
  * 🚀 PumpFun Sniper Bot - Optimized Configuration
  * ⚡ Type-safe, Environment-aware, Performance-optimized
  */
-import { PublicKey } from '@solana/web3.js';
+import { Connection, PublicKey } from '@solana/web3.js';
 export declare const PROGRAM_ID: PublicKey;
 export declare const BONDING_CURVE_PROGRAM: PublicKey;
 export declare const POOL_DISCRIMINATOR: Buffer<ArrayBuffer>;
+export declare const connection: Connection;
+export declare const PUMP_FUN_PROGRAM: PublicKey;
 export declare const CONFIG: {
     readonly RPC_HTTP_LIST: readonly [string, string, string];
     readonly RPC_WSS_LIST: readonly [string, string, string];

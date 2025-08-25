@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PUMP_FUN_EVENT_AUTHORITY = exports.PUMP_FUN_FEE = exports.PUMP_FUN_GLOBAL = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_GLOBAL_VOLUME_ACCUMULATOR = exports.METADATA_PROGRAM_ID = exports.PUMP_PROGRAM_ID = exports.AMM_PROGRAM_ID = exports.PUMP_FUN_PROGRAM_ID = exports.SYSVAR_RENT_ID = exports.SPL_ASSOCIATED_TOKEN_PROGRAM_ID = exports.SPL_TOKEN_PROGRAM_ID = exports.SYSTEM_PROGRAM_ID = exports.TOKEN_DECIMALS = exports.LAMPORTS_PER_SOL = void 0;
+exports.getCreatorVaultPda = getCreatorVaultPda;
 exports.getCreatorFromLog = getCreatorFromLog;
 exports.findEventAuthorityPda = findEventAuthorityPda;
 exports.findBondingCurvePda = findBondingCurvePda;
@@ -19,6 +20,7 @@ exports.getRequiredAddressesForBuy = getRequiredAddressesForBuy;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const idl_1 = require("../idl");
+const config_1 = require("../config");
 // Constants
 exports.LAMPORTS_PER_SOL = 1000000000;
 exports.TOKEN_DECIMALS = 6;
@@ -29,6 +31,10 @@ exports.SPL_ASSOCIATED_TOKEN_PROGRAM_ID = spl_token_1.ASSOCIATED_TOKEN_PROGRAM_I
 exports.SYSVAR_RENT_ID = web3_js_1.SYSVAR_RENT_PUBKEY;
 // Pump.fun program
 exports.PUMP_FUN_PROGRAM_ID = new web3_js_1.PublicKey(idl_1.PUMP_FUN_PROGRAM_ADDRESS);
+// Creator Vault PDA Derivation
+function getCreatorVaultPda(creator) {
+    return web3_js_1.PublicKey.findProgramAddressSync([Buffer.from('creator_vault'), creator.toBuffer()], config_1.PUMP_FUN_PROGRAM);
+}
 // AMM Program ID for migrated tokens
 exports.AMM_PROGRAM_ID = new web3_js_1.PublicKey('Amg52Np3QWo74twduwc35ZzQH4XYP3x8qSf1yMLUT9WJ');
 exports.PUMP_PROGRAM_ID = new web3_js_1.PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
