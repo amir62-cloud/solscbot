@@ -30,9 +30,10 @@ export declare class PumpFunInstructionBuilder {
      * @param amount SOL amount to spend
      * @param creator Creator public key (from token info or transaction)
      * @param isAmm Whether token has migrated to AMM
+     * @param transactionSignature Optional transaction signature for enhanced creator vault finding
      * @returns Buy transaction instruction
      */
-    static buildBuyInstructionWithCreator(connection: Connection, buyer: PublicKey, mint: PublicKey, amount: number, creator: PublicKey, isAmm?: boolean): Promise<TransactionInstruction>;
+    static buildBuyInstructionWithCreator(connection: Connection, buyer: PublicKey, mint: PublicKey, amount: number, creator: PublicKey, isAmm?: boolean, transactionSignature?: string): Promise<TransactionInstruction>;
     /**
      * Build buy instruction with dynamic creator extraction and AMM support
      * @param connection Solana connection

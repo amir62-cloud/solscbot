@@ -468,7 +468,8 @@ class PumpFunBot {
             creator = new web3_js_1.PublicKey('11111111111111111111111111111112'); // System Program as fallback
         }
         // Update tokenInfo with extracted creator
-        const completeTokenInfo = Object.assign(Object.assign({}, tokenInfo), { creator: creator });
+        const completeTokenInfo = Object.assign(Object.assign({}, tokenInfo), { creator: creator, signature: tokenInfo.signature // Preserve the signature for enhanced creator vault finding
+         });
         // Execute auto-buy
         console.log(`🚀 TRIGGERING AUTO-BUY for ${mintStr}`);
         console.log(`   ⏰ Time since launch: ${tokenInfo.secondsSinceCreation}s`);

@@ -14,7 +14,8 @@ import {
   getCreatorVaultPdaAmm,
   getCreatorVaultAuthorityPda,
   getCreatorVaultAta,
-  getGlobalVolumeAccumulatorAddress
+  getGlobalVolumeAccumulatorAddress,
+  findCreatorVaultAddress
 } from '../../core/pubkeys';
 
 /**
@@ -128,6 +129,7 @@ export class PumpFunInstructionBuilder {
    * @param amount SOL amount to spend
    * @param creator Creator public key (from token info or transaction)
    * @param isAmm Whether token has migrated to AMM
+   * @param transactionSignature Optional transaction signature for enhanced creator vault finding
    * @returns Buy transaction instruction
    */
   static async buildBuyInstructionWithCreator(
@@ -136,7 +138,8 @@ export class PumpFunInstructionBuilder {
     mint: PublicKey,
     amount: number,
     creator: PublicKey,
-    isAmm: boolean = false
+    isAmm: boolean = false,
+    transactionSignature?: string
   ): Promise<TransactionInstruction> {
     try {
       let creatorVault: PublicKey;
@@ -144,9 +147,9 @@ export class PumpFunInstructionBuilder {
       let programId = PUMP_PROGRAM_ID;
 
       if (isAmm) {
-        // Token has migrated to AMM
+        // Token has migrated to AMM - use standard PDA
         programId = AMM_PROGRAM_ID;
-        [creatorVault] = getCreatorVaultPdaAmm(creator);
+        [creatorVault] = getCreatorVaultPdaAmm(creator, mint);
         const [authority] = getCreatorVaultAuthorityPda(creator);
         const ata = getCreatorVaultAta(creatorVault, mint);
         
@@ -155,8 +158,13 @@ export class PumpFunInstructionBuilder {
           { pubkey: ata, isSigner: false, isWritable: true }
         ];
       } else {
-        // Token still in pump phase
-        [creatorVault] = getCreatorVaultPdaPump(creator, mint);
+        // Token still in pump phase - use enhanced finding
+        creatorVault = await findCreatorVaultAddress(
+          connection,
+          mint,
+          creator,
+          transactionSignature
+        );
       }
 
       // Convert amount to BN

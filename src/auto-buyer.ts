@@ -1,7 +1,7 @@
 import { Connection, PublicKey, Keypair, Transaction, VersionedTransaction, TransactionMessage, SystemProgram, SYSVAR_RENT_PUBKEY, ComputeBudgetProgram, TransactionInstruction } from '@solana/web3.js';
 import { createAssociatedTokenAccountInstruction, getAssociatedTokenAddress, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import BN from 'bn.js';
-import { getRequiredAddressesForBuy } from './core/pubkeys';
+import { getRequiredAddressesForBuy, getRequiredAddressesForBuyEnhanced } from './core/pubkeys';
 import { PumpFunInstructionBuilder } from './platforms/pumpfun/instruction-builder';
 import { PumpFunCurveManager } from './platforms/pumpfun/curve-manager';
 import { PriorityFeeManager } from './core/priority-fee/manager';
@@ -98,12 +98,20 @@ export class AutoBuyer {
     console.log(`🎯 شروع خرید token: ${tokenInfo.mint.toString()}`);
 
     try {
-      // دریافت آدرس‌های مورد نیاز
-      const addresses = await getRequiredAddressesForBuy(
-        tokenInfo.mint,
-        tokenInfo.creator!,
-        this.wallet.publicKey
-      );
+      // دریافت آدرس‌های مورد نیاز با enhanced version
+      const addresses = tokenInfo.signature && tokenInfo.creator 
+        ? await getRequiredAddressesForBuyEnhanced(
+            this.connection,
+            tokenInfo.mint,
+            tokenInfo.creator,
+            this.wallet.publicKey,
+            tokenInfo.signature
+          )
+        : await getRequiredAddressesForBuy(
+            tokenInfo.mint,
+            tokenInfo.creator || new PublicKey('11111111111111111111111111111111'),
+            this.wallet.publicKey
+          );
       
       // محاسبه مقدار tokens
       const solAmountLamports = new BN(this.config.buyAmountSol * 1e9);

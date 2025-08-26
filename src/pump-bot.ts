@@ -578,7 +578,8 @@ export class PumpFunBot {
     // Update tokenInfo with extracted creator
     const completeTokenInfo: TokenInfo = {
       ...tokenInfo,
-      creator: creator
+      creator: creator,
+      signature: tokenInfo.signature // Preserve the signature for enhanced creator vault finding
     };
 
     // Execute auto-buy

@@ -80,17 +80,18 @@ class PumpFunInstructionBuilder {
      * @param amount SOL amount to spend
      * @param creator Creator public key (from token info or transaction)
      * @param isAmm Whether token has migrated to AMM
+     * @param transactionSignature Optional transaction signature for enhanced creator vault finding
      * @returns Buy transaction instruction
      */
-    static async buildBuyInstructionWithCreator(connection, buyer, mint, amount, creator, isAmm = false) {
+    static async buildBuyInstructionWithCreator(connection, buyer, mint, amount, creator, isAmm = false, transactionSignature) {
         try {
             let creatorVault;
             let additionalAccounts = [];
             let programId = pubkeys_1.PUMP_PROGRAM_ID;
             if (isAmm) {
-                // Token has migrated to AMM
+                // Token has migrated to AMM - use standard PDA
                 programId = pubkeys_1.AMM_PROGRAM_ID;
-                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaAmm)(creator);
+                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaAmm)(creator, mint);
                 const [authority] = (0, pubkeys_1.getCreatorVaultAuthorityPda)(creator);
                 const ata = (0, pubkeys_1.getCreatorVaultAta)(creatorVault, mint);
                 additionalAccounts = [
@@ -99,8 +100,8 @@ class PumpFunInstructionBuilder {
                 ];
             }
             else {
-                // Token still in pump phase
-                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaPump)(creator, mint);
+                // Token still in pump phase - use enhanced finding
+                creatorVault = await (0, pubkeys_1.findCreatorVaultAddress)(connection, mint, creator, transactionSignature);
             }
             // Convert amount to BN
             const solAmount = new bn_js_1.default(amount * 1000000000); // Convert SOL to lamports

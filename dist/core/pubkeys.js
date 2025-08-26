@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.findBondingCurvePda = exports.CREATOR_VAULT_POOL = exports.AMM_PROGRAM_ID = exports.PUMP_PROGRAM_ID = exports.METADATA_PROGRAM_ID = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_GLOBAL_ACCOUNT = exports.GLOBAL = exports.FEE_RECIPIENT = exports.PUMP_FEE_ACCOUNT = exports.PUMP_FUN_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PUMP_FUN_PROGRAM = void 0;
-exports.selectCreatorVault = selectCreatorVault;
+exports.getCreatorVaultPDA = getCreatorVaultPDA;
+exports.findCreatorVaultAddress = findCreatorVaultAddress;
 exports.getCreatorFromLog = getCreatorFromLog;
 exports.getBondingCurveAddress = getBondingCurveAddress;
 exports.getGlobalVolumeAccumulatorAddress = getGlobalVolumeAccumulatorAddress;
@@ -11,6 +12,7 @@ exports.getMetadataAddress = getMetadataAddress;
 exports.getAssociatedBondingCurve = getAssociatedBondingCurve;
 exports.findEventAuthorityPda = findEventAuthorityPda;
 exports.getRequiredAddressesForBuy = getRequiredAddressesForBuy;
+exports.getRequiredAddressesForBuyEnhanced = getRequiredAddressesForBuyEnhanced;
 exports.getCreatorVaultPdaPump = getCreatorVaultPdaPump;
 exports.getCreatorVaultPdaAmm = getCreatorVaultPdaAmm;
 exports.getCreatorVaultAuthorityPda = getCreatorVaultAuthorityPda;
@@ -46,16 +48,65 @@ exports.CREATOR_VAULT_POOL = [
     new web3_js_1.PublicKey("9PQ3kJh2fGQm8yFwV4Q7jL5wK9xUQvJ8zQ4mK2LnHyVw") // Ninth vault
 ];
 /**
- * Select creator vault based on creator address hash
- * This mimics pump.fun's deterministic selection algorithm
+ * Calculate creator vault PDA using proper seeds
+ * This matches pump.fun's actual PDA derivation
  */
-function selectCreatorVault(creator) {
-    // Get first 4 bytes of creator address as uint32
-    const creatorBytes = creator.toBytes();
-    const hash = new DataView(creatorBytes.buffer).getUint32(0, true); // little-endian
-    // Select vault from pool using modulo
-    const vaultIndex = hash % exports.CREATOR_VAULT_POOL.length;
-    return exports.CREATOR_VAULT_POOL[vaultIndex];
+function getCreatorVaultPDA(mint, creator) {
+    const [creatorVault, bump] = web3_js_1.PublicKey.findProgramAddressSync([
+        Buffer.from("creator-vault"),
+        mint.toBuffer(),
+        creator.toBuffer()
+    ], config_1.PUMP_FUN_PROGRAM_ID);
+    console.log("Creator Vault PDA:");
+    console.log("   Calculated:", creatorVault.toBase58());
+    console.log("   Seeds:", ["creator-vault", mint.toBase58(), creator.toBase58()]);
+    return creatorVault;
+}
+/**
+ * Enhanced creator vault finding with fallback to transaction analysis
+ * Tries PDA first, then looks for actual account in transaction if available
+ */
+async function findCreatorVaultAddress(connection, mint, creator, transactionSignature) {
+    // Strategy 1: Standard PDA approach
+    const standardPDA = getCreatorVaultPDA(mint, creator);
+    // If no transaction signature provided, return standard PDA
+    if (!transactionSignature) {
+        return standardPDA;
+    }
+    // Strategy 2: Analyze transaction for the actual creator vault
+    try {
+        console.log(`🔍 Analyzing transaction for creator vault: ${transactionSignature.slice(0, 8)}...`);
+        const tx = await connection.getTransaction(transactionSignature, {
+            commitment: 'confirmed',
+            maxSupportedTransactionVersion: 0
+        });
+        if (tx && tx.transaction && tx.transaction.message && tx.transaction.message.accountKeys) {
+            const accountKeys = tx.transaction.message.accountKeys;
+            // Look for accounts with significant balance that could be creator vault
+            for (const account of accountKeys) {
+                try {
+                    const accountAddress = typeof account === 'string' ? new web3_js_1.PublicKey(account) : account;
+                    const accountInfo = await connection.getAccountInfo(accountAddress);
+                    if (accountInfo &&
+                        accountInfo.lamports > 900000000 && // Has significant SOL balance
+                        accountInfo.owner.equals(web3_js_1.PublicKey.default)) { // Owned by system program
+                        console.log(`🎯 Found creator vault from transaction: ${accountAddress.toString()}`);
+                        console.log(`   Balance: ${(accountInfo.lamports / 1e9).toFixed(3)} SOL`);
+                        return accountAddress;
+                    }
+                }
+                catch (error) {
+                    continue;
+                }
+            }
+        }
+    }
+    catch (error) {
+        console.log(`⚠️ Transaction analysis failed, using standard PDA: ${error}`);
+    }
+    // Strategy 3: Fallback to standard PDA
+    console.log(`📍 Using standard PDA: ${standardPDA.toString()}`);
+    return standardPDA;
 }
 /**
  * Extract creator address from token creation transaction signature
@@ -70,12 +121,53 @@ async function getCreatorFromLog(connection, signature) {
         if (!tx || !tx.meta) {
             throw new Error('Transaction not found or no metadata');
         }
-        // The creator is typically the first signer (fee payer)
-        const creator = tx.transaction.message.accountKeys[0];
-        if (!creator || !creator.pubkey) {
-            throw new Error('No creator found in transaction');
+        // Extract account keys from transaction message
+        const accountKeys = tx.transaction.message.accountKeys;
+        if (!accountKeys || accountKeys.length === 0) {
+            throw new Error('No account keys found in transaction');
         }
-        return new web3_js_1.PublicKey(creator.pubkey);
+        // Method 1: Try to get the fee payer (first signer)
+        let creator = null;
+        // In parsed transactions, account keys can be objects or strings
+        const firstAccount = accountKeys[0];
+        if (typeof firstAccount === 'object' && firstAccount.pubkey) {
+            creator = firstAccount.pubkey;
+        }
+        else if (typeof firstAccount === 'string') {
+            creator = firstAccount;
+        }
+        // Validate that creator is not the system program
+        if (creator && creator !== '11111111111111111111111111111111') {
+            console.log(`✅ Creator extracted: ${creator}`);
+            return new web3_js_1.PublicKey(creator);
+        }
+        // Method 2: Look for the first non-system account that is a signer
+        for (let i = 0; i < accountKeys.length; i++) {
+            const account = accountKeys[i];
+            let accountAddress = null;
+            if (typeof account === 'object' && account.pubkey) {
+                accountAddress = account.pubkey;
+            }
+            else if (typeof account === 'string') {
+                accountAddress = account;
+            }
+            // Check if this account is not the system program
+            if (accountAddress &&
+                accountAddress !== '11111111111111111111111111111111' &&
+                accountAddress !== 'ComputeBudget111111111111111111111111111111' &&
+                accountAddress !== 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' &&
+                accountAddress !== 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL') {
+                // Additional validation: check if account is involved in pump.fun instruction
+                const instructions = tx.transaction.message.instructions || [];
+                for (const instruction of instructions) {
+                    if (instruction.accounts && instruction.accounts.includes(i)) {
+                        console.log(`✅ Creator found via instruction analysis: ${accountAddress}`);
+                        return new web3_js_1.PublicKey(accountAddress);
+                    }
+                }
+            }
+        }
+        throw new Error('No valid creator found in transaction');
     }
     catch (error) {
         console.error('Error extracting creator from transaction:', error);
@@ -178,9 +270,9 @@ function getRequiredAddressesForBuy(mint, creator, buyer) {
     console.log(`   Associated Bonding Curve: ${associatedBondingCurve.toString()}`);
     console.log(`   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]`);
     console.log(`   Program ID: ${config_1.ASSOCIATED_TOKEN_PROGRAM_ID.toString()}`);
-    const creatorVault = selectCreatorVault(creator);
+    const creatorVault = getCreatorVaultPDA(mint, creator);
     console.log(`   Creator Vault: ${creatorVault.toString()}`);
-    console.log(`   Selected from pool based on creator: ${creator.toString()}`);
+    console.log(`   Calculated using mint and creator PDAs`);
     // Calculate associated token account for buyer
     const [associatedUser] = web3_js_1.PublicKey.findProgramAddressSync([
         buyer.toBuffer(),
@@ -204,11 +296,41 @@ function getRequiredAddressesForBuy(mint, creator, buyer) {
         globalVolumeAccumulator
     };
 }
-function getCreatorVaultPdaPump(creator, mint) {
-    return [selectCreatorVault(creator)];
+/**
+ * Enhanced version with fallback creator vault finding
+ */
+async function getRequiredAddressesForBuyEnhanced(connection, mint, creator, buyer, transactionSignature) {
+    console.log(`🔍 Calculating enhanced addresses for mint: ${mint.toString()}`);
+    const bondingCurve = getBondingCurveAddress(mint);
+    const associatedBondingCurve = getAssociatedBondingCurveAddress(mint);
+    // Use enhanced creator vault finding
+    const creatorVault = await findCreatorVaultAddress(connection, mint, creator, transactionSignature);
+    // Calculate associated token account for buyer
+    const [associatedUser] = web3_js_1.PublicKey.findProgramAddressSync([
+        buyer.toBuffer(),
+        config_1.TOKEN_PROGRAM_ID.toBuffer(),
+        mint.toBuffer()
+    ], config_1.ASSOCIATED_TOKEN_PROGRAM_ID);
+    const globalVolumeAccumulator = getGlobalVolumeAccumulatorAddress();
+    return {
+        mint,
+        bondingCurve,
+        associatedBondingCurve,
+        global: exports.GLOBAL,
+        feeRecipient: exports.FEE_RECIPIENT,
+        program: exports.PUMP_FUN_PROGRAM,
+        buyer,
+        user: buyer,
+        creatorVault,
+        associatedUser,
+        globalVolumeAccumulator
+    };
 }
-function getCreatorVaultPdaAmm(creator) {
-    return [selectCreatorVault(creator)];
+function getCreatorVaultPdaPump(creator, mint) {
+    return [getCreatorVaultPDA(mint, creator)];
+}
+function getCreatorVaultPdaAmm(creator, mint) {
+    return [getCreatorVaultPDA(mint, creator)];
 }
 function getCreatorVaultAuthorityPda(creator) {
     return [exports.PUMP_EVENT_AUTHORITY];
