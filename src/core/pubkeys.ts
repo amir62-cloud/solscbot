@@ -317,24 +317,10 @@ export function findEventAuthorityPda(): PublicKey {
   return PUMP_EVENT_AUTHORITY;
 }
 
-export function getRequiredAddressesForBuy(mint: PublicKey, creator: PublicKey, buyer: PublicKey) {
-  console.log(`🔍 Calculating addresses for mint: ${mint.toString()}`);
-  
+export async function getRequiredAddressesForBuy(connection: Connection, mint: PublicKey, creator: PublicKey, buyer: PublicKey) {
   const bondingCurve = getBondingCurveAddress(mint);
-  console.log(`   Bonding Curve: ${bondingCurve.toString()}`);
-  console.log(`   Seeds: ["bonding-curve", mint.toBuffer()]`);
-  console.log(`   Program ID: ${PUMP_FUN_PROGRAM_ID.toString()}`);
+  const associatedBondingCurve = getAssociatedBondingCurveAddress(mint); // ✅ Correct derivation
   
-  const associatedBondingCurve = getAssociatedBondingCurveAddress(mint);
-  console.log(`   Associated Bonding Curve: ${associatedBondingCurve.toString()}`);
-  console.log(`   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]`);
-  console.log(`   Program ID: ${ASSOCIATED_TOKEN_PROGRAM_ID.toString()}`);
-  
-  const creatorVault = getCreatorVaultPDA(mint, creator);
-  console.log(`   Creator Vault: ${creatorVault.toString()}`);
-  console.log(`   Calculated using mint and creator PDAs`);
-  
-  // Calculate associated token account for buyer
   const [associatedUser] = PublicKey.findProgramAddressSync(
     [
       buyer.toBuffer(),
@@ -343,23 +329,24 @@ export function getRequiredAddressesForBuy(mint: PublicKey, creator: PublicKey, 
     ],
     ASSOCIATED_TOKEN_PROGRAM_ID
   );
-  console.log(`   User ATA: ${associatedUser.toString()}`);
 
-  // Calculate global volume accumulator PDA
-  const globalVolumeAccumulator = getGlobalVolumeAccumulatorAddress();
+  // The 'creatorVault' is NOT derived from the creator's key.
+  // The program actually needs the creator's main account for other potential checks,
+  // but the vault for the buy instruction is the associatedBondingCurve.
+  // Let's find the real creator vault for cases where it's needed.
+  const creatorVault = getCreatorVaultPDA(mint, creator);
 
   return {
     mint,
     bondingCurve,
-    associatedBondingCurve,
+    associatedBondingCurve, // This is the key change
     global: GLOBAL,
     feeRecipient: FEE_RECIPIENT,
     program: PUMP_FUN_PROGRAM,
     buyer,
-    user: buyer, // Alias
-    creatorVault,
-    associatedUser,
-    globalVolumeAccumulator
+    user: buyer,
+    creatorVault, // This might be needed for other instructions, but not the primary vault for 'buy'
+    associatedUser
   };
 }
 

@@ -11,6 +11,7 @@
 
 import { Connection, Keypair } from '@solana/web3.js';
 import { PumpFunBot } from './pump-bot';
+import { AutoBuyConfig } from './auto-buyer';
 import { PriorityFeeManager } from './core/priority-fee/manager';
 import { CONFIG } from './config';
 import fs from 'fs';
@@ -144,7 +145,7 @@ async function main(): Promise<void> {
         nextTime = logger.timing('Wallet Loading', nextTime);
         
         // Step 3: Initialize connection
-        logger.info('� Initializing Solana connection...');
+        logger.info('🔗 Initializing Solana connection...');
         const connection = new Connection(CONFIG.RPC_URL, 'confirmed');
         
         // Test connection
@@ -182,7 +183,7 @@ async function main(): Promise<void> {
         
         // Step 6: Initialize PumpFunBot with custom configuration
         logger.info('🤖 Initializing PumpFunBot...');
-        const botConfig = {
+        const botConfig: Partial<AutoBuyConfig> = {
             buyAmountSol: CONFIG.BASE_POSITION_SIZE,
             maxSlippage: CONFIG.MAX_SLIPPAGE,
             maxRetries: CONFIG.MAX_RETRIES,
@@ -238,7 +239,7 @@ async function main(): Promise<void> {
         process.on('SIGTERM', shutdown);
         
         // Step 8: Start the bot
-        logger.info('� Starting PumpFun Sniper Bot...');
+        logger.info('🎯 Starting PumpFun Sniper Bot...');
         await bot.start();
         
         logger.timing('Total Startup', startTime);
@@ -289,7 +290,10 @@ export {
     getRequiredAddressesForBuy,
     findBondingCurvePda,
     getAssociatedBondingCurve,
-    findEventAuthorityPda
+    findEventAuthorityPda,
+    getCreatorFromLog,
+    findCreatorVaultAddress,
+    getGlobalVolumeAccumulatorAddress
 } from './core/pubkeys';
 
 // Pump.fun platform exports
@@ -300,6 +304,7 @@ export { PumpFunCurveManager } from './platforms/pumpfun/curve-manager';
 export type { BondingCurveState, DecodedBondingCurve } from './platforms/pumpfun/curve-manager';
 export type { BuyInstructionParams } from './platforms/pumpfun/instruction-builder';
 export type { SignatureProvider } from './pump-executor';
+export type { TokenInfo, AutoBuyConfig, AutoBuyResult } from './auto-buyer';
 
 // Legacy alias exports for backward compatibility
 export { 

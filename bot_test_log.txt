@@ -1,0 +1,840 @@
+
+> pumpfun-sniper-bot@1.0.0 start
+> node dist/index.js
+
+[dotenv@17.2.1] injecting env (13) from .env -- tip: 📡 auto-backup env with Radar: https://dotenvx.com/radar
+
+============================================================
+🚀 PUMP.FUN SNIPER BOT - CHAINSTACK ARCHITECTURE
+============================================================
+📡 RPC Endpoint: https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f
+💰 Position Size: 0.005 SOL
+📊 Max Slippage: 15.0%
+🔄 Max Retries: 3
+🚀 Priority Fees: Dynamic
+⚡ Max Priority Fee: 10000 microlamports
+============================================================
+
+[36m[2025-08-26T13:50:48.614Z] INFO:[0m 🔍 Validating environment and configuration... 
+[32m[2025-08-26T13:50:48.615Z] SUCCESS:[0m Environment validation passed 
+[35m[2025-08-26T13:50:48.615Z] ⏱️  TIMING:[0m Environment Validation completed in 2.26ms
+[36m[2025-08-26T13:50:48.615Z] INFO:[0m 🔑 Loading wallet... 
+[36m[2025-08-26T13:50:48.616Z] INFO:[0m Loading wallet from environment variable... 
+[32m[2025-08-26T13:50:48.719Z] SUCCESS:[0m Wallet loaded successfully from environment: 83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF 
+[35m[2025-08-26T13:50:48.720Z] ⏱️  TIMING:[0m Wallet Loading completed in 104.61ms
+[36m[2025-08-26T13:50:48.720Z] INFO:[0m � Initializing Solana connection... 
+[32m[2025-08-26T13:50:49.287Z] SUCCESS:[0m Connected to Solana RPC. Latest blockhash: 6n3biyi6... 
+[35m[2025-08-26T13:50:49.288Z] ⏱️  TIMING:[0m Connection Setup completed in 567.78ms
+[36m[2025-08-26T13:50:49.288Z] INFO:[0m 💰 Checking wallet balance... 
+[33m[2025-08-26T13:50:49.365Z] WARN:[0m Low wallet balance: 0.0060 SOL. Recommended: at least 0.0100 SOL
+[35m[2025-08-26T13:50:49.366Z] ⏱️  TIMING:[0m Balance Check completed in 77.89ms
+[36m[2025-08-26T13:50:49.366Z] INFO:[0m 🚀 Initializing Priority Fee Manager... 
+[32m[2025-08-26T13:50:49.366Z] SUCCESS:[0m Priority Fee Manager initialized 
+[35m[2025-08-26T13:50:49.366Z] ⏱️  TIMING:[0m Priority Fee Setup completed in 0.31ms
+[36m[2025-08-26T13:50:49.366Z] INFO:[0m 🤖 Initializing PumpFunBot... 
+📝 Trade log initialized: /root/solana-sniper-bot-v2/trade-log-2025-08-26T13-50-49-367Z.json
+🏗️ Worker Pool Configuration: 1 max workers (from ENV: 1)
+💳 Wallet logged: 83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF (0.000000 SOL)
+🤖 PumpFunBot initialized
+   📡 Endpoint: https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f
+   👛 Wallet: 83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF
+   💰 Buy Amount: 0.005 SOL
+[35m[2025-08-26T13:50:49.438Z] ⏱️  TIMING:[0m Bot Initialization completed in 71.40ms
+[36m[2025-08-26T13:50:49.438Z] INFO:[0m � Starting PumpFun Sniper Bot... 
+🚀 Starting PumpFun Sniper Bot...
+📡 Connecting to PumpPortal WebSocket...
+📡 Starting pump.fun program logs subscription...
+✅ Pump.fun logs subscription started (ID: 0)
+✅ Bot started successfully! Waiting for new tokens...
+[35m[2025-08-26T13:50:49.448Z] ⏱️  TIMING:[0m Total Startup completed in 835.06ms
+[32m[2025-08-26T13:50:49.448Z] SUCCESS:[0m 🎯 Bot is now active and monitoring for new tokens! 
+✅ WebSocket connected to PumpPortal
+📊 Subscribed to new token events
+Warning: Invalid createdTimestamp, treating as fresh token
+
+NEW TOKEN DETECTED: B4fYTTTvyPwxLc187dwjAzaokbZPp6FN8vYbbz2Zpump
+   Name: BUY IT NOW
+   Symbol: BUY IT 
+   Market Cap: 28.697563802978884 SOL
+   Created: 0s ago
+Token added to job queue. Queue size: 1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: B4fYTTTvyPwxLc187dwjAzaokbZPp6FN8vYbbz2Zpump
+   📋 Remaining in queue: 0
+🎯 Create instruction detected: 4NhQdJYqDZKNW2ht2fFP9yMbpTHfbsZEUMFcFzCCoCgLhdP1bG2esP8MMDsvbCr59zAFq9Ey7x8akpAPjXVQyuLu
+🔍 Analyzing 112 log entries for signature: 4NhQdJYqDZKNW2ht2fFP9yMbpTHfbsZEUMFcFzCCoCgLhdP1bG2esP8MMDsvbCr59zAFq9Ey7x8akpAPjXVQyuLu
+📝 Extracted name: "cv", symbol: "BUY IT NOW"
+📝 Extracted name: "vqp", symbol: "oRQ"
+📝 Extracted name: "KsT", symbol: "vqp"
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: KsT
+   🔤 Symbol: vqp
+   👤 Creator: 11111111111111111111111111111111
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for B4fYTTTvyPwxLc187dwjAzaokbZPp6FN8vYbbz2Zpump
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: B4fYTTTvyPwxLc187dwjAzaokbZPp6FN8vYbbz2Zpump
+🔍 Calculating addresses for mint: B4fYTTTvyPwxLc187dwjAzaokbZPp6FN8vYbbz2Zpump
+   Bonding Curve: FZwqWtoYW6ZKDqxpAr9k48JACzvksWCGEgVbfH3JoDs9
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: Fi9oSz4FxNkF5F2hnXU7Xq8X5vDUCWzkgJ42JduKaWBk
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: Axmw5dk3NEJmK3uDmeEEobAJUkWMwUyGyN9ruQ9e36mF
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+❌ خطا در executeBuy: SendTransactionError: Simulation failed. 
+Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6. 
+Logs: 
+[
+  "Program log: Instruction: Buy",
+  "Program 11111111111111111111111111111111 invoke [2]",
+  "Program 11111111111111111111111111111111 success",
+  "Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.",
+  "Program log: Left:",
+  "Program log: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+  "Program log: Right:",
+  "Program log: 6fsc48WgPoGSF6jsUtFHNa4DTN2G8J7DR3oCfKfwB6Hd",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 36662 of 179393 compute units",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6"
+]. 
+Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+    at Connection.sendEncodedTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Connection.sendRawTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
+    at async Connection.sendTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8130:14)
+    at async AutoBuyer.executeBuy (/root/solana-sniper-bot-v2/dist/auto-buyer.js:85:31)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:477:24) {
+  signature: '',
+  transactionMessage: 'Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6',
+  transactionLogs: [
+    'Program ComputeBudget111111111111111111111111111111 invoke [1]',
+    'Program ComputeBudget111111111111111111111111111111 success',
+    'Program ComputeBudget111111111111111111111111111111 invoke [1]',
+    'Program ComputeBudget111111111111111111111111111111 success',
+    'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]',
+    'Program log: Create',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',
+    'Program log: Instruction: GetAccountDataSize',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1569 of 194333 compute units',
+    'Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',
+    'Program 11111111111111111111111111111111 invoke [2]',
+    'Program 11111111111111111111111111111111 success',
+    'Program log: Initialize the associated token account',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',
+    'Program log: Instruction: InitializeImmutableOwner',
+    'Program log: Please upgrade to SPL Token 2022 for immutable owner support',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1405 of 187746 compute units',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',
+    'Program log: Instruction: InitializeAccount3',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 4188 of 183864 compute units',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',
+    'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20307 of 199700 compute units',
+    'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success',
+    'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]',
+    'Program log: Instruction: Buy',
+    'Program 11111111111111111111111111111111 invoke [2]',
+    'Program 11111111111111111111111111111111 success',
+    'Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.',
+    'Program log: Left:',
+    'Program log: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP',
+    'Program log: Right:',
+    'Program log: 6fsc48WgPoGSF6jsUtFHNa4DTN2G8J7DR3oCfKfwB6Hd',
+    'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 36662 of 179393 compute units',
+    'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6'
+  ]
+}
+❌ AUTO-BUY FAILED!
+   🎯 Token: B4fYTTTvyPwxLc187dwjAzaokbZPp6FN8vYbbz2Zpump
+   ❌ Error: Simulation failed. 
+Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6. 
+Logs: 
+[
+  "Program log: Instruction: Buy",
+  "Program 11111111111111111111111111111111 invoke [2]",
+  "Program 11111111111111111111111111111111 success",
+  "Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.",
+  "Program log: Left:",
+  "Program log: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+  "Program log: Right:",
+  "Program log: 6fsc48WgPoGSF6jsUtFHNa4DTN2G8J7DR3oCfKfwB6Hd",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 36662 of 179393 compute units",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6"
+]. 
+Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 0
+✅ Creator extracted on attempt 1: Dv7nS2CC7fBbAsnF12Zz7foT4REkqY42kYGzxaodH15j
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: DNXQWKVLp6eaSgJqgMdoBJswQXyRgbLH4Bkm5BZtCHaS
+   Selected from pool based on creator: Dv7nS2CC7fBbAsnF12Zz7foT4REkqY42kYGzxaodH15j
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+Warning: Invalid createdTimestamp, treating as fresh token
+
+NEW TOKEN DETECTED: 2kNWfcVxEhSSSSQgmbGBYJ1mzayv653h2rmxveB1pump
+   Name: pear to pear
+   Symbol: PTP
+   Market Cap: 49.70487729108407 SOL
+   Created: 0s ago
+Token added to job queue. Queue size: 1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 2kNWfcVxEhSSSSQgmbGBYJ1mzayv653h2rmxveB1pump
+   📋 Remaining in queue: 0
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for 2kNWfcVxEhSSSSQgmbGBYJ1mzayv653h2rmxveB1pump
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 2kNWfcVxEhSSSSQgmbGBYJ1mzayv653h2rmxveB1pump
+🔍 Calculating addresses for mint: 2kNWfcVxEhSSSSQgmbGBYJ1mzayv653h2rmxveB1pump
+   Bonding Curve: AUEik7PS2ZvB57Qx1mJZFtcp3qkMpqtzkwx5vCyCEt9s
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: HUhwRWwMFpMRRzshqbLf9Crb6niiDvGJ4YThmZ8pFCqD
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: CSNqehoUK47TvX7uCBzv2VmaojXbYKjzzN981HWVyrQW
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: AUEik7PS2ZvB57Qx1mJZFtcp3qkMpqtzkwx5vCyCEt9s
+❌ AUTO-BUY FAILED!
+   🎯 Token: 2kNWfcVxEhSSSSQgmbGBYJ1mzayv653h2rmxveB1pump
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🎯 Create instruction detected: ddQGofmMPqv3PNU9NacrU2qhu4ovPh1y2N6iHfyUqUwYCJhGnmVpPdQ5gtm2sGby4nLUhec9Nui75qGqYzmyCCd
+🔍 Analyzing 104 log entries for signature: ddQGofmMPqv3PNU9NacrU2qhu4ovPh1y2N6iHfyUqUwYCJhGnmVpPdQ5gtm2sGby4nLUhec9Nui75qGqYzmyCCd
+📝 Extracted name: "cv", symbol: "pear to pear"
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: cv
+   🔤 Symbol: pear to pear
+   👤 Creator: 11111111111111111111111111111111
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 0
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+Warning: Invalid createdTimestamp, treating as fresh token
+
+NEW TOKEN DETECTED: 3JQgeE9ygBv8ZrmYoZ9RpJo8kMLHtXsqhGsXnA6Upump
+   Name: pear to pear
+   Symbol: ptp
+   Market Cap: 40.26095060577816 SOL
+   Created: 0s ago
+Token added to job queue. Queue size: 1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 3JQgeE9ygBv8ZrmYoZ9RpJo8kMLHtXsqhGsXnA6Upump
+   📋 Remaining in queue: 0
+🎯 Create instruction detected: 2B2foe123TuC8HNi5Xa6uV4tztmWtn1u16jkgYuVVGSQ5PJWde3turzfAxyx6zbfBBgqv97AuLnbvKdaiCvEGgT
+🔍 Analyzing 104 log entries for signature: 2B2foe123TuC8HNi5Xa6uV4tztmWtn1u16jkgYuVVGSQ5PJWde3turzfAxyx6zbfBBgqv97AuLnbvKdaiCvEGgT
+📝 Extracted name: "cv", symbol: "pear to pear"
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: cv
+   🔤 Symbol: pear to pear
+   👤 Creator: 11111111111111111111111111111111
+🎯 Create instruction detected: 4ZMHRJoDSaL3A4TapjbS8kxZnMZgsJBAVF5AqLMBmue4t5yK1W3M9eTwFJuPjdmdqW3HeMoWsV1tniMmGskyMNjM
+🔍 Analyzing 15 log entries for signature: 4ZMHRJoDSaL3A4TapjbS8kxZnMZgsJBAVF5AqLMBmue4t5yK1W3M9eTwFJuPjdmdqW3HeMoWsV1tniMmGskyMNjM
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Unknown
+   🔤 Symbol: UNK
+   👤 Creator: 11111111111111111111111111111111
+🎯 Create instruction detected: 2idMYD4sKLgWDJfXYyQMW1GGYfj7ZKkPvxWN5XyDnWxu59drmhhoX51UaGaPhyfqAtjxp5jnnEDsZvWq9355ijoF
+🔍 Analyzing 15 log entries for signature: 2idMYD4sKLgWDJfXYyQMW1GGYfj7ZKkPvxWN5XyDnWxu59drmhhoX51UaGaPhyfqAtjxp5jnnEDsZvWq9355ijoF
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Unknown
+   🔤 Symbol: UNK
+   👤 Creator: 11111111111111111111111111111111
+🎯 Create instruction detected: 5ZGVThtXurB6GLfKL2NMW1hK9b9sjdcoQSgmjHwKBRxCU6DnoPkqTRbcM4JM6sRAsfLk2uezmXcgGc3bTWL7Pzcj
+🔍 Analyzing 15 log entries for signature: 5ZGVThtXurB6GLfKL2NMW1hK9b9sjdcoQSgmjHwKBRxCU6DnoPkqTRbcM4JM6sRAsfLk2uezmXcgGc3bTWL7Pzcj
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Unknown
+   🔤 Symbol: UNK
+   👤 Creator: 11111111111111111111111111111111
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for 3JQgeE9ygBv8ZrmYoZ9RpJo8kMLHtXsqhGsXnA6Upump
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 3JQgeE9ygBv8ZrmYoZ9RpJo8kMLHtXsqhGsXnA6Upump
+🔍 Calculating addresses for mint: 3JQgeE9ygBv8ZrmYoZ9RpJo8kMLHtXsqhGsXnA6Upump
+   Bonding Curve: Ctxp6DZKqeeaPuBg4uqzreFzJePCzYkzZHbo7RX6ht1f
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: 9kRgAFgYvsddcJN1vbGFsYiiaDxpaBYmckwUcxa5jPo2
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: 3b87AKUzZDqmHF7C529SdUkra8HS1vHwrB1Q9UtWPuGW
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+🎯 Create instruction detected: 2i9yxqnE5ePWGZ2AkAVdRpgf8WFxWcocUCR8Nc7iisXWzh8d4TA8k2f8NMcZKfbA1E5aaQyQRFFNz8PsJRAoS3ya
+🔍 Analyzing 9 log entries for signature: 2i9yxqnE5ePWGZ2AkAVdRpgf8WFxWcocUCR8Nc7iisXWzh8d4TA8k2f8NMcZKfbA1E5aaQyQRFFNz8PsJRAoS3ya
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Unknown
+   🔤 Symbol: UNK
+   👤 Creator: 11111111111111111111111111111111
+❌ خطا در executeBuy: SendTransactionError: Simulation failed. 
+Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6. 
+Logs: 
+[
+  "Program log: Instruction: Buy",
+  "Program 11111111111111111111111111111111 invoke [2]",
+  "Program 11111111111111111111111111111111 success",
+  "Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.",
+  "Program log: Left:",
+  "Program log: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+  "Program log: Right:",
+  "Program log: AhkFAQYBs7t5eRauXx93yZj1i5MCRwAJJog6KCXQ5tEc",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 32162 of 177893 compute units",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6"
+]. 
+Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+    at Connection.sendEncodedTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Connection.sendRawTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
+    at async Connection.sendTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8130:14)
+    at async AutoBuyer.executeBuy (/root/solana-sniper-bot-v2/dist/auto-buyer.js:85:31)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:477:24) {
+  signature: '',
+  transactionMessage: 'Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6',
+  transactionLogs: [
+    'Program ComputeBudget111111111111111111111111111111 invoke [1]',
+    'Program ComputeBudget111111111111111111111111111111 success',
+    'Program ComputeBudget111111111111111111111111111111 invoke [1]',
+    'Program ComputeBudget111111111111111111111111111111 success',
+    'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]',
+    'Program log: Create',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',
+    'Program log: Instruction: GetAccountDataSize',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1569 of 192833 compute units',
+    'Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',
+    'Program 11111111111111111111111111111111 invoke [2]',
+    'Program 11111111111111111111111111111111 success',
+    'Program log: Initialize the associated token account',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',
+    'Program log: Instruction: InitializeImmutableOwner',
+    'Program log: Please upgrade to SPL Token 2022 for immutable owner support',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1405 of 186246 compute units',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',
+    'Program log: Instruction: InitializeAccount3',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 4188 of 182364 compute units',
+    'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',
+    'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 21807 of 199700 compute units',
+    'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success',
+    'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]',
+    'Program log: Instruction: Buy',
+    'Program 11111111111111111111111111111111 invoke [2]',
+    'Program 11111111111111111111111111111111 success',
+    'Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.',
+    'Program log: Left:',
+    'Program log: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP',
+    'Program log: Right:',
+    'Program log: AhkFAQYBs7t5eRauXx93yZj1i5MCRwAJJog6KCXQ5tEc',
+    'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 32162 of 177893 compute units',
+    'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6'
+  ]
+}
+❌ AUTO-BUY FAILED!
+   🎯 Token: 3JQgeE9ygBv8ZrmYoZ9RpJo8kMLHtXsqhGsXnA6Upump
+   ❌ Error: Simulation failed. 
+Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6. 
+Logs: 
+[
+  "Program log: Instruction: Buy",
+  "Program 11111111111111111111111111111111 invoke [2]",
+  "Program 11111111111111111111111111111111 success",
+  "Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.",
+  "Program log: Left:",
+  "Program log: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+  "Program log: Right:",
+  "Program log: AhkFAQYBs7t5eRauXx93yZj1i5MCRwAJJog6KCXQ5tEc",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 32162 of 177893 compute units",
+  "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6"
+]. 
+Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 4
+✅ Creator extracted on attempt 1: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: 9PQ3kJh2fGQm8yFwV4Q7jL5wK9xUQvJ8zQ4mK2LnHyVw
+   Selected from pool based on creator: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 3
+🎯 Create instruction detected: 3yoGDWtXn58SQLYqFV3mkpjRkUyQK6SBwQDhintMnq5qk2ceGjowEDYgXb78N7pBNFPaaBbVPDgqxEvemNBvjoUK
+🔍 Analyzing 51 log entries for signature: 3yoGDWtXn58SQLYqFV3mkpjRkUyQK6SBwQDhintMnq5qk2ceGjowEDYgXb78N7pBNFPaaBbVPDgqxEvemNBvjoUK
+📝 Extracted name: "ZMp", symbol: "U	EO"
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: ZMp
+   🔤 Symbol: U	EO
+   👤 Creator: 11111111111111111111111111111111
+✅ Creator extracted on attempt 1: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: 8kz5J9sYPZXmASAKEzfb1LQvqJKd2PYB1gMNeBsjNqAh
+   Selected from pool based on creator: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 3
+✅ Creator extracted on attempt 1: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: 8kz5J9sYPZXmASAKEzfb1LQvqJKd2PYB1gMNeBsjNqAh
+   Selected from pool based on creator: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+🎯 Create instruction detected: 2YnMxvE5E2oahW4RRWKXgTbvMDLgTUeQCF66a1N1Ugw2ejVBrXxkFVUf1dYBkQduzem7rUvQNR3CQazsBR8HsDcy
+🔍 Analyzing 13 log entries for signature: 2YnMxvE5E2oahW4RRWKXgTbvMDLgTUeQCF66a1N1Ugw2ejVBrXxkFVUf1dYBkQduzem7rUvQNR3CQazsBR8HsDcy
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Unknown
+   🔤 Symbol: UNK
+   👤 Creator: 11111111111111111111111111111111
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 3
+✅ Creator extracted on attempt 1: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: 3rYL1Uvuzz9fw2kTkwJNUpMcuqhc3kkpTfgQopZ9H7kJ
+   Selected from pool based on creator: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 2
+✅ Creator extracted on attempt 1: 7rjiBxTRCehgphxkWQm5yprRMjcVDadxXNgoXsPTCL7D
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: 3rYL1Uvuzz9fw2kTkwJNUpMcuqhc3kkpTfgQopZ9H7kJ
+   Selected from pool based on creator: 7rjiBxTRCehgphxkWQm5yprRMjcVDadxXNgoXsPTCL7D
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 1
+🎯 Create instruction detected: 3Zr7d5btBVDHyanXwtu5k56abDdsMqescbHmnKWiydabX53A8Pcim58ifCc5nTKa2dWdVZr4yd9eWfcLYG6iWok
+🔍 Analyzing 15 log entries for signature: 3Zr7d5btBVDHyanXwtu5k56abDdsMqescbHmnKWiydabX53A8Pcim58ifCc5nTKa2dWdVZr4yd9eWfcLYG6iWok
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Unknown
+   🔤 Symbol: UNK
+   👤 Creator: 11111111111111111111111111111111
+✅ Creator extracted on attempt 1: Dk9vJ3PvUriRMvpJbifBW62pQubp7wRdEGuB8sF6xQ38
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: DNXQWKVLp6eaSgJqgMdoBJswQXyRgbLH4Bkm5BZtCHaS
+   Selected from pool based on creator: Dk9vJ3PvUriRMvpJbifBW62pQubp7wRdEGuB8sF6xQ38
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 1
+✅ Creator extracted on attempt 1: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: J3bq8QnPh2MZcUe47k3QCJTzhBbqrFkxJrTSHBk6DNQZ
+   Selected from pool based on creator: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 0
+✅ Creator extracted on attempt 1: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: 9PQ3kJh2fGQm8yFwV4Q7jL5wK9xUQvJ8zQ4mK2LnHyVw
+   Selected from pool based on creator: MNhBbrscBPmeid54buiqSgyWa4D8PY6uKHoK2wJsTJN
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+Warning: Invalid createdTimestamp, treating as fresh token
+
+NEW TOKEN DETECTED: GZhN4wQUV1X21E3rSXdrsM3bsgZTzy4vsEZ9ZqBzPzDi
+   Name: Peercoin
+   Symbol: PEERCOIN
+   Market Cap: 40.26095060577816 SOL
+   Created: 0s ago
+Token added to job queue. Queue size: 1
+🚀 Launching worker 1/1
+
+⚡ Worker processing token: GZhN4wQUV1X21E3rSXdrsM3bsgZTzy4vsEZ9ZqBzPzDi
+   📋 Remaining in queue: 0
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for GZhN4wQUV1X21E3rSXdrsM3bsgZTzy4vsEZ9ZqBzPzDi
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: GZhN4wQUV1X21E3rSXdrsM3bsgZTzy4vsEZ9ZqBzPzDi
+🔍 Calculating addresses for mint: GZhN4wQUV1X21E3rSXdrsM3bsgZTzy4vsEZ9ZqBzPzDi
+   Bonding Curve: 1G4BYjpeUjhEBgAi1dtbKDQZCz3wDWccT4Vn5CEYAoY
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E6ttfSSvoHy6woV2oBPyYB5ywuSs3KtNVYtnUUEAkETd
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: HTKCuDUijYYU2pEjzkWKw97KMzdcR7rknmaGAqMuk5vr
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: 1G4BYjpeUjhEBgAi1dtbKDQZCz3wDWccT4Vn5CEYAoY
+❌ AUTO-BUY FAILED!
+   🎯 Token: GZhN4wQUV1X21E3rSXdrsM3bsgZTzy4vsEZ9ZqBzPzDi
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+✅ Worker finished. Active: 0/1
+🎯 Create instruction detected: 5PSeRQpDt4gKYqxCpNviLdxAFLYxLHrGGt7oMcRbRQ2tMPhxgBRHCQYPvitRhvxyhXUvZTneinGg79DPz8aAPgWL
+🔍 Analyzing 104 log entries for signature: 5PSeRQpDt4gKYqxCpNviLdxAFLYxLHrGGt7oMcRbRQ2tMPhxgBRHCQYPvitRhvxyhXUvZTneinGg79DPz8aAPgWL
+📝 Extracted name: "Peercoin", symbol: "PEERCOINP"
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: Peercoin
+   🔤 Symbol: PEERCOINP
+   👤 Creator: 11111111111111111111111111111111
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 0
+🎯 Create instruction detected: 4fXN9odB8UGuXJvTfxxrSYSV5TKuFxP51ynLVMxSp3YJKKaE7zhTMeka6bWSUUfHLYAPzz8wDvCRqYGWhibEAzFc
+🔍 Analyzing 51 log entries for signature: 4fXN9odB8UGuXJvTfxxrSYSV5TKuFxP51ynLVMxSp3YJKKaE7zhTMeka6bWSUUfHLYAPzz8wDvCRqYGWhibEAzFc
+📝 Extracted name: "iKf", symbol: "adt"
+✅ Created token info from logs
+✅ Token extracted from logs: 11111111111111111111111111111111
+   📛 Name: iKf
+   🔤 Symbol: adt
+   👤 Creator: 11111111111111111111111111111111
+
+⚡ Worker processing token: 11111111111111111111111111111111
+   📋 Remaining in queue: 0
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 
+Error extracting creator from transaction: Error: Transaction not found or no metadata
+    at getCreatorFromLog (/root/solana-sniper-bot-v2/dist/core/pubkeys.js:71:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:450:27)
+✅ Creator extracted on attempt 1: 11111111111111111111111111111111
+🚀 TRIGGERING AUTO-BUY for 11111111111111111111111111111111
+   ⏰ Time since launch: undefineds
+   🎯 Buy timing: undefineds post-launch
+🎯 شروع خرید token: 11111111111111111111111111111111
+🔍 Calculating addresses for mint: 11111111111111111111111111111111
+   Bonding Curve: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+   Seeds: ["bonding-curve", mint.toBuffer()]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+   Associated Bonding Curve: E9HvX4cA6cCXUJgZXX374GseCz77PaVMFaPVEffC4GDi
+   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]
+   Program ID: ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL
+   Creator Vault: G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP
+   Selected from pool based on creator: 11111111111111111111111111111111
+   User ATA: BHPXqCNTH94tUw7yidaMbrCxw5h2EA6vxzaDzD6bWWDb
+📊 Global Volume Accumulator PDA:
+   Calculated Address: Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y
+   Seeds: ["global_volume_accumulator"]
+   Program ID: 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P
+⚠️ Bonding curve account not found: XqFtuyf1VXT4MtnWYFf3DtHmP6jDhgmWf3yitGgZWsM
+❌ AUTO-BUY FAILED!
+   🎯 Token: 11111111111111111111111111111111
+   ❌ Error: خطا در دریافت curve data
+   ⏱️ Execution Time: undefinedms
+   🕐 Buy Timing: 

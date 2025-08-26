@@ -13,7 +13,7 @@ const pubkeys_1 = require("../../core/pubkeys");
  */
 class PumpFunInstructionBuilder {
     /**
-     * Builds the buy instruction for the pump.fun program with the correct 14 accounts.
+     * Builds the buy instruction for the pump.fun program with the correct 15 accounts.
      * This structure is critical and must match the on-chain program's expectations.
      */
     static createBuyInstruction(params) {
@@ -32,7 +32,7 @@ class PumpFunInstructionBuilder {
             maxSolCost.toArrayLike(Buffer, 'le', 8) // max_sol_cost (u64) - NOT min_token_amount!
         ]);
         // ✅ EXACT ACCOUNT ORDER FROM learning-examples/manual_buy.py 
-        // Account ordering MUST match pump.fun program expectations (14 accounts total)
+        // Account ordering MUST match pump.fun program expectations (15 accounts total)
         const keys = [
             // 0. global: Global PDA (seed: "global")
             { pubkey: pubkeys_1.PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
@@ -50,17 +50,19 @@ class PumpFunInstructionBuilder {
             { pubkey: params.buyer, isSigner: true, isWritable: true },
             // 7. system_program: System program
             { pubkey: web3_js_1.SystemProgram.programId, isSigner: false, isWritable: false },
-            // 8. token_program: SPL Token program  
+            // 8. rent: Sysvar rent program
+            { pubkey: web3_js_1.SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
+            // 9. token_program: SPL Token program  
             { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-            // 9. creator_vault: Creator vault PDA (writable)
+            // 10. creator_vault: Creator vault PDA (writable)
             { pubkey: params.creatorVault, isSigner: false, isWritable: true },
-            // 10. event_authority: Event authority PDA 
+            // 11. event_authority: Event authority PDA 
             { pubkey: pubkeys_1.PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-            // 11. program: The pump.fun program itself  
+            // 12. program: The pump.fun program itself  
             { pubkey: pubkeys_1.PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
-            // 12. global_volume_accumulator: Global volume tracking PDA (writable)
+            // 13. global_volume_accumulator: Global volume tracking PDA (writable)
             { pubkey: (0, pubkeys_1.getGlobalVolumeAccumulatorAddress)(), isSigner: false, isWritable: true },
-            // 13. user_volume_accumulator: User volume tracking PDA (writable)
+            // 14. user_volume_accumulator: User volume tracking PDA (writable)
             { pubkey: (() => {
                     const [pda] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("user_volume_accumulator"), params.buyer.toBuffer()], pubkeys_1.PUMP_FUN_PROGRAM_ID);
                     return pda;

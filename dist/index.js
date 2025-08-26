@@ -13,7 +13,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PumpFunBot = exports.GLOBAL_ACCOUNTS = exports.EVENT_AUTHORITY = exports.FEE_RECIPIENT = exports.PumpFunCurveManager = exports.PumpFunInstructionBuilder = exports.findEventAuthorityPda = exports.getAssociatedBondingCurve = exports.findBondingCurvePda = exports.getRequiredAddressesForBuy = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PriorityFeePlugin = exports.FixedPriorityFee = exports.DynamicPriorityFee = exports.PriorityFeeManager = void 0;
+exports.PumpFunBot = exports.GLOBAL_ACCOUNTS = exports.EVENT_AUTHORITY = exports.FEE_RECIPIENT = exports.PumpFunCurveManager = exports.PumpFunInstructionBuilder = exports.getGlobalVolumeAccumulatorAddress = exports.findCreatorVaultAddress = exports.getCreatorFromLog = exports.findEventAuthorityPda = exports.getAssociatedBondingCurve = exports.findBondingCurvePda = exports.getRequiredAddressesForBuy = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_FEE_ACCOUNT = exports.PUMP_GLOBAL_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PriorityFeePlugin = exports.FixedPriorityFee = exports.DynamicPriorityFee = exports.PriorityFeeManager = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const pump_bot_1 = require("./pump-bot");
 const manager_1 = require("./core/priority-fee/manager");
@@ -129,7 +129,7 @@ async function main() {
         const wallet = loadWallet();
         nextTime = logger.timing('Wallet Loading', nextTime);
         // Step 3: Initialize connection
-        logger.info('� Initializing Solana connection...');
+        logger.info('🔗 Initializing Solana connection...');
         const connection = new web3_js_1.Connection(config_1.CONFIG.RPC_URL, 'confirmed');
         // Test connection
         const latestBlockhash = await connection.getLatestBlockhash();
@@ -200,7 +200,7 @@ async function main() {
         process.on('SIGINT', shutdown);
         process.on('SIGTERM', shutdown);
         // Step 8: Start the bot
-        logger.info('� Starting PumpFun Sniper Bot...');
+        logger.info('🎯 Starting PumpFun Sniper Bot...');
         await bot.start();
         logger.timing('Total Startup', startTime);
         logger.success('🎯 Bot is now active and monitoring for new tokens!');
@@ -249,6 +249,9 @@ Object.defineProperty(exports, "getRequiredAddressesForBuy", { enumerable: true,
 Object.defineProperty(exports, "findBondingCurvePda", { enumerable: true, get: function () { return pubkeys_1.findBondingCurvePda; } });
 Object.defineProperty(exports, "getAssociatedBondingCurve", { enumerable: true, get: function () { return pubkeys_1.getAssociatedBondingCurve; } });
 Object.defineProperty(exports, "findEventAuthorityPda", { enumerable: true, get: function () { return pubkeys_1.findEventAuthorityPda; } });
+Object.defineProperty(exports, "getCreatorFromLog", { enumerable: true, get: function () { return pubkeys_1.getCreatorFromLog; } });
+Object.defineProperty(exports, "findCreatorVaultAddress", { enumerable: true, get: function () { return pubkeys_1.findCreatorVaultAddress; } });
+Object.defineProperty(exports, "getGlobalVolumeAccumulatorAddress", { enumerable: true, get: function () { return pubkeys_1.getGlobalVolumeAccumulatorAddress; } });
 // Pump.fun platform exports
 var instruction_builder_1 = require("./platforms/pumpfun/instruction-builder");
 Object.defineProperty(exports, "PumpFunInstructionBuilder", { enumerable: true, get: function () { return instruction_builder_1.PumpFunInstructionBuilder; } });

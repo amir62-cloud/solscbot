@@ -151,7 +151,7 @@ class PumpExecutor {
             // Calculate minimum tokens (simple calculation for now)
             const minTokenAmount = new bn_js_1.default(1);
             // 1. Get all required addresses from AddressProvider
-            const addresses = (0, _1.getRequiredAddressesForBuy)(params.mint, params.creator, this.wallet.publicKey);
+            const addresses = await (0, _1.getRequiredAddressesForBuy)(this.connection, params.mint, params.creator, this.wallet.publicKey);
             // 2. Check bonding curve status for migration
             const curveState = await this.curveManager.getBondingCurveState(addresses.bondingCurve);
             const isAmm = curveState ? curveState.complete : false;
@@ -244,7 +244,7 @@ class PumpExecutor {
     async getBondingCurveState(mint) {
         // Simple calculation for this method
         const dummyCreator = new web3_js_1.PublicKey('11111111111111111111111111111111'); // Dummy creator
-        const addresses = (0, _1.getRequiredAddressesForBuy)(mint, dummyCreator, this.wallet.publicKey);
+        const addresses = await (0, _1.getRequiredAddressesForBuy)(this.connection, mint, dummyCreator, this.wallet.publicKey);
         return this.curveManager.getBondingCurveState(addresses.bondingCurve);
     }
 }

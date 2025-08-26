@@ -35,7 +35,7 @@ class AutoBuyer {
             // دریافت آدرس‌های مورد نیاز با enhanced version
             const addresses = tokenInfo.signature && tokenInfo.creator
                 ? await (0, pubkeys_1.getRequiredAddressesForBuyEnhanced)(this.connection, tokenInfo.mint, tokenInfo.creator, this.wallet.publicKey, tokenInfo.signature)
-                : await (0, pubkeys_1.getRequiredAddressesForBuy)(tokenInfo.mint, tokenInfo.creator || new web3_js_1.PublicKey('11111111111111111111111111111111'), this.wallet.publicKey);
+                : await (0, pubkeys_1.getRequiredAddressesForBuy)(this.connection, tokenInfo.mint, tokenInfo.creator || new web3_js_1.PublicKey('11111111111111111111111111111111'), this.wallet.publicKey);
             // محاسبه مقدار tokens
             const solAmountLamports = new bn_js_1.default(this.config.buyAmountSol * 1e9);
             const curveData = await (0, curve_manager_1.getBondingCurveStatus)(this.connection, addresses.bondingCurve);

@@ -52,7 +52,7 @@ export declare function getMetadataAddress(mint: PublicKey): PublicKey;
 export declare const findBondingCurvePda: typeof getBondingCurveAddress;
 export declare function getAssociatedBondingCurve(mint: PublicKey, bondingCurve?: PublicKey): PublicKey;
 export declare function findEventAuthorityPda(): PublicKey;
-export declare function getRequiredAddressesForBuy(mint: PublicKey, creator: PublicKey, buyer: PublicKey): {
+export declare function getRequiredAddressesForBuy(connection: Connection, mint: PublicKey, creator: PublicKey, buyer: PublicKey): Promise<{
     mint: PublicKey;
     bondingCurve: PublicKey;
     associatedBondingCurve: PublicKey;
@@ -63,8 +63,7 @@ export declare function getRequiredAddressesForBuy(mint: PublicKey, creator: Pub
     user: PublicKey;
     creatorVault: PublicKey;
     associatedUser: PublicKey;
-    globalVolumeAccumulator: PublicKey;
-};
+}>;
 /**
  * Enhanced version with fallback creator vault finding
  */

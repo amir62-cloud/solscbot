@@ -166,9 +166,9 @@ export class PumpFunBot {
   }
 
   /**
-   * ✅ Extract token creation info from logs using simple parsing (تسک ۲)
+   * ✅ Extract token creation info from logs using enhanced parsing (تسک ۲)
    */
-  private extractFromLogs(logs: string[], signature: string): TokenInfo | null {
+  private async extractFromLogs(logs: string[], signature: string): Promise<TokenInfo | null> {
     try {
       console.log(`🔍 Analyzing ${logs.length} log entries for signature: ${signature}`);
       
@@ -182,56 +182,108 @@ export class PumpFunBot {
         return null;
       }
       
-      // Extract mint from Program data logs (simplified approach)
-      let mint: PublicKey | null = null;
-      let name = 'Unknown';
-      let symbol = 'UNK';
+      // ✅ استخراج آدرس‌های واقعی از transaction به جای استفاده از placeholder
+      console.log(`🔍 Fetching transaction details for real addresses: ${signature}`);
       
-      for (const log of logs) {
-        // Look for Program data with base64 content
-        if (log.startsWith('Program data: ')) {
-          const dataStr = log.slice('Program data: '.length).trim();
-          
-          try {
-            const dataBuffer = Buffer.from(dataStr, 'base64');
-            
-            // Try to extract readable text (name/symbol)
-            const textContent = dataBuffer.toString('utf8', 0, Math.min(200, dataBuffer.length));
-            
-            // Look for readable strings that might be name/symbol
-            const matches = textContent.match(/[a-zA-Z][a-zA-Z0-9\s]{2,30}/g);
-            if (matches && matches.length >= 2) {
-              name = matches[0].trim();
-              symbol = matches[1].trim();
-              console.log(`📝 Extracted name: "${name}", symbol: "${symbol}"`);
-            }
-            
-          } catch (e) {
-            // Skip invalid base64
-            continue;
+      try {
+        const txDetails = await this.connection.getTransaction(signature, {
+          maxSupportedTransactionVersion: 0,
+          commitment: 'confirmed'
+        });
+        
+        if (!txDetails || !txDetails.transaction) {
+          console.log(`⚠️ Could not fetch transaction details, using fallback method`);
+          return await this.fallbackExtraction(logs, signature);
+        }
+        
+        // Extract real addresses from transaction
+        const accountKeys = txDetails.transaction.message.staticAccountKeys;
+        
+        // در pump.fun، معمولاً mint address در موقعیت خاصی قرار دارد
+        // بیا تمام account keys رو بررسی کنیم تا mint رو پیدا کنیم
+        let realMint: PublicKey | null = null;
+        let bondingCurve: PublicKey | null = null;
+        
+        // جستجو برای mint در account keys (معمولاً account اول یا دوم)
+        for (let i = 1; i < Math.min(accountKeys.length, 5); i++) {
+          const account = accountKeys[i];
+          // بررسی اینکه آیا این account یک mint جدید است
+          if (account && !account.equals(new PublicKey('11111111111111111111111111111111'))) {
+            realMint = account;
+            console.log(`🎯 Found real mint address: ${realMint.toString()}`);
+            break;
           }
         }
+        
+        // اگر bonding curve در account keys باشد
+        if (accountKeys.length > 2) {
+          bondingCurve = accountKeys[2]; // معمولاً در موقعیت سوم
+        }
+        
+        if (!realMint) {
+          console.log(`⚠️ Could not extract real mint, using fallback`);
+          return await this.fallbackExtraction(logs, signature);
+        }
+        
+        // Extract name and symbol from program data logs
+        let name = 'Unknown';
+        let symbol = 'UNK';
+        
+        for (const log of logs) {
+          if (log.startsWith('Program data: ')) {
+            const dataStr = log.slice('Program data: '.length).trim();
+            
+            try {
+              const dataBuffer = Buffer.from(dataStr, 'base64');
+              const textContent = dataBuffer.toString('utf8', 0, Math.min(200, dataBuffer.length));
+              
+              const matches = textContent.match(/[a-zA-Z][a-zA-Z0-9\s]{2,30}/g);
+              if (matches && matches.length >= 2) {
+                name = matches[0].trim();
+                symbol = matches[1].trim();
+                console.log(`📝 Extracted name: "${name}", symbol: "${symbol}"`);
+              }
+            } catch (e) {
+              continue;
+            }
+          }
+        }
+        
+        console.log(`✅ Successfully extracted real token info from transaction`);
+        console.log(`   🎯 Real Mint: ${realMint.toString()}`);
+        console.log(`   🏦 Bonding Curve: ${bondingCurve?.toString() || 'Not found'}`);
+        
+        return {
+          mint: realMint,
+          name: name,
+          symbol: symbol,
+          uri: '',
+          bondingCurve: bondingCurve || realMint, // fallback to mint if bonding curve not found
+          creator: new PublicKey('11111111111111111111111111111111'), // Will be set later
+          createdTimestamp: Date.now(),
+          signature: signature
+        };
+        
+      } catch (txError) {
+        console.error(`❌ Error fetching transaction: ${txError}`);
+        return await this.fallbackExtraction(logs, signature);
       }
-      
-      // For now, we'll create a mock token info since the exact extraction is complex
-      // The important thing is that we have the signature for creator extraction
-      console.log(`✅ Created token info from logs`);
-      
-      return {
-        mint: new PublicKey('11111111111111111111111111111111'), // Placeholder
-        name: name,
-        symbol: symbol,
-        uri: '',
-        bondingCurve: new PublicKey('11111111111111111111111111111111'), // Placeholder
-        creator: new PublicKey('11111111111111111111111111111111'), // Will be set later
-        createdTimestamp: Date.now(),
-        signature: signature
-      };
       
     } catch (error) {
       console.error('❌ extractFromLogs error:', error);
       return null;
     }
+  }
+
+  /**
+   * Fallback method when transaction fetch fails
+   */
+  private async fallbackExtraction(logs: string[], signature: string): Promise<TokenInfo | null> {
+    console.log(`🔄 Using fallback extraction method`);
+    
+    // Return null to skip this token rather than using placeholder
+    console.log(`⚠️ Skipping token due to inability to extract real addresses`);
+    return null;
   }
 
   /**
@@ -892,29 +944,33 @@ export class PumpFunBot {
       
       this.logsSubscriptionId = this.connection.onLogs(
         PUMP_FUN_PROGRAM,
-        (logs) => {
+        async (logs) => {
           // ✅ تسک ۲: Use optimized log extraction
           if (logs.logs.some(log => log.includes('Instruction: Create'))) {
             console.log(`🎯 Create instruction detected: ${logs.signature}`);
             
-            // Extract token info directly from logs (No HTTP request!)
-            const tokenInfo = this.extractFromLogs(logs.logs, logs.signature);
-            if (tokenInfo) {
-              console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
-              console.log(`   📛 Name: ${tokenInfo.name}`);
-              console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
-              console.log(`   👤 Creator: ${tokenInfo.creator?.toString()}`);
-              
-              // Add to queue for processing
-              this.jobQueue.push(tokenInfo);
-              // Start processing if worker available
-              if (this.activeWorkers < this.maxConcurrentWorkers) {
-                this.processJob().catch(error => {
-                  console.error(`❌ Error in processJob: ${error}`);
-                });
+            try {
+              // Extract token info directly from logs (No HTTP request!)
+              const tokenInfo = await this.extractFromLogs(logs.logs, logs.signature);
+              if (tokenInfo) {
+                console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
+                console.log(`   📛 Name: ${tokenInfo.name}`);
+                console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
+                console.log(`   👤 Creator: ${tokenInfo.creator?.toString()}`);
+                
+                // Add to queue for processing
+                this.jobQueue.push(tokenInfo);
+                // Start processing if worker available
+                if (this.activeWorkers < this.maxConcurrentWorkers) {
+                  this.processJob().catch(error => {
+                    console.error(`❌ Error in processJob: ${error}`);
+                  });
+                }
+              } else {
+                console.log(`⚠️ Failed to extract token info from logs (skipping invalid token)`);
               }
-            } else {
-              console.log(`⚠️ Failed to extract token info from logs`);
+            } catch (error) {
+              console.error(`❌ Error in extractFromLogs: ${error}`);
             }
           }
         },

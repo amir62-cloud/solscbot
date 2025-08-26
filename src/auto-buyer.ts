@@ -108,6 +108,7 @@ export class AutoBuyer {
             tokenInfo.signature
           )
         : await getRequiredAddressesForBuy(
+            this.connection,
             tokenInfo.mint,
             tokenInfo.creator || new PublicKey('11111111111111111111111111111111'),
             this.wallet.publicKey

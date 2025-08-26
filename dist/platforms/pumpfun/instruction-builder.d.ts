@@ -18,7 +18,7 @@ export interface BuyInstructionParams {
  */
 export declare class PumpFunInstructionBuilder {
     /**
-     * Builds the buy instruction for the pump.fun program with the correct 14 accounts.
+     * Builds the buy instruction for the pump.fun program with the correct 15 accounts.
      * This structure is critical and must match the on-chain program's expectations.
      */
     static createBuyInstruction(params: BuyInstructionParams): TransactionInstruction;
