@@ -49,7 +49,7 @@ export declare class PumpFunBot {
     private filters;
     constructor(connection: Connection, wallet: Keypair, config?: Partial<AutoBuyConfig>, priorityFeeManager?: PriorityFeeManager);
     /**
-     * ✅ Extract token creation info from logs using borsh decoding (تسک ۲)
+     * ✅ Extract token creation info from logs using simple parsing (تسک ۲)
      */
     private extractFromLogs;
     /**
@@ -73,7 +73,7 @@ export declare class PumpFunBot {
      */
     private connectWebSocket;
     /**
-     * Handle new token detection
+     * Handle new token detection from PumpPortal WebSocket
      */
     private handleTokenDetection;
     /**

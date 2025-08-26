@@ -100,7 +100,7 @@ class PumpFunInstructionBuilder {
             }
             else {
                 // Token still in pump phase
-                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaPump)(creator);
+                [creatorVault] = (0, pubkeys_1.getCreatorVaultPdaPump)(creator, mint);
             }
             // Convert amount to BN
             const solAmount = new bn_js_1.default(amount * 1000000000); // Convert SOL to lamports

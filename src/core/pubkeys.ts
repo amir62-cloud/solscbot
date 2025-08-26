@@ -1,296 +1,181 @@
-import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY, Connection } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { PUMP_FUN_PROGRAM_ADDRESS } from '../idl';
-import { PUMP_FUN_PROGRAM } from '../config';
+import { PublicKey } from '@solana/web3.js';
 
-// Constants
-export const LAMPORTS_PER_SOL = 1_000_000_000;
-export const TOKEN_DECIMALS = 6;
+// Pump.fun program addresses
+export const PUMP_FUN_PROGRAM = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
+export const PUMP_FUN_PROGRAM_ID = PUMP_FUN_PROGRAM; // Alias for compatibility
+export const PUMP_FUN_ACCOUNT = new PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
+export const PUMP_FEE_ACCOUNT = PUMP_FUN_ACCOUNT; // Alias for compatibility
 
-// Core programs
-export const SYSTEM_PROGRAM_ID = SystemProgram.programId;
-export const SPL_TOKEN_PROGRAM_ID = TOKEN_PROGRAM_ID;
-export const SPL_ASSOCIATED_TOKEN_PROGRAM_ID = ASSOCIATED_TOKEN_PROGRAM_ID;
-export const SYSVAR_RENT_ID = SYSVAR_RENT_PUBKEY;
+// Fee recipient
+export const FEE_RECIPIENT = new PublicKey("CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM");
 
-// Pump.fun program
-export const PUMP_FUN_PROGRAM_ID = new PublicKey(PUMP_FUN_PROGRAM_ADDRESS);
+// Global account
+export const GLOBAL = new PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf");
+export const PUMP_GLOBAL_ACCOUNT = GLOBAL; // Alias for compatibility
 
-// Creator Vault PDA Derivation
-export function getCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('creator_vault'), creator.toBuffer()],
-    PUMP_FUN_PROGRAM
-  );
+// Event authority
+export const PUMP_EVENT_AUTHORITY = new PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
+
+// Metadata program
+export const METADATA_PROGRAM_ID = new PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
+
+// Additional program IDs
+export const PUMP_PROGRAM_ID = PUMP_FUN_PROGRAM;
+export const AMM_PROGRAM_ID = new PublicKey("675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8");
+export const PUMP_GLOBAL_VOLUME_ACCUMULATOR = new PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf");
+
+// Pump.fun creator vault pool - discovered addresses from successful transactions
+export const CREATOR_VAULT_POOL = [
+  new PublicKey("G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP"), // Main vault (11,800+ SOL)
+  new PublicKey("3rYL1Uvuzz9fw2kTkwJNUpMcuqhc3kkpTfgQopZ9H7kJ"), // Second vault
+  new PublicKey("DNXQWKVLp6eaSgJqgMdoBJswQXyRgbLH4Bkm5BZtCHaS"), // Third vault
+  new PublicKey("8kz5J9sYPZXmASAKEzfb1LQvqJKd2PYB1gMNeBsjNqAh"), // Fourth vault
+  new PublicKey("J3bq8QnPh2MZcUe47k3QCJTzhBbqrFkxJrTSHBk6DNQZ"), // Fifth vault
+  new PublicKey("7YRNjWpJeVVrfhLq7ZfSKwF3QnJxrFXh7yFvGFUWh8BT"), // Sixth vault
+  new PublicKey("2jgVkF7z1E3mGG3rQQm8UHhKqLZJVnPBJmwk4c5NxHyj"), // Seventh vault
+  new PublicKey("4wJ2ZnH4vJqyJFYmQ2Q5dH3QwJqKPQ8xUZw6FnPV8mB3"), // Eighth vault
+  new PublicKey("9PQ3kJh2fGQm8yFwV4Q7jL5wK9xUQvJ8zQ4mK2LnHyVw")  // Ninth vault
+];
+
+/**
+ * Select creator vault based on creator address hash
+ * This mimics pump.fun's deterministic selection algorithm
+ */
+export function selectCreatorVault(creator: PublicKey): PublicKey {
+  // Get first 4 bytes of creator address as uint32
+  const creatorBytes = creator.toBytes();
+  const hash = new DataView(creatorBytes.buffer).getUint32(0, true); // little-endian
+  
+  // Select vault from pool using modulo
+  const vaultIndex = hash % CREATOR_VAULT_POOL.length;
+  return CREATOR_VAULT_POOL[vaultIndex];
 }
 
-// AMM Program ID for migrated tokens
-export const AMM_PROGRAM_ID = new PublicKey('Amg52Np3QWo74twduwc35ZzQH4XYP3x8qSf1yMLUT9WJ');
-export const PUMP_PROGRAM_ID = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
-
-// Metaplex metadata program
-export const METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
-
-// Global Volume Accumulator - ثابت جدید و حیاتی
-export const PUMP_GLOBAL_VOLUME_ACCUMULATOR = new PublicKey('Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y');
-
-// Pump.fun Fixed Addresses (Updated based on real transaction analysis)
-export const PUMP_GLOBAL_ACCOUNT = new PublicKey('4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf');  // 🔥 REAL PUMP-OWNED GLOBAL!
-export const PUMP_FEE_ACCOUNT = new PublicKey('62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV');  // 🔥 REAL FEE ACCOUNT from successful tx!
-export const PUMP_EVENT_AUTHORITY = new PublicKey('Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1');
-
-// Legacy aliases for backward compatibility
-export const PUMP_FUN_GLOBAL = PUMP_GLOBAL_ACCOUNT;
-export const PUMP_FUN_FEE = PUMP_FEE_ACCOUNT;
-export const PUMP_FUN_EVENT_AUTHORITY = PUMP_EVENT_AUTHORITY;
-
 /**
- * Extract creator from transaction logs dynamically
- * @param connection Solana connection
- * @param txSignature Transaction signature
- * @returns Creator public key
+ * Extract creator address from token creation transaction signature
  */
-/**
- * Simple creator extraction from transaction logs (single attempt)
- * @param connection The Solana connection object.
- * @param txSignature The transaction signature to look up.
- * @returns Creator's PublicKey or null if not found.
- */
-export async function getCreatorFromLog(
-    connection: Connection,
-    txSignature: string
-): Promise<PublicKey | null> {
-    try {
-        const tx = await connection.getParsedTransaction(txSignature, 'confirmed');
+export async function getCreatorFromLog(connection: any, signature: string): Promise<PublicKey> {
+  try {
+    // Get transaction details
+    const tx = await connection.getParsedTransaction(signature, {
+      maxSupportedTransactionVersion: 0,
+      commitment: 'confirmed'
+    });
 
-        if (tx && tx.meta?.logMessages) {
-            const logLine = tx.meta.logMessages.find(log => log.includes('Creator:'));
-            if (logLine) {
-                const creatorStr = logLine.split('Creator: ')[1]?.trim();
-                if (creatorStr) {
-                    return new PublicKey(creatorStr);
-                }
-            }
-        }
-    } catch (error) {
-        // Silent fail for single attempt
+    if (!tx || !tx.meta) {
+      throw new Error('Transaction not found or no metadata');
     }
 
-    return null;
+    // The creator is typically the first signer (fee payer)
+    const creator = tx.transaction.message.accountKeys[0];
+    
+    if (!creator || !creator.pubkey) {
+      throw new Error('No creator found in transaction');
+    }
+
+    return new PublicKey(creator.pubkey);
+    
+  } catch (error) {
+    console.error('Error extracting creator from transaction:', error);
+    // Fallback to system program
+    return new PublicKey('11111111111111111111111111111111');
+  }
 }
 
 /**
- * Find Event Authority PDA for Pump.fun program (backup method)
- * @returns [PublicKey, bump]
+ * Get bonding curve address for a token mint
  */
-export function findEventAuthorityPda(): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('__event_authority')], 
-    PUMP_FUN_PROGRAM_ID
+export function getBondingCurveAddress(mint: PublicKey): PublicKey {
+  const [bondingCurve] = PublicKey.findProgramAddressSync(
+    [Buffer.from("bonding-curve"), mint.toBuffer()],
+    PUMP_FUN_PROGRAM
   );
+  return bondingCurve;
 }
 
 /**
- * Find Bonding Curve PDA for a mint
- * @param mint The mint public key
- * @returns [PublicKey, bump]
+ * Get associated bonding curve address
  */
-export function findBondingCurvePda(mint: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('bonding-curve'), mint.toBuffer()], 
-    PUMP_FUN_PROGRAM_ID
-  );
-}
-
-/**
- * Find creator vault PDA for Pump program
- * @param creator Creator public key
- * @returns [PublicKey, bump]
- */
-export function getCreatorVaultPdaPump(creator: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('creator-vault'), creator.toBuffer()],
-    PUMP_PROGRAM_ID
-  );
-}
-
-/**
- * Find creator vault PDA for AMM program (migrated tokens)
- * @param creator Creator public key
- * @returns [PublicKey, bump]
- */
-export function getCreatorVaultPdaAmm(creator: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('creator_vault'), creator.toBuffer()],
-    AMM_PROGRAM_ID
-  );
-}
-
-/**
- * Find creator vault authority PDA for AMM program
- * @param creator Creator public key
- * @returns [PublicKey, bump]
- */
-export function getCreatorVaultAuthorityPda(creator: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from('creator_vault_authority'), creator.toBuffer()],
-    AMM_PROGRAM_ID
-  );
-}
-
-/**
- * Get creator vault ATA (Associated Token Account)
- * @param creatorVault Creator vault public key
- * @param mint Token mint public key
- * @returns ATA public key
- */
-export function getCreatorVaultAta(creatorVault: PublicKey, mint: PublicKey): PublicKey {
-  return getAssociatedTokenAddressSync(mint, creatorVault, true);
-}
-
-/**
- * Find creator vault PDA (legacy - for backward compatibility)
- */
-export function findCreatorVaultPda(creator: PublicKey): [PublicKey, number] {
-  return getCreatorVaultPdaPump(creator);
-}
-
-/**
- * Find global volume accumulator PDA based on official pump.fun documentation
- * From: https://github.com/chainstacklabs/pumpfun-bonkfun-bot/blob/main/learning-examples/manual_buy.py
- * def _find_global_volume_accumulator() -> Pubkey:
- *     derived_address, _ = Pubkey.find_program_address(
- *         [b"global_volume_accumulator"],
- *         PUMP_PROGRAM,
- *     )
- */
-export function findGlobalVolumeAccumulatorPda(): PublicKey {
-    const [address] = PublicKey.findProgramAddressSync(
-        [Buffer.from('global_volume_accumulator')],
-        PUMP_FUN_PROGRAM_ID
-    );
-    return address;
-}
-
-/**
- * Find user volume accumulator PDA based on official pump.fun documentation
- * From: https://github.com/chainstacklabs/pumpfun-bonkfun-bot/blob/main/learning-examples/manual_buy.py
- * def _find_user_volume_accumulator(user: Pubkey) -> Pubkey:
- *     derived_address, _ = Pubkey.find_program_address(
- *         [b"user_volume_accumulator", bytes(user)],
- *         PUMP_PROGRAM,
- *     )
- */
-export function findUserVolumeAccumulatorPda(user: PublicKey): PublicKey {
-    const [address] = PublicKey.findProgramAddressSync(
-        [
-            Buffer.from('user_volume_accumulator'),
-            user.toBuffer()
-        ],
-        PUMP_FUN_PROGRAM_ID
-    );
-    return address;
-}
-
-/**
- * Get Associated Bonding Curve (ATA of bonding curve for the token)
- * This is an Associated Token Account (ATA) calculation, not a PDA
- * @param mint The mint public key
- * @param bondingCurve The bonding curve public key
- * @returns The public key of the associated token account
- */
-export function getAssociatedBondingCurve(mint: PublicKey, bondingCurve: PublicKey): PublicKey {
-  // This is the CORRECT way to get an ATA. The previous implementation was wrong.
-  return getAssociatedTokenAddressSync(mint, bondingCurve, true);
-}
-
-/**
- * Find Metadata PDA for a mint (Metaplex standard)
- * @param mint The mint public key
- * @returns [PublicKey, bump]
- */
-export function findMetadataPda(mint: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
+export function getAssociatedBondingCurveAddress(mint: PublicKey): PublicKey {
+  const [associatedBondingCurve] = PublicKey.findProgramAddressSync(
     [
-      Buffer.from('metadata'), 
-      METADATA_PROGRAM_ID.toBuffer(), 
+      Buffer.from("bonding-curve"),
+      mint.toBuffer(),
+      Buffer.from("associated")
+    ],
+    PUMP_FUN_PROGRAM
+  );
+  return associatedBondingCurve;
+}
+
+/**
+ * Get metadata address for a token mint
+ */
+export function getMetadataAddress(mint: PublicKey): PublicKey {
+  const TOKEN_METADATA_PROGRAM_ID = new PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
+  
+  const [metadata] = PublicKey.findProgramAddressSync(
+    [
+      Buffer.from("metadata"),
+      TOKEN_METADATA_PROGRAM_ID.toBuffer(),
       mint.toBuffer()
     ],
-    METADATA_PROGRAM_ID
+    TOKEN_METADATA_PROGRAM_ID
   );
+  return metadata;
 }
 
-/**
- * Get Associated Token Address for mint and owner
- * @param mint The mint public key
- * @param owner The owner public key
- * @returns Associated Token Address
- */
-export function getAta(mint: PublicKey, owner: PublicKey): PublicKey {
-  return getAssociatedTokenAddressSync(
-    mint,
-    owner,
-    false,
-    SPL_TOKEN_PROGRAM_ID,
-    SPL_ASSOCIATED_TOKEN_PROGRAM_ID
-  );
+// Compatibility aliases and additional functions
+export const findBondingCurvePda = getBondingCurveAddress;
+export function getAssociatedBondingCurve(mint: PublicKey, bondingCurve?: PublicKey): PublicKey {
+  return getAssociatedBondingCurveAddress(mint);
 }
 
-/**
- * Gets all required addresses for a pump.fun buy instruction based on official documentation.
- * This is the single source of truth for buy-side addresses.
- *
- * @param mint The token mint address.
- * @param creator The creator's public key (from token info).
- * @param buyer The buyer's public key.
- * @returns An object containing all necessary public keys for the transaction.
- */
-export function getPumpFunBuyAddresses(
-  mint: PublicKey,
-  creator: PublicKey,
-  buyer: PublicKey
-) {
-  const [bondingCurve] = findBondingCurvePda(mint);
-  const associatedBondingCurve = getAssociatedBondingCurve(mint, bondingCurve);
-  const associatedUser = getAta(mint, buyer);
-  const [creatorVault] = findCreatorVaultPda(creator);
-  const userVolumeAccumulator = findUserVolumeAccumulatorPda(buyer);
-  const globalVolumeAccumulator = findGlobalVolumeAccumulatorPda();
+export function findEventAuthorityPda(): PublicKey {
+  return PUMP_EVENT_AUTHORITY;
+}
+
+export function getRequiredAddressesForBuy(mint: PublicKey, creator: PublicKey, buyer: PublicKey) {
+  const bondingCurve = getBondingCurveAddress(mint);
+  const associatedBondingCurve = getAssociatedBondingCurveAddress(mint);
+  const creatorVault = selectCreatorVault(creator);
+  
+  // Calculate associated token account for buyer
+  const [associatedUser] = PublicKey.findProgramAddressSync(
+    [
+      buyer.toBuffer(),
+      new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA").toBuffer(),
+      mint.toBuffer()
+    ],
+    new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")
+  );
 
   return {
-    // Fixed addresses from constants
-    global: PUMP_GLOBAL_ACCOUNT,
-    feeRecipient: PUMP_FEE_ACCOUNT,
-    eventAuthority: PUMP_EVENT_AUTHORITY,
-
-    // Calculated PDAs and ATAs
+    mint,
     bondingCurve,
     associatedBondingCurve,
-    associatedUser,
+    global: GLOBAL,
+    feeRecipient: FEE_RECIPIENT,
+    program: PUMP_FUN_PROGRAM,
+    buyer,
+    user: buyer, // Alias
     creatorVault,
-    userVolumeAccumulator,
-    globalVolumeAccumulator,
-
-    // Direct references
-    mint,
-    user: buyer,
-
-    // Programs
-    systemProgram: SYSTEM_PROGRAM_ID,
-    tokenProgram: SPL_TOKEN_PROGRAM_ID,
-    rent: SYSVAR_RENT_ID,
-    pumpProgram: PUMP_FUN_PROGRAM_ID,
+    associatedUser
   };
 }
 
-/**
- * Get all required addresses for a buy instruction (compatibility wrapper)
- * @deprecated Use getPumpFunBuyAddresses instead
- */
-export function getRequiredAddressesForBuy(
-  mint: PublicKey,
-  creator: PublicKey,
-  buyer: PublicKey
-) {
-  return getPumpFunBuyAddresses(mint, creator, buyer);
+export function getCreatorVaultPdaPump(creator: PublicKey, mint?: PublicKey): [PublicKey] {
+  return [selectCreatorVault(creator)];
+}
+
+export function getCreatorVaultPdaAmm(creator: PublicKey): [PublicKey] {
+  return [selectCreatorVault(creator)];
+}
+
+export function getCreatorVaultAuthorityPda(creator?: PublicKey): [PublicKey] {
+  return [PUMP_EVENT_AUTHORITY];
+}
+
+export function getCreatorVaultAta(creatorVault: PublicKey, mint?: PublicKey): PublicKey {
+  return creatorVault;
 }

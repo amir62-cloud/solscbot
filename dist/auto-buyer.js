@@ -7,7 +7,8 @@ exports.AutoBuyer = void 0;
 const web3_js_1 = require("@solana/web3.js");
 const spl_token_1 = require("@solana/spl-token");
 const bn_js_1 = __importDefault(require("bn.js"));
-const _1 = require("./");
+const pubkeys_1 = require("./core/pubkeys");
+const instruction_builder_1 = require("./platforms/pumpfun/instruction-builder");
 const curve_manager_1 = require("./platforms/pumpfun/curve-manager");
 class AutoBuyer {
     constructor(connection, wallet, config, priorityFeeManager, tradeLogger) {
@@ -32,7 +33,7 @@ class AutoBuyer {
         console.log(`🎯 شروع خرید token: ${tokenInfo.mint.toString()}`);
         try {
             // دریافت آدرس‌های مورد نیاز
-            const addresses = await (0, _1.getRequiredAddressesForBuy)(tokenInfo.mint, tokenInfo.creator, this.wallet.publicKey);
+            const addresses = await (0, pubkeys_1.getRequiredAddressesForBuy)(tokenInfo.mint, tokenInfo.creator, this.wallet.publicKey);
             // محاسبه مقدار tokens
             const solAmountLamports = new bn_js_1.default(this.config.buyAmountSol * 1e9);
             const curveData = await (0, curve_manager_1.getBondingCurveStatus)(this.connection, addresses.bondingCurve);
@@ -51,7 +52,7 @@ class AutoBuyer {
                 .mul(virtualTokenReserves)
                 .div(virtualSolReserves.add(solAmountLamports));
             // ساخت instruction خرید
-            const buyIx = _1.PumpFunInstructionBuilder.createBuyInstruction({
+            const buyIx = instruction_builder_1.PumpFunInstructionBuilder.createBuyInstruction({
                 mint: addresses.mint,
                 bondingCurve: addresses.bondingCurve,
                 associatedBondingCurve: addresses.associatedBondingCurve,

@@ -9,8 +9,8 @@ export declare const POOL_DISCRIMINATOR: Buffer<ArrayBuffer>;
 export declare const connection: Connection;
 export declare const PUMP_FUN_PROGRAM: PublicKey;
 export declare const CONFIG: {
-    readonly RPC_HTTP_LIST: readonly [string, string, string];
-    readonly RPC_WSS_LIST: readonly [string, string, string];
+    readonly RPC_HTTP_LIST: string[];
+    readonly RPC_WSS_LIST: string[];
     readonly RPC_URL: string;
     readonly PRIVATE_KEY_ENV_NAME: "SOLANA_PRIVATE_KEY";
     readonly LOCAL_ONLY: boolean;
@@ -72,8 +72,8 @@ export declare const SAFE_CONFIG: {
         DRY_RUN: boolean;
         TRADE_AMOUNT: number;
         MAX_TRADES_PER_DAY: number;
-        RPC_HTTP_LIST: readonly [string, string, string];
-        RPC_WSS_LIST: readonly [string, string, string];
+        RPC_HTTP_LIST: string[];
+        RPC_WSS_LIST: string[];
         RPC_URL: string;
         PRIVATE_KEY_ENV_NAME: "SOLANA_PRIVATE_KEY";
         LOCAL_ONLY: boolean;
@@ -117,8 +117,8 @@ export declare const SAFE_CONFIG: {
     PRODUCTION: {
         SIMULATION_MODE: boolean;
         DRY_RUN: boolean;
-        RPC_HTTP_LIST: readonly [string, string, string];
-        RPC_WSS_LIST: readonly [string, string, string];
+        RPC_HTTP_LIST: string[];
+        RPC_WSS_LIST: string[];
         RPC_URL: string;
         PRIVATE_KEY_ENV_NAME: "SOLANA_PRIVATE_KEY";
         LOCAL_ONLY: boolean;
@@ -164,8 +164,8 @@ export declare const SAFE_CONFIG: {
     };
 };
 export declare const getConfig: () => {
-    readonly RPC_HTTP_LIST: readonly [string, string, string];
-    readonly RPC_WSS_LIST: readonly [string, string, string];
+    readonly RPC_HTTP_LIST: string[];
+    readonly RPC_WSS_LIST: string[];
     readonly RPC_URL: string;
     readonly PRIVATE_KEY_ENV_NAME: "SOLANA_PRIVATE_KEY";
     readonly LOCAL_ONLY: boolean;

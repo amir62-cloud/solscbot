@@ -156,7 +156,7 @@ export class PumpFunInstructionBuilder {
         ];
       } else {
         // Token still in pump phase
-        [creatorVault] = getCreatorVaultPdaPump(creator);
+        [creatorVault] = getCreatorVaultPdaPump(creator, mint);
       }
 
       // Convert amount to BN

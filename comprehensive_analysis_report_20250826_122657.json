@@ -1,0 +1,4081 @@
+{
+  "timestamp": "20250826_122657",
+  "components": {
+    "structure": {
+      "source_files": [
+        {
+          "path": "src/pump-executor.ts",
+          "size": 11069,
+          "lines": 275,
+          "imports": [
+            "@solana/web3.js",
+            "@solana/spl-token",
+            "bn.js",
+            "ws",
+            "@coral-xyz/borsh",
+            "./auto-buyer",
+            "./config",
+            "./config"
+          ],
+          "exports": [
+            "PumpExecutor"
+          ],
+          "classes": [
+            {
+              "name": "PumpExecutor",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "walletKeypair",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "buyTokens",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "findBondingCurveAddress",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "findAssociatedBondingCurveAddress",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getBondingCurveState",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "buyTokens",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "findBondingCurveAddress",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "findAssociatedBondingCurveAddress",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getBondingCurveState",
+                  "is_async": true,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 152
+            }
+          ],
+          "functions": [
+            "function",
+            "getCreatorFromSig",
+            "cachedGetCreatorFromSig",
+            "retryGetTx",
+            "buildAndSendBuyTx"
+          ],
+          "interfaces": [
+            "for",
+            "SignatureProvider",
+            "TradeParams"
+          ],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 62,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 111,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 132,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 146,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 147,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 164,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 165,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 166,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 182,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 197,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 212,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 234,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 240,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/index.ts",
+          "size": 12330,
+          "lines": 313,
+          "imports": [
+            "@solana/web3.js",
+            "./pump-bot",
+            "./core/priority-fee/manager",
+            "./config",
+            "fs",
+            "path"
+          ],
+          "exports": [
+            "PriorityFeeManager ",
+            "DynamicPriorityFee ",
+            "FixedPriorityFee ",
+            "PriorityFeePlugin ",
+            "PUMP_FUN_PROGRAM_ID, \n    PUMP_GLOBAL_ACCOUNT, \n    PUMP_FEE_ACCOUNT, \n    PUMP_EVENT_AUTHORITY,\n    getRequiredAddressesForBuy,\n    findBondingCurvePda,\n    getAssociatedBondingCurve,\n    findEventAuthorityPda\n",
+            "PumpFunInstructionBuilder ",
+            "PumpFunCurveManager ",
+            "PUMP_FEE_ACCOUNT as FEE_RECIPIENT, \n    PUMP_EVENT_AUTHORITY as EVENT_AUTHORITY, \n    PUMP_GLOBAL_ACCOUNT as GLOBAL_ACCOUNTS \n",
+            "PumpFunBot "
+          ],
+          "classes": [
+            {
+              "name": "export",
+              "extends": null,
+              "methods": [],
+              "line_count": 0
+            }
+          ],
+          "functions": [
+            "loadWallet",
+            "validateEnvironment",
+            "displayStartupInfo",
+            "main",
+            "shutdown"
+          ],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "missing_await",
+              "line": 269,
+              "match": "main().catch",
+              "description": "Potential missing await for async operation"
+            },
+            {
+              "type": "console_log",
+              "line": 23,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 27,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 40,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 116,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 117,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 118,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 119,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 120,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 121,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 122,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 123,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 124,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 125,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 218,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 219,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 220,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 221,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 222,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 223,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 224,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 225,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 226,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 227,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 228,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/idl.ts",
+          "size": 228,
+          "lines": 8,
+          "imports": [
+            "./pump-fun-idl.json"
+          ],
+          "exports": [
+            "PUMP_FUN_IDL",
+            "PUMP_FUN_PROGRAM_ADDRESS"
+          ],
+          "classes": [],
+          "functions": [],
+          "interfaces": [],
+          "errors": []
+        },
+        {
+          "path": "src/bot-manager.ts",
+          "size": 3127,
+          "lines": 120,
+          "imports": [
+            "events",
+            "@solana/web3.js",
+            "./pump-bot"
+          ],
+          "exports": [
+            "BotManager"
+          ],
+          "classes": [
+            {
+              "name": "BotManager",
+              "extends": "EventEmitter",
+              "methods": [
+                {
+                  "name": "handleDetectedToken",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "start",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "stop",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getStatus",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "updateConfig",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "handleDetectedToken",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "start",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "stop",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getStatus",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "updateConfig",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 102
+            }
+          ],
+          "functions": [],
+          "interfaces": [
+            "BotConfig"
+          ],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 36,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 37,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 38,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 49,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 57,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 64,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 78,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 85,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 114,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/error-handler.ts",
+          "size": 10354,
+          "lines": 364,
+          "imports": [],
+          "exports": [
+            "BotError",
+            "ErrorHandler"
+          ],
+          "classes": [
+            {
+              "name": "BotError",
+              "extends": "Error",
+              "methods": [],
+              "line_count": 25
+            },
+            {
+              "name": "ErrorHandler",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "classify",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isRpcError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isRateLimitError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isTransactionError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isRecoverableTransactionError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isNetworkError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isTimeoutError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isWalletError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isParsingError",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "withTimeout",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 306
+            }
+          ],
+          "functions": [
+            "with",
+            "with"
+          ],
+          "interfaces": [
+            "ErrorInfo"
+          ],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 300,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/auto-buyer-clean.ts",
+          "size": 0,
+          "lines": 1,
+          "imports": [],
+          "exports": [],
+          "classes": [],
+          "functions": [],
+          "interfaces": [],
+          "errors": []
+        },
+        {
+          "path": "src/config.ts",
+          "size": 9759,
+          "lines": 221,
+          "imports": [
+            "@solana/web3.js"
+          ],
+          "exports": [
+            "PROGRAM_ID",
+            "BONDING_CURVE_PROGRAM",
+            "POOL_DISCRIMINATOR",
+            "connection",
+            "PUMP_FUN_PROGRAM",
+            "CONFIG",
+            "RPC_ENDPOINT",
+            "PUMP_PROGRAM_ID",
+            "PUMP_BONDING_CURVE",
+            "validateConfig",
+            "isDevelopment",
+            "isProduction",
+            "SAFE_CONFIG",
+            "getConfig",
+            "getConfigSummary"
+          ],
+          "classes": [],
+          "functions": [
+            "getEnvVar",
+            "getEnvNumber",
+            "getEnvBoolean",
+            "validateConfig",
+            "getConfig",
+            "getConfigSummary"
+          ],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "hardcoded_values",
+              "line": 24,
+              "match": "'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f'",
+              "description": "Hardcoded URL or IP address found"
+            },
+            {
+              "type": "hardcoded_values",
+              "line": 36,
+              "match": "'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f'",
+              "description": "Hardcoded URL or IP address found"
+            },
+            {
+              "type": "hardcoded_values",
+              "line": 40,
+              "match": "'https://api.mainnet-beta.solana.com'",
+              "description": "Hardcoded URL or IP address found"
+            },
+            {
+              "type": "hardcoded_values",
+              "line": 44,
+              "match": "'https://solana-mainnet.g.alchemy.com/v2/YOUR_API_KEY'",
+              "description": "Hardcoded URL or IP address found"
+            },
+            {
+              "type": "hardcoded_values",
+              "line": 52,
+              "match": "'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f'",
+              "description": "Hardcoded URL or IP address found"
+            },
+            {
+              "type": "hardcoded_values",
+              "line": 54,
+              "match": "'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f'",
+              "description": "Hardcoded URL or IP address found"
+            }
+          ]
+        },
+        {
+          "path": "src/wallet-manager.ts",
+          "size": 2265,
+          "lines": 79,
+          "imports": [
+            "@solana/web3.js",
+            "bs58",
+            "dotenv"
+          ],
+          "exports": [
+            "WalletManager"
+          ],
+          "classes": [
+            {
+              "name": "WalletManager",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "loadWalletsFromEnv",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getKeypairs",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "hasWallets",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "loadWalletsFromEnv",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "getKeypairs",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "hasWallets",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 65
+            }
+          ],
+          "functions": [],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 25,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 52,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/pump-bot.ts",
+          "size": 30783,
+          "lines": 939,
+          "imports": [
+            "@solana/web3.js",
+            "ws",
+            "./auto-buyer",
+            "./core/priority-fee/manager",
+            "./trade-logger",
+            "./config",
+            "./core/pubkeys",
+            "@coral-xyz/borsh",
+            "dotenv"
+          ],
+          "exports": [
+            "PumpFunBot"
+          ],
+          "classes": [
+            {
+              "name": "PumpFunBot",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "extractFromLogs",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "cleanCache",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "start",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "stop",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "connectWebSocket",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "handleTokenDetection",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "launchWorker",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "processJob",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "passesFilters",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "processBuyResult",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "scheduleReconnect",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "startStatsLogging",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logCurrentStats",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "toFixed",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logFinalStats",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "updateFilters",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "cleanupSeenTokens",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "buildAndSendBuyTx",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getTransactionWithRetry",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "log",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "startPumpLogsSubscription",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getStats",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isRunning",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "extractFromLogs",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "cleanCache",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "connectWebSocket",
+                  "is_async": true,
+                  "visibility": "private"
+                },
+                {
+                  "name": "handleTokenDetection",
+                  "is_async": true,
+                  "visibility": "private"
+                },
+                {
+                  "name": "launchWorker",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "processJob",
+                  "is_async": true,
+                  "visibility": "private"
+                },
+                {
+                  "name": "passesFilters",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "processBuyResult",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "scheduleReconnect",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "startStatsLogging",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "logCurrentStats",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "logFinalStats",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "cleanupSeenTokens",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "buildAndSendBuyTx",
+                  "is_async": true,
+                  "visibility": "private"
+                },
+                {
+                  "name": "getTransactionWithRetry",
+                  "is_async": true,
+                  "visibility": "private"
+                },
+                {
+                  "name": "startPumpLogsSubscription",
+                  "is_async": true,
+                  "visibility": "private"
+                }
+              ],
+              "line_count": 866
+            }
+          ],
+          "functions": [],
+          "interfaces": [
+            "PumpPortalMessage",
+            "BotStats"
+          ],
+          "errors": [
+            {
+              "type": "missing_await",
+              "line": 509,
+              "match": "processJob().catch",
+              "description": "Potential missing await for async operation"
+            },
+            {
+              "type": "missing_await",
+              "line": 904,
+              "match": "processJob().catch",
+              "description": "Potential missing await for async operation"
+            },
+            {
+              "type": "console_log",
+              "line": 128,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 168,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 169,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 170,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 171,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 179,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 183,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 198,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 203,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 207,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 221,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 228,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 245,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 249,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 279,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 283,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 300,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 307,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 316,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 337,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 340,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 345,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 356,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 361,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 371,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 385,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 440,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 443,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 444,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 445,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 446,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 447,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 451,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 458,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 478,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 494,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 500,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 506,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 513,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 532,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 533,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 551,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 555,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 558,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 566,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 578,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 579,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 580,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 605,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 616,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 624,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 632,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 654,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 655,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 656,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 657,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 658,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 659,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 660,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 663,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 664,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 665,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 666,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 667,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 691,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 717,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 718,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 719,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 720,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 721,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 722,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 723,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 735,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 736,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 737,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 738,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 739,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 740,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 741,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 742,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 743,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 750,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 759,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 770,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 775,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 786,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 787,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 788,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 789,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 801,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 816,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 820,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 821,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 822,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 825,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 831,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 835,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 847,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 855,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 858,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 870,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 883,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 890,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 895,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 896,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 897,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 898,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 909,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 916,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/trade-logger.ts",
+          "size": 11044,
+          "lines": 322,
+          "imports": [
+            "fs",
+            "path"
+          ],
+          "exports": [
+            "TradeLogger"
+          ],
+          "classes": [
+            {
+              "name": "TradeLogger",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "getTimestamp",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "initializeLog",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logWalletInfo",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logTokenDetection",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logBuyStart",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logBuyStep",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logFees",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logBuyResult",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "logSessionSummary",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getLastPurchasedToken",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getLogFilePath",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "readLog",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "writeLog",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getTimestamp",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "initializeLog",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "readLog",
+                  "is_async": false,
+                  "visibility": "private"
+                },
+                {
+                  "name": "writeLog",
+                  "is_async": false,
+                  "visibility": "private"
+                }
+              ],
+              "line_count": 312
+            }
+          ],
+          "functions": [],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 41,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 53,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 81,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 82,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 83,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 85,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 87,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 123,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 124,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 125,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 148,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 150,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 153,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 173,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 174,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 176,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 178,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 231,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 232,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 234,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 237,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 240,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 243,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 245,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 272,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 273,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 274,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 275,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 276,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 277,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 278,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 279,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 280,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 281,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 282,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/auto-buyer.ts",
+          "size": 6619,
+          "lines": 211,
+          "imports": [
+            "@solana/web3.js",
+            "@solana/spl-token",
+            "bn.js",
+            "./core/pubkeys",
+            "./platforms/pumpfun/instruction-builder",
+            "./platforms/pumpfun/curve-manager",
+            "./core/priority-fee/manager",
+            "./platforms/pumpfun/curve-manager",
+            "./trade-logger",
+            "./config"
+          ],
+          "exports": [
+            "AutoBuyer"
+          ],
+          "classes": [
+            {
+              "name": "AutoBuyer",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "getDefaultConfig",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "executeBuy",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 146
+            }
+          ],
+          "functions": [],
+          "interfaces": [
+            "AutoBuyConfig",
+            "AutoBuyResult",
+            "TokenInfo"
+          ],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 98,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 174,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 189,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/connection.ts",
+          "size": 2060,
+          "lines": 66,
+          "imports": [
+            "@solana/web3.js",
+            "events",
+            "./config"
+          ],
+          "exports": [
+            "ConnectionManager"
+          ],
+          "classes": [
+            {
+              "name": "ConnectionManager",
+              "extends": "EventEmitter",
+              "methods": [
+                {
+                  "name": "getInstance",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getConnection",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "setEndpoint",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "disconnect",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "testConnection",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 56
+            }
+          ],
+          "functions": [],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 18,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 34,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 44,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 52,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/utils/account-validator.ts",
+          "size": 0,
+          "lines": 1,
+          "imports": [],
+          "exports": [],
+          "classes": [],
+          "functions": [],
+          "interfaces": [],
+          "errors": []
+        },
+        {
+          "path": "src/core/pubkeys.ts",
+          "size": 9682,
+          "lines": 297,
+          "imports": [
+            "@solana/web3.js",
+            "@solana/spl-token",
+            "../idl",
+            "../config"
+          ],
+          "exports": [
+            "LAMPORTS_PER_SOL",
+            "TOKEN_DECIMALS",
+            "SYSTEM_PROGRAM_ID",
+            "SPL_TOKEN_PROGRAM_ID",
+            "SPL_ASSOCIATED_TOKEN_PROGRAM_ID",
+            "SYSVAR_RENT_ID",
+            "PUMP_FUN_PROGRAM_ID",
+            "getCreatorVaultPda",
+            "AMM_PROGRAM_ID",
+            "PUMP_PROGRAM_ID",
+            "METADATA_PROGRAM_ID",
+            "PUMP_GLOBAL_VOLUME_ACCUMULATOR",
+            "PUMP_GLOBAL_ACCOUNT",
+            "PUMP_FEE_ACCOUNT",
+            "PUMP_EVENT_AUTHORITY",
+            "PUMP_FUN_GLOBAL",
+            "PUMP_FUN_FEE",
+            "PUMP_FUN_EVENT_AUTHORITY",
+            "findEventAuthorityPda",
+            "findBondingCurvePda",
+            "getCreatorVaultPdaPump",
+            "getCreatorVaultPdaAmm",
+            "getCreatorVaultAuthorityPda",
+            "getCreatorVaultAta",
+            "findCreatorVaultPda",
+            "findGlobalVolumeAccumulatorPda",
+            "findUserVolumeAccumulatorPda",
+            "getAssociatedBondingCurve",
+            "findMetadataPda",
+            "getAta",
+            "getPumpFunBuyAddresses",
+            "getRequiredAddressesForBuy"
+          ],
+          "classes": [],
+          "functions": [
+            "getCreatorVaultPda",
+            "getCreatorFromLog",
+            "findEventAuthorityPda",
+            "findBondingCurvePda",
+            "getCreatorVaultPdaPump",
+            "getCreatorVaultPdaAmm",
+            "getCreatorVaultAuthorityPda",
+            "getCreatorVaultAta",
+            "findCreatorVaultPda",
+            "findGlobalVolumeAccumulatorPda",
+            "findUserVolumeAccumulatorPda",
+            "getAssociatedBondingCurve",
+            "findMetadataPda",
+            "getAta",
+            "getPumpFunBuyAddresses",
+            "getRequiredAddressesForBuy"
+          ],
+          "interfaces": [],
+          "errors": []
+        },
+        {
+          "path": "src/platforms/pumpfun/index.ts",
+          "size": 0,
+          "lines": 1,
+          "imports": [],
+          "exports": [],
+          "classes": [],
+          "functions": [],
+          "interfaces": [],
+          "errors": []
+        },
+        {
+          "path": "src/platforms/pumpfun/instruction-builder.ts",
+          "size": 8980,
+          "lines": 240,
+          "imports": [
+            "@solana/web3.js",
+            "@solana/spl-token",
+            "bn.js"
+          ],
+          "exports": [
+            "PumpFunInstructionBuilder"
+          ],
+          "classes": [
+            {
+              "name": "PumpFunInstructionBuilder",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "createBuyInstruction",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "PDA",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "account",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "PDA",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "curve",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "token",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "account",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "PDA",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "PDA",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "PDA",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "buildBuyInstructionWithCreator",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "buildBuyInstruction",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getBuyDiscriminator",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 200
+            }
+          ],
+          "functions": [],
+          "interfaces": [
+            "BuyInstructionParams"
+          ],
+          "errors": []
+        },
+        {
+          "path": "src/platforms/pumpfun/curve-manager.ts",
+          "size": 5790,
+          "lines": 190,
+          "imports": [
+            "@solana/web3.js",
+            "bn.js",
+            "../../idl"
+          ],
+          "exports": [
+            "PumpFunCurveManager"
+          ],
+          "classes": [
+            {
+              "name": "PumpFunCurveManager",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "getBondingCurveState",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "decodeBondingCurveData",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "calculatePrice",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "calculateTokensOut",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "calculateSolOut",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "isCurveComplete",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getCurveProgress",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "validateState",
+                  "is_async": false,
+                  "visibility": "public"
+                },
+                {
+                  "name": "decodeBondingCurveData",
+                  "is_async": false,
+                  "visibility": "private"
+                }
+              ],
+              "line_count": 141
+            }
+          ],
+          "functions": [
+            "getBondingCurveStatus"
+          ],
+          "interfaces": [
+            "BondingCurveState",
+            "DecodedBondingCurve"
+          ],
+          "errors": []
+        },
+        {
+          "path": "src/core/priority-fee/manager.ts",
+          "size": 3550,
+          "lines": 104,
+          "imports": [
+            "@solana/web3.js",
+            "./dynamic-fee",
+            "./fixed-fee"
+          ],
+          "exports": [
+            "PriorityFeeManager"
+          ],
+          "classes": [
+            {
+              "name": "PriorityFeeManager",
+              "extends": null,
+              "methods": [
+                {
+                  "name": "calculatePriorityFee",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getBaseFee",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "getBaseFee",
+                  "is_async": true,
+                  "visibility": "private"
+                }
+              ],
+              "line_count": 95
+            }
+          ],
+          "functions": [],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 71,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 85,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 94,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            },
+            {
+              "type": "console_log",
+              "line": 100,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        },
+        {
+          "path": "src/core/priority-fee/fixed-fee.ts",
+          "size": 631,
+          "lines": 29,
+          "imports": [
+            "./dynamic-fee"
+          ],
+          "exports": [
+            "FixedPriorityFee"
+          ],
+          "classes": [
+            {
+              "name": "FixedPriorityFee",
+              "extends": "PriorityFeePlugin",
+              "methods": [
+                {
+                  "name": "getPriorityFee",
+                  "is_async": true,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 22
+            }
+          ],
+          "functions": [],
+          "interfaces": [],
+          "errors": []
+        },
+        {
+          "path": "src/core/priority-fee/dynamic-fee.ts",
+          "size": 2164,
+          "lines": 69,
+          "imports": [
+            "@solana/web3.js"
+          ],
+          "exports": [
+            "DynamicPriorityFee"
+          ],
+          "classes": [
+            {
+              "name": "PriorityFeePlugin",
+              "extends": null,
+              "methods": [],
+              "line_count": 6
+            },
+            {
+              "name": "DynamicPriorityFee",
+              "extends": "PriorityFeePlugin",
+              "methods": [
+                {
+                  "name": "getPriorityFee",
+                  "is_async": true,
+                  "visibility": "public"
+                },
+                {
+                  "name": "catch",
+                  "is_async": false,
+                  "visibility": "public"
+                }
+              ],
+              "line_count": 51
+            }
+          ],
+          "functions": [],
+          "interfaces": [],
+          "errors": [
+            {
+              "type": "console_log",
+              "line": 60,
+              "match": "console.log(",
+              "description": "Console.log found - should use proper logging"
+            }
+          ]
+        }
+      ],
+      "config_files": [
+        {
+          "name": ".env",
+          "path": "/root/solana-sniper-bot-v2/.env",
+          "size": 657,
+          "last_modified": 1756199750.895369
+        },
+        {
+          "name": "tsconfig.json",
+          "path": "/root/solana-sniper-bot-v2/tsconfig.json",
+          "size": 864,
+          "last_modified": 1756197972.2856648
+        },
+        {
+          "name": ".gitignore",
+          "path": "/root/solana-sniper-bot-v2/.gitignore",
+          "size": 54,
+          "last_modified": 1756195829.6096575
+        }
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@coral-xyz/anchor": "^0.31.1",
+          "@coral-xyz/borsh": "^0.31.1",
+          "@project-serum/anchor": "^0.26.0",
+          "@project-serum/borsh": "^0.2.5",
+          "@solana/buffer-layout": "^4.0.1",
+          "@solana/buffer-layout-utils": "^0.2.0",
+          "@solana/spl-token": "^0.4.13",
+          "@solana/web3.js": "^1.98.4",
+          "@types/bn.js": "^5.2.0",
+          "@types/bs58": "^5.0.0",
+          "bn.js": "^5.2.2",
+          "bs58": "^6.0.0",
+          "dotenv": "^17.2.1",
+          "node-telegram-bot-api": "^0.66.0",
+          "tsx": "^4.20.4",
+          "ws": "^8.13.0"
+        },
+        "devDependencies": {
+          "@types/node": "^24.3.0",
+          "@types/node-telegram-bot-api": "^0.64.10",
+          "@types/ws": "^8.5.5",
+          "ts-node": "^10.9.2",
+          "typescript": "^5.0.0"
+        }
+      },
+      "modules": {},
+      "exports": {}
+    }
+  },
+  "errors": [],
+  "performance": {
+    "compilation_performance": {
+      "status": "success",
+      "recommendations": [
+        "Consider using incremental compilation for faster builds"
+      ]
+    },
+    "runtime_performance": {},
+    "memory_usage": {},
+    "cpu_usage": {},
+    "recommendations": [
+      "Consider splitting large files: src/pump-bot.ts"
+    ]
+  },
+  "recommendations": [
+    "Low wallet balance (0.0060 SOL). Add more SOL for trading.",
+    "Fix 214 code quality issues found in analysis"
+  ],
+  "test_results": {
+    "environment": {
+      "env_file_exists": true,
+      "env_variables": {
+        "SOLANA_PRIVATE_KEY": {
+          "value": "1ihq9m1oxyA2oreV+v3waPtvb0pz0GlTw06ftZZz1/VoocBqQZXgoI64rqukPlCkBygXeX8DtHjLUYYNZTLioA==",
+          "line": 1
+        },
+        "TRADE_AMOUNT": {
+          "value": "0.0006",
+          "line": 2
+        },
+        "AUTO_TRADE_ENABLED": {
+          "value": "true",
+          "line": 3
+        },
+        "SIMULATION_MODE": {
+          "value": "false",
+          "line": 4
+        },
+        "DRY_RUN": {
+          "value": "false",
+          "line": 5
+        },
+        "MAX_TRADES_PER_DAY": {
+          "value": "1",
+          "line": 6
+        },
+        "MAX_CONCURRENT_WORKERS": {
+          "value": "1",
+          "line": 9
+        },
+        "RPC_HTTP_LIST": {
+          "value": "https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f",
+          "line": 12
+        },
+        "RPC_WS_URL": {
+          "value": "wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f",
+          "line": 13
+        },
+        "COMMITMENT_LEVEL": {
+          "value": "confirmed",
+          "line": 14
+        },
+        "MAX_SLIPPAGE": {
+          "value": "0.03",
+          "line": 17
+        },
+        "PRIORITY_FEE": {
+          "value": "0.001",
+          "line": 18
+        }
+      },
+      "missing_variables": [],
+      "invalid_values": []
+    },
+    "compilation": {
+      "success": true,
+      "returncode": 0,
+      "stdout": "\n> pumpfun-sniper-bot@1.0.0 prebuild\n> rm -rf dist\n\n\n> pumpfun-sniper-bot@1.0.0 build\n> tsc\n\n",
+      "stderr": "",
+      "duration": 1756200420.1802328
+    },
+    "wallet": {
+      "wallet_file_exists": true,
+      "private_key_valid": true,
+      "wallet_loaded": true,
+      "connection_test": true,
+      "balance_check": true,
+      "balance_sol": 0.00599,
+      "public_key": "83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF"
+    },
+    "rpc": {
+      "endpoints_tested": [
+        {
+          "url": "https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f",
+          "success": true,
+          "response_time": 155.98297119140625,
+          "error": null,
+          "block_height": 362605718
+        }
+      ],
+      "fastest_endpoint": "https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f",
+      "avg_response_time": 155.98297119140625,
+      "failed_endpoints": [],
+      "websocket_test": {
+        "success": true,
+        "connection_time": 190.0038719177246,
+        "error": "'NoneType' object has no attribute 'sock'"
+      },
+      "helius_performance": {
+        "api_key_valid": true,
+        "rate_limit_status": "unknown",
+        "enhanced_websocket": false,
+        "priority_fee_support": false,
+        "response_times": [
+          {
+            "method": "getSlot",
+            "time_ms": 152.27603912353516,
+            "success": true
+          },
+          {
+            "method": "getLatestBlockhash",
+            "time_ms": 317.14653968811035,
+            "success": true
+          },
+          {
+            "method": "getBalance",
+            "time_ms": 150.2702236175537,
+            "success": true
+          },
+          {
+            "method": "getAccountInfo",
+            "time_ms": 191.07580184936523,
+            "success": true
+          },
+          {
+            "method": "getProgramAccounts",
+            "time_ms": 161.27490997314453,
+            "success": true
+          }
+        ]
+      }
+    },
+    "startup": {
+      "process_started": true,
+      "startup_time": 1.2649595737457275,
+      "initialization_logs": [
+        {
+          "timestamp": 1756200422.965303,
+          "message": "[dotenv@17.2.1] injecting env (0) from .env -- tip: \u2699\ufe0f  override existing env vars with { override: true }"
+        },
+        {
+          "timestamp": 1756200422.9723341,
+          "message": ""
+        },
+        {
+          "timestamp": 1756200422.9723375,
+          "message": "============================================================"
+        },
+        {
+          "timestamp": 1756200422.9724402,
+          "message": "\ud83d\ude80 PUMP.FUN SNIPER BOT - CHAINSTACK ARCHITECTURE"
+        },
+        {
+          "timestamp": 1756200422.9725168,
+          "message": "============================================================"
+        },
+        {
+          "timestamp": 1756200422.9725895,
+          "message": "\ud83d\udce1 RPC Endpoint: https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f"
+        },
+        {
+          "timestamp": 1756200422.9726675,
+          "message": "\ud83d\udcb0 Position Size: 0.0006 SOL"
+        },
+        {
+          "timestamp": 1756200422.9727523,
+          "message": "\ud83d\udcca Max Slippage: 3.0%"
+        },
+        {
+          "timestamp": 1756200422.9728105,
+          "message": "\ud83d\udd04 Max Retries: 3"
+        },
+        {
+          "timestamp": 1756200422.9733286,
+          "message": "\ud83d\ude80 Priority Fees: Dynamic"
+        },
+        {
+          "timestamp": 1756200422.973475,
+          "message": "\u26a1 Max Priority Fee: 500000 microlamports"
+        },
+        {
+          "timestamp": 1756200422.9735487,
+          "message": "============================================================"
+        },
+        {
+          "timestamp": 1756200422.973551,
+          "message": ""
+        },
+        {
+          "timestamp": 1756200422.9738708,
+          "message": "\u001b[36m[2025-08-26T09:27:02.973Z] INFO:\u001b[0m \ud83d\udd0d Validating environment and configuration..."
+        },
+        {
+          "timestamp": 1756200422.9746263,
+          "message": "\u001b[32m[2025-08-26T09:27:02.974Z] SUCCESS:\u001b[0m Environment validation passed"
+        },
+        {
+          "timestamp": 1756200422.9747887,
+          "message": "\u001b[35m[2025-08-26T09:27:02.974Z] \u23f1\ufe0f  TIMING:\u001b[0m Environment Validation completed in 2.61ms"
+        },
+        {
+          "timestamp": 1756200422.9749033,
+          "message": "\u001b[36m[2025-08-26T09:27:02.974Z] INFO:\u001b[0m \ud83d\udd11 Loading wallet..."
+        },
+        {
+          "timestamp": 1756200422.9751878,
+          "message": "\u001b[36m[2025-08-26T09:27:02.975Z] INFO:\u001b[0m Loading wallet from environment variable..."
+        },
+        {
+          "timestamp": 1756200423.0941713,
+          "message": "\u001b[32m[2025-08-26T09:27:03.093Z] SUCCESS:\u001b[0m Wallet loaded successfully from environment: 83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF"
+        },
+        {
+          "timestamp": 1756200423.0941966,
+          "message": "\u001b[35m[2025-08-26T09:27:03.094Z] \u23f1\ufe0f  TIMING:\u001b[0m Wallet Loading completed in 119.32ms"
+        },
+        {
+          "timestamp": 1756200423.0942442,
+          "message": "\u001b[36m[2025-08-26T09:27:03.094Z] INFO:\u001b[0m \ufffd Initializing Solana connection..."
+        },
+        {
+          "timestamp": 1756200423.5170937,
+          "message": "\u001b[32m[2025-08-26T09:27:03.516Z] SUCCESS:\u001b[0m Connected to Solana RPC. Latest blockhash: 5EjKvtgy..."
+        },
+        {
+          "timestamp": 1756200423.520079,
+          "message": "\u001b[35m[2025-08-26T09:27:03.517Z] \u23f1\ufe0f  TIMING:\u001b[0m Connection Setup completed in 422.89ms"
+        },
+        {
+          "timestamp": 1756200423.520092,
+          "message": "\u001b[36m[2025-08-26T09:27:03.517Z] INFO:\u001b[0m \ud83d\udcb0 Checking wallet balance..."
+        },
+        {
+          "timestamp": 1756200423.5888228,
+          "message": "\u001b[32m[2025-08-26T09:27:03.588Z] SUCCESS:\u001b[0m Wallet balance: 0.0060 SOL"
+        },
+        {
+          "timestamp": 1756200423.5888562,
+          "message": "\u001b[35m[2025-08-26T09:27:03.588Z] \u23f1\ufe0f  TIMING:\u001b[0m Balance Check completed in 71.61ms"
+        },
+        {
+          "timestamp": 1756200423.5888622,
+          "message": "\u001b[36m[2025-08-26T09:27:03.588Z] INFO:\u001b[0m \ud83d\ude80 Initializing Priority Fee Manager..."
+        },
+        {
+          "timestamp": 1756200423.5891814,
+          "message": "\u001b[32m[2025-08-26T09:27:03.589Z] SUCCESS:\u001b[0m Priority Fee Manager initialized"
+        },
+        {
+          "timestamp": 1756200423.58925,
+          "message": "\u001b[35m[2025-08-26T09:27:03.589Z] \u23f1\ufe0f  TIMING:\u001b[0m Priority Fee Setup completed in 0.32ms"
+        },
+        {
+          "timestamp": 1756200423.5893261,
+          "message": "\u001b[36m[2025-08-26T09:27:03.589Z] INFO:\u001b[0m \ud83e\udd16 Initializing PumpFunBot..."
+        },
+        {
+          "timestamp": 1756200423.591159,
+          "message": "\ud83d\udcdd Trade log initialized: /root/solana-sniper-bot-v2/trade-log-2025-08-26T09-27-03-589Z.json"
+        },
+        {
+          "timestamp": 1756200423.5911784,
+          "message": "\ud83c\udfd7\ufe0f Worker Pool Configuration: 1 max workers (from ENV: 1)"
+        },
+        {
+          "timestamp": 1756200423.5925484,
+          "message": "\ud83d\udcb3 Wallet logged: 83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF (0.000000 SOL)"
+        },
+        {
+          "timestamp": 1756200423.5926626,
+          "message": "\ud83e\udd16 PumpFunBot initialized"
+        },
+        {
+          "timestamp": 1756200423.592803,
+          "message": "\ud83d\udce1 Endpoint: https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f"
+        },
+        {
+          "timestamp": 1756200423.5930493,
+          "message": "\ud83d\udc5b Wallet: 83STN1WobnBtZZ6TCbkDswXdQtXAfANo2qbjk4gBXwAF"
+        },
+        {
+          "timestamp": 1756200423.5931034,
+          "message": "\ud83d\udcb0 Buy Amount: 0.0006 SOL"
+        },
+        {
+          "timestamp": 1756200423.6645923,
+          "message": "\u001b[35m[2025-08-26T09:27:03.664Z] \u23f1\ufe0f  TIMING:\u001b[0m Bot Initialization completed in 75.15ms"
+        },
+        {
+          "timestamp": 1756200423.6648407,
+          "message": "\u001b[36m[2025-08-26T09:27:03.664Z] INFO:\u001b[0m \ufffd Starting PumpFun Sniper Bot..."
+        },
+        {
+          "timestamp": 1756200423.6652248,
+          "message": "\ud83d\ude80 Starting PumpFun Sniper Bot..."
+        },
+        {
+          "timestamp": 1756200423.6654503,
+          "message": "\ud83d\udce1 Connecting to PumpPortal WebSocket..."
+        },
+        {
+          "timestamp": 1756200423.670859,
+          "message": "\ud83d\udce1 Starting pump.fun program logs subscription..."
+        },
+        {
+          "timestamp": 1756200423.6741273,
+          "message": "\u2705 Pump.fun logs subscription started (ID: 0)"
+        },
+        {
+          "timestamp": 1756200423.674472,
+          "message": "\u2705 Bot started successfully! Waiting for new tokens..."
+        },
+        {
+          "timestamp": 1756200423.6745687,
+          "message": "\u001b[35m[2025-08-26T09:27:03.674Z] \u23f1\ufe0f  TIMING:\u001b[0m Total Startup completed in 702.38ms"
+        },
+        {
+          "timestamp": 1756200423.674635,
+          "message": "\u001b[32m[2025-08-26T09:27:03.674Z] SUCCESS:\u001b[0m \ud83c\udfaf Bot is now active and monitoring for new tokens!"
+        }
+      ],
+      "errors": [
+        {
+          "timestamp": 1756200438.3639026,
+          "error": "\u26a0\ufe0f Could not extract creator for mint 851J2WmMWgGx9GUnqrL9rkhUzZaYwXvUFXcEqsCbpump after 3 attempts."
+        },
+        {
+          "timestamp": 1756200438.8950956,
+          "error": "\u274c \u062e\u0637\u0627 \u062f\u0631 executeBuy: SendTransactionError: Simulation failed."
+        },
+        {
+          "timestamp": 1756200438.8951056,
+          "error": "Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6."
+        },
+        {
+          "timestamp": 1756200438.895107,
+          "error": "Logs:"
+        },
+        {
+          "timestamp": 1756200438.8951092,
+          "error": "["
+        },
+        {
+          "timestamp": 1756200438.8951123,
+          "error": "\"Program log: Instruction: Buy\","
+        },
+        {
+          "timestamp": 1756200438.895114,
+          "error": "\"Program 11111111111111111111111111111111 invoke [2]\","
+        },
+        {
+          "timestamp": 1756200438.8951156,
+          "error": "\"Program 11111111111111111111111111111111 success\","
+        },
+        {
+          "timestamp": 1756200438.8951168,
+          "error": "\"Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.\","
+        },
+        {
+          "timestamp": 1756200438.8951178,
+          "error": "\"Program log: Left:\","
+        },
+        {
+          "timestamp": 1756200438.8951182,
+          "error": "\"Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa\","
+        },
+        {
+          "timestamp": 1756200438.8951197,
+          "error": "\"Program log: Right:\","
+        },
+        {
+          "timestamp": 1756200438.8951201,
+          "error": "\"Program log: 63ctZTuWzNZuYDr2w3Q5uKyjUjTh6eYPZQem7TbaW17N\","
+        },
+        {
+          "timestamp": 1756200438.8951209,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 35330 of 179393 compute units\","
+        },
+        {
+          "timestamp": 1756200438.8951228,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6\""
+        },
+        {
+          "timestamp": 1756200438.8951232,
+          "error": "]."
+        },
+        {
+          "timestamp": 1756200438.895124,
+          "error": "Catch the `SendTransactionError` and call `getLogs()` on it for full details."
+        },
+        {
+          "timestamp": 1756200438.8951252,
+          "error": "at Connection.sendEncodedTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)"
+        },
+        {
+          "timestamp": 1756200438.8951268,
+          "error": "at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
+        },
+        {
+          "timestamp": 1756200438.8951273,
+          "error": "at async Connection.sendRawTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)"
+        },
+        {
+          "timestamp": 1756200438.895128,
+          "error": "at async Connection.sendTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8130:14)"
+        },
+        {
+          "timestamp": 1756200438.8951287,
+          "error": "at async AutoBuyer.executeBuy (/root/solana-sniper-bot-v2/dist/auto-buyer.js:85:31)"
+        },
+        {
+          "timestamp": 1756200438.8951297,
+          "error": "at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:471:24) {"
+        },
+        {
+          "timestamp": 1756200438.8951304,
+          "error": "signature: '',"
+        },
+        {
+          "timestamp": 1756200438.895131,
+          "error": "transactionMessage: 'Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6',"
+        },
+        {
+          "timestamp": 1756200438.8951323,
+          "error": "transactionLogs: ["
+        },
+        {
+          "timestamp": 1756200438.8951335,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200438.895134,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200438.8951344,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200438.895135,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200438.8951354,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]',"
+        },
+        {
+          "timestamp": 1756200438.895136,
+          "error": "'Program log: Create',"
+        },
+        {
+          "timestamp": 1756200438.8951368,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200438.8951375,
+          "error": "'Program log: Instruction: GetAccountDataSize',"
+        },
+        {
+          "timestamp": 1756200438.8951385,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1569 of 194333 compute units',"
+        },
+        {
+          "timestamp": 1756200438.895139,
+          "error": "'Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=',"
+        },
+        {
+          "timestamp": 1756200438.8951397,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200438.8951402,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200438.8951406,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200438.8951414,
+          "error": "'Program log: Initialize the associated token account',"
+        },
+        {
+          "timestamp": 1756200438.8951418,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200438.8951476,
+          "error": "'Program log: Instruction: InitializeImmutableOwner',"
+        },
+        {
+          "timestamp": 1756200438.8951507,
+          "error": "'Program log: Please upgrade to SPL Token 2022 for immutable owner support',"
+        },
+        {
+          "timestamp": 1756200438.8951511,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1405 of 187746 compute units',"
+        },
+        {
+          "timestamp": 1756200438.8951516,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200438.895152,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200438.8951526,
+          "error": "'Program log: Instruction: InitializeAccount3',"
+        },
+        {
+          "timestamp": 1756200438.8951535,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 4188 of 183864 compute units',"
+        },
+        {
+          "timestamp": 1756200438.8951538,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200438.8951545,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20307 of 199700 compute units',"
+        },
+        {
+          "timestamp": 1756200438.8951547,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success',"
+        },
+        {
+          "timestamp": 1756200438.8951552,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]',"
+        },
+        {
+          "timestamp": 1756200438.8951557,
+          "error": "'Program log: Instruction: Buy',"
+        },
+        {
+          "timestamp": 1756200438.8951578,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200438.895158,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200438.8951588,
+          "error": "'Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.',"
+        },
+        {
+          "timestamp": 1756200438.8951592,
+          "error": "'Program log: Left:',"
+        },
+        {
+          "timestamp": 1756200438.8951597,
+          "error": "'Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa',"
+        },
+        {
+          "timestamp": 1756200438.8951604,
+          "error": "'Program log: Right:',"
+        },
+        {
+          "timestamp": 1756200438.8951612,
+          "error": "'Program log: 63ctZTuWzNZuYDr2w3Q5uKyjUjTh6eYPZQem7TbaW17N',"
+        },
+        {
+          "timestamp": 1756200438.8951616,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 35330 of 179393 compute units',"
+        },
+        {
+          "timestamp": 1756200438.8951623,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6'"
+        },
+        {
+          "timestamp": 1756200438.8951628,
+          "error": "]"
+        },
+        {
+          "timestamp": 1756200438.8951633,
+          "error": "}"
+        },
+        {
+          "timestamp": 1756200439.355485,
+          "error": "\u26a0\ufe0f Could not extract creator for mint 7vBaP29ekz2KqTrM25WAdQKnffYaVCmE1M9GdQyepump after 3 attempts."
+        },
+        {
+          "timestamp": 1756200439.7783277,
+          "error": "\u274c \u062e\u0637\u0627 \u062f\u0631 executeBuy: SendTransactionError: Simulation failed."
+        },
+        {
+          "timestamp": 1756200439.7783358,
+          "error": "Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6."
+        },
+        {
+          "timestamp": 1756200439.778337,
+          "error": "Logs:"
+        },
+        {
+          "timestamp": 1756200439.7783377,
+          "error": "["
+        },
+        {
+          "timestamp": 1756200439.7783394,
+          "error": "\"Program log: Instruction: Buy\","
+        },
+        {
+          "timestamp": 1756200439.7783408,
+          "error": "\"Program 11111111111111111111111111111111 invoke [2]\","
+        },
+        {
+          "timestamp": 1756200439.7783418,
+          "error": "\"Program 11111111111111111111111111111111 success\","
+        },
+        {
+          "timestamp": 1756200439.7783434,
+          "error": "\"Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.\","
+        },
+        {
+          "timestamp": 1756200439.778344,
+          "error": "\"Program log: Left:\","
+        },
+        {
+          "timestamp": 1756200439.7783458,
+          "error": "\"Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa\","
+        },
+        {
+          "timestamp": 1756200439.7783465,
+          "error": "\"Program log: Right:\","
+        },
+        {
+          "timestamp": 1756200439.7783473,
+          "error": "\"Program log: GzS33dm2qww83SAovp18CJXQUjVFMnnnbgKQRuX4S27B\","
+        },
+        {
+          "timestamp": 1756200439.7783532,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 30830 of 179393 compute units\","
+        },
+        {
+          "timestamp": 1756200439.7783537,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6\""
+        },
+        {
+          "timestamp": 1756200439.7783542,
+          "error": "]."
+        },
+        {
+          "timestamp": 1756200439.778355,
+          "error": "Catch the `SendTransactionError` and call `getLogs()` on it for full details."
+        },
+        {
+          "timestamp": 1756200439.778356,
+          "error": "at Connection.sendEncodedTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)"
+        },
+        {
+          "timestamp": 1756200439.7783575,
+          "error": "at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
+        },
+        {
+          "timestamp": 1756200439.778358,
+          "error": "at async Connection.sendRawTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)"
+        },
+        {
+          "timestamp": 1756200439.7783587,
+          "error": "at async Connection.sendTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8130:14)"
+        },
+        {
+          "timestamp": 1756200439.7783597,
+          "error": "at async AutoBuyer.executeBuy (/root/solana-sniper-bot-v2/dist/auto-buyer.js:85:31)"
+        },
+        {
+          "timestamp": 1756200439.7783604,
+          "error": "at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:471:24) {"
+        },
+        {
+          "timestamp": 1756200439.778361,
+          "error": "signature: '',"
+        },
+        {
+          "timestamp": 1756200439.7783616,
+          "error": "transactionMessage: 'Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6',"
+        },
+        {
+          "timestamp": 1756200439.7783623,
+          "error": "transactionLogs: ["
+        },
+        {
+          "timestamp": 1756200439.7783632,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200439.7783637,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200439.7783644,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200439.778365,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200439.7783654,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]',"
+        },
+        {
+          "timestamp": 1756200439.7783659,
+          "error": "'Program log: Create',"
+        },
+        {
+          "timestamp": 1756200439.7783666,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200439.7783673,
+          "error": "'Program log: Instruction: GetAccountDataSize',"
+        },
+        {
+          "timestamp": 1756200439.7783678,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1569 of 194333 compute units',"
+        },
+        {
+          "timestamp": 1756200439.7783682,
+          "error": "'Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=',"
+        },
+        {
+          "timestamp": 1756200439.7783716,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200439.7783723,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200439.7783728,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200439.7783735,
+          "error": "'Program log: Initialize the associated token account',"
+        },
+        {
+          "timestamp": 1756200439.778374,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200439.7783744,
+          "error": "'Program log: Instruction: InitializeImmutableOwner',"
+        },
+        {
+          "timestamp": 1756200439.7783773,
+          "error": "'Program log: Please upgrade to SPL Token 2022 for immutable owner support',"
+        },
+        {
+          "timestamp": 1756200439.7783778,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1405 of 187746 compute units',"
+        },
+        {
+          "timestamp": 1756200439.7783785,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200439.7783787,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200439.7783792,
+          "error": "'Program log: Instruction: InitializeAccount3',"
+        },
+        {
+          "timestamp": 1756200439.7783797,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 4188 of 183864 compute units',"
+        },
+        {
+          "timestamp": 1756200439.7783804,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200439.7783806,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20307 of 199700 compute units',"
+        },
+        {
+          "timestamp": 1756200439.778381,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success',"
+        },
+        {
+          "timestamp": 1756200439.7783816,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]',"
+        },
+        {
+          "timestamp": 1756200439.778382,
+          "error": "'Program log: Instruction: Buy',"
+        },
+        {
+          "timestamp": 1756200439.7783828,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200439.7783833,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200439.778384,
+          "error": "'Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.',"
+        },
+        {
+          "timestamp": 1756200439.778385,
+          "error": "'Program log: Left:',"
+        },
+        {
+          "timestamp": 1756200439.7783854,
+          "error": "'Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa',"
+        },
+        {
+          "timestamp": 1756200439.778386,
+          "error": "'Program log: Right:',"
+        },
+        {
+          "timestamp": 1756200439.7783864,
+          "error": "'Program log: GzS33dm2qww83SAovp18CJXQUjVFMnnnbgKQRuX4S27B',"
+        },
+        {
+          "timestamp": 1756200439.7783873,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 30830 of 179393 compute units',"
+        },
+        {
+          "timestamp": 1756200439.7783883,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6'"
+        },
+        {
+          "timestamp": 1756200439.7783887,
+          "error": "]"
+        },
+        {
+          "timestamp": 1756200439.7783895,
+          "error": "}"
+        },
+        {
+          "timestamp": 1756200446.4447749,
+          "error": "\u26a0\ufe0f Could not extract creator for mint 57y9qXifMhxZQWvdzPTVNBnhvK9MmANw6aMhexawpump after 3 attempts."
+        },
+        {
+          "timestamp": 1756200446.9382472,
+          "error": "\u274c \u062e\u0637\u0627 \u062f\u0631 executeBuy: SendTransactionError: Simulation failed."
+        },
+        {
+          "timestamp": 1756200446.938258,
+          "error": "Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6."
+        },
+        {
+          "timestamp": 1756200446.9382715,
+          "error": "Logs:"
+        },
+        {
+          "timestamp": 1756200446.9382725,
+          "error": "["
+        },
+        {
+          "timestamp": 1756200446.9382741,
+          "error": "\"Program log: Instruction: Buy\","
+        },
+        {
+          "timestamp": 1756200446.9382756,
+          "error": "\"Program 11111111111111111111111111111111 invoke [2]\","
+        },
+        {
+          "timestamp": 1756200446.9382768,
+          "error": "\"Program 11111111111111111111111111111111 success\","
+        },
+        {
+          "timestamp": 1756200446.9382782,
+          "error": "\"Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.\","
+        },
+        {
+          "timestamp": 1756200446.9382787,
+          "error": "\"Program log: Left:\","
+        },
+        {
+          "timestamp": 1756200446.938282,
+          "error": "\"Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa\","
+        },
+        {
+          "timestamp": 1756200446.9382825,
+          "error": "\"Program log: Right:\","
+        },
+        {
+          "timestamp": 1756200446.938283,
+          "error": "\"Program log: 3rYL1Uvuzz9fw2kTkwJNUpMcuqhc3kkpTfgQopZ9H7kJ\","
+        },
+        {
+          "timestamp": 1756200446.9382832,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 39830 of 179393 compute units\","
+        },
+        {
+          "timestamp": 1756200446.938284,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6\""
+        },
+        {
+          "timestamp": 1756200446.9382844,
+          "error": "]."
+        },
+        {
+          "timestamp": 1756200446.9382849,
+          "error": "Catch the `SendTransactionError` and call `getLogs()` on it for full details."
+        },
+        {
+          "timestamp": 1756200446.9382856,
+          "error": "at Connection.sendEncodedTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)"
+        },
+        {
+          "timestamp": 1756200446.9382868,
+          "error": "at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
+        },
+        {
+          "timestamp": 1756200446.9382873,
+          "error": "at async Connection.sendRawTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)"
+        },
+        {
+          "timestamp": 1756200446.9382882,
+          "error": "at async Connection.sendTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8130:14)"
+        },
+        {
+          "timestamp": 1756200446.9382896,
+          "error": "at async AutoBuyer.executeBuy (/root/solana-sniper-bot-v2/dist/auto-buyer.js:85:31)"
+        },
+        {
+          "timestamp": 1756200446.93829,
+          "error": "at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:471:24) {"
+        },
+        {
+          "timestamp": 1756200446.9382904,
+          "error": "signature: '',"
+        },
+        {
+          "timestamp": 1756200446.9382913,
+          "error": "transactionMessage: 'Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6',"
+        },
+        {
+          "timestamp": 1756200446.9382915,
+          "error": "transactionLogs: ["
+        },
+        {
+          "timestamp": 1756200446.938292,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200446.9382925,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200446.938293,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200446.9382932,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200446.9382937,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]',"
+        },
+        {
+          "timestamp": 1756200446.9382968,
+          "error": "'Program log: Create',"
+        },
+        {
+          "timestamp": 1756200446.9382973,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200446.9382975,
+          "error": "'Program log: Instruction: GetAccountDataSize',"
+        },
+        {
+          "timestamp": 1756200446.9382982,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1569 of 194333 compute units',"
+        },
+        {
+          "timestamp": 1756200446.9382987,
+          "error": "'Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=',"
+        },
+        {
+          "timestamp": 1756200446.938299,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200446.9382997,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200446.9383,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200446.9383004,
+          "error": "'Program log: Initialize the associated token account',"
+        },
+        {
+          "timestamp": 1756200446.9383008,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200446.938301,
+          "error": "'Program log: Instruction: InitializeImmutableOwner',"
+        },
+        {
+          "timestamp": 1756200446.9383018,
+          "error": "'Program log: Please upgrade to SPL Token 2022 for immutable owner support',"
+        },
+        {
+          "timestamp": 1756200446.938302,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1405 of 187746 compute units',"
+        },
+        {
+          "timestamp": 1756200446.9383025,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200446.938303,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200446.9383035,
+          "error": "'Program log: Instruction: InitializeAccount3',"
+        },
+        {
+          "timestamp": 1756200446.9383037,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 4188 of 183864 compute units',"
+        },
+        {
+          "timestamp": 1756200446.9383042,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200446.9383075,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20307 of 199700 compute units',"
+        },
+        {
+          "timestamp": 1756200446.9383078,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success',"
+        },
+        {
+          "timestamp": 1756200446.9383082,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]',"
+        },
+        {
+          "timestamp": 1756200446.938309,
+          "error": "'Program log: Instruction: Buy',"
+        },
+        {
+          "timestamp": 1756200446.9383094,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200446.93831,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200446.9383104,
+          "error": "'Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.',"
+        },
+        {
+          "timestamp": 1756200446.9383109,
+          "error": "'Program log: Left:',"
+        },
+        {
+          "timestamp": 1756200446.938311,
+          "error": "'Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa',"
+        },
+        {
+          "timestamp": 1756200446.9383116,
+          "error": "'Program log: Right:',"
+        },
+        {
+          "timestamp": 1756200446.938312,
+          "error": "'Program log: 3rYL1Uvuzz9fw2kTkwJNUpMcuqhc3kkpTfgQopZ9H7kJ',"
+        },
+        {
+          "timestamp": 1756200446.9383125,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 39830 of 179393 compute units',"
+        },
+        {
+          "timestamp": 1756200446.9383166,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6'"
+        },
+        {
+          "timestamp": 1756200446.9383168,
+          "error": "]"
+        },
+        {
+          "timestamp": 1756200446.9383175,
+          "error": "}"
+        },
+        {
+          "timestamp": 1756200450.1640828,
+          "error": "\u26a0\ufe0f Could not extract creator for mint CyK1R9no4QT9E4Hz4ZqNvSENZNYTsW1UppgmzWeMpump after 3 attempts."
+        },
+        {
+          "timestamp": 1756200450.5764277,
+          "error": "\u274c \u062e\u0637\u0627 \u062f\u0631 executeBuy: SendTransactionError: Simulation failed."
+        },
+        {
+          "timestamp": 1756200450.5764368,
+          "error": "Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6."
+        },
+        {
+          "timestamp": 1756200450.5764382,
+          "error": "Logs:"
+        },
+        {
+          "timestamp": 1756200450.5764587,
+          "error": "["
+        },
+        {
+          "timestamp": 1756200450.5764604,
+          "error": "\"Program log: Instruction: Buy\","
+        },
+        {
+          "timestamp": 1756200450.576462,
+          "error": "\"Program 11111111111111111111111111111111 invoke [2]\","
+        },
+        {
+          "timestamp": 1756200450.5764632,
+          "error": "\"Program 11111111111111111111111111111111 success\","
+        },
+        {
+          "timestamp": 1756200450.5764642,
+          "error": "\"Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.\","
+        },
+        {
+          "timestamp": 1756200450.5764663,
+          "error": "\"Program log: Left:\","
+        },
+        {
+          "timestamp": 1756200450.576467,
+          "error": "\"Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa\","
+        },
+        {
+          "timestamp": 1756200450.5764675,
+          "error": "\"Program log: Right:\","
+        },
+        {
+          "timestamp": 1756200450.576468,
+          "error": "\"Program log: HdomfNAQJqea5JMbT5sVBYjfsZjxBAy8tv2fBjzWHLZr\","
+        },
+        {
+          "timestamp": 1756200450.5764716,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 33830 of 179393 compute units\","
+        },
+        {
+          "timestamp": 1756200450.576475,
+          "error": "\"Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6\""
+        },
+        {
+          "timestamp": 1756200450.5764754,
+          "error": "]."
+        },
+        {
+          "timestamp": 1756200450.5764759,
+          "error": "Catch the `SendTransactionError` and call `getLogs()` on it for full details."
+        },
+        {
+          "timestamp": 1756200450.5764766,
+          "error": "at Connection.sendEncodedTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)"
+        },
+        {
+          "timestamp": 1756200450.576478,
+          "error": "at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
+        },
+        {
+          "timestamp": 1756200450.5764785,
+          "error": "at async Connection.sendRawTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)"
+        },
+        {
+          "timestamp": 1756200450.5764792,
+          "error": "at async Connection.sendTransaction (/root/solana-sniper-bot-v2/node_modules/@solana/web3.js/lib/index.cjs.js:8130:14)"
+        },
+        {
+          "timestamp": 1756200450.5764837,
+          "error": "at async AutoBuyer.executeBuy (/root/solana-sniper-bot-v2/dist/auto-buyer.js:85:31)"
+        },
+        {
+          "timestamp": 1756200450.5764847,
+          "error": "at async PumpFunBot.processJob (/root/solana-sniper-bot-v2/dist/pump-bot.js:471:24) {"
+        },
+        {
+          "timestamp": 1756200450.5764852,
+          "error": "signature: '',"
+        },
+        {
+          "timestamp": 1756200450.5764885,
+          "error": "transactionMessage: 'Transaction simulation failed: Error processing Instruction 3: custom program error: 0x7d6',"
+        },
+        {
+          "timestamp": 1756200450.576489,
+          "error": "transactionLogs: ["
+        },
+        {
+          "timestamp": 1756200450.5764892,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200450.5764897,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200450.5764902,
+          "error": "'Program ComputeBudget111111111111111111111111111111 invoke [1]',"
+        },
+        {
+          "timestamp": 1756200450.5764904,
+          "error": "'Program ComputeBudget111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200450.576491,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]',"
+        },
+        {
+          "timestamp": 1756200450.5764914,
+          "error": "'Program log: Create',"
+        },
+        {
+          "timestamp": 1756200450.5764918,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200450.5764923,
+          "error": "'Program log: Instruction: GetAccountDataSize',"
+        },
+        {
+          "timestamp": 1756200450.5764928,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1569 of 194333 compute units',"
+        },
+        {
+          "timestamp": 1756200450.5764933,
+          "error": "'Program return: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA pQAAAAAAAAA=',"
+        },
+        {
+          "timestamp": 1756200450.5764935,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200450.576494,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200450.5764942,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200450.576495,
+          "error": "'Program log: Initialize the associated token account',"
+        },
+        {
+          "timestamp": 1756200450.5764954,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200450.576496,
+          "error": "'Program log: Instruction: InitializeImmutableOwner',"
+        },
+        {
+          "timestamp": 1756200450.5764961,
+          "error": "'Program log: Please upgrade to SPL Token 2022 for immutable owner support',"
+        },
+        {
+          "timestamp": 1756200450.5764966,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 1405 of 187746 compute units',"
+        },
+        {
+          "timestamp": 1756200450.576497,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200450.5764973,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]',"
+        },
+        {
+          "timestamp": 1756200450.576498,
+          "error": "'Program log: Instruction: InitializeAccount3',"
+        },
+        {
+          "timestamp": 1756200450.5764983,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 4188 of 183864 compute units',"
+        },
+        {
+          "timestamp": 1756200450.5764987,
+          "error": "'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success',"
+        },
+        {
+          "timestamp": 1756200450.5764992,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20307 of 199700 compute units',"
+        },
+        {
+          "timestamp": 1756200450.5764995,
+          "error": "'Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success',"
+        },
+        {
+          "timestamp": 1756200450.5765,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]',"
+        },
+        {
+          "timestamp": 1756200450.5765002,
+          "error": "'Program log: Instruction: Buy',"
+        },
+        {
+          "timestamp": 1756200450.576501,
+          "error": "'Program 11111111111111111111111111111111 invoke [2]',"
+        },
+        {
+          "timestamp": 1756200450.5765038,
+          "error": "'Program 11111111111111111111111111111111 success',"
+        },
+        {
+          "timestamp": 1756200450.5765052,
+          "error": "'Program log: AnchorError caused by account: creator_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.',"
+        },
+        {
+          "timestamp": 1756200450.5765057,
+          "error": "'Program log: Left:',"
+        },
+        {
+          "timestamp": 1756200450.576506,
+          "error": "'Program log: 8fV7QVtbog6tybuw2FEsBxrd3nRcDEWnH7gtEuYEo5Sa',"
+        },
+        {
+          "timestamp": 1756200450.5765064,
+          "error": "'Program log: Right:',"
+        },
+        {
+          "timestamp": 1756200450.5765066,
+          "error": "'Program log: HdomfNAQJqea5JMbT5sVBYjfsZjxBAy8tv2fBjzWHLZr',"
+        },
+        {
+          "timestamp": 1756200450.576507,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P consumed 33830 of 179393 compute units',"
+        },
+        {
+          "timestamp": 1756200450.5765102,
+          "error": "'Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P failed: custom program error: 0x7d6'"
+        },
+        {
+          "timestamp": 1756200450.5765104,
+          "error": "]"
+        },
+        {
+          "timestamp": 1756200450.5765111,
+          "error": "}"
+        }
+      ],
+      "graceful_shutdown": true
+    },
+    "real_time_performance": {
+      "monitoring_duration": 60,
+      "websocket_stability": true,
+      "memory_usage": [],
+      "token_detection_rate": 9.0,
+      "response_times": [],
+      "error_count": 17,
+      "success_metrics": {
+        "uptime_percentage": 100,
+        "tokens_per_minute": 9.0,
+        "error_rate": 17.0,
+        "overall_health": "needs_attention"
+      },
+      "errors": [
+        {
+          "timestamp": 1756200457.9698954,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200463.4907148,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200472.8508372,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200473.5783532,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200473.9440663,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200474.314976,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200474.6776278,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200480.039171,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200480.6366842,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        },
+        {
+          "timestamp": 1756200482.180338,
+          "message": "\u26a0\ufe0f Failed to extract token info from logs"
+        }
+      ]
+    }
+  }
+}

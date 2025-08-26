@@ -14,9 +14,9 @@ const getEnvBoolean = (key, defaultValue) => process.env[key] ? process.env[key]
 exports.PROGRAM_ID = new web3_js_1.PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
 exports.BONDING_CURVE_PROGRAM = new web3_js_1.PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
 exports.POOL_DISCRIMINATOR = Buffer.from([99, 117, 114, 118, 101, 95, 112, 111]); // curve_pool
-// Real-Time Connection Setup
-const RPC_URL = 'https://api.mainnet-beta.solana.com'; // یا QuickNode رایگان
-const WS_URL = 'wss://api.mainnet-beta.solana.com'; // برای real-time
+// Real-Time Connection Setup - از environment variable خوانده می‌شود
+const RPC_URL = getEnvVar('RPC_HTTP_LIST', 'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f').split(',')[0];
+const WS_URL = getEnvVar('RPC_WS_URL', 'wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f');
 exports.connection = new web3_js_1.Connection(RPC_URL, {
     wsEndpoint: WS_URL,
     commitment: 'processed', // سریع‌تر برای logs
@@ -39,18 +39,10 @@ const RPC_PROVIDERS = {
 };
 // 📊 Main Configuration - Environment-driven with Smart Defaults
 exports.CONFIG = {
-    // 🌐 Network Settings
-    RPC_HTTP_LIST: [
-        getEnvVar('RPC_HTTP_URL_1', 'https://api.mainnet-beta.solana.com'),
-        getEnvVar('RPC_HTTP_URL_2', 'https://solana-api.projectserum.com'),
-        getEnvVar('RPC_HTTP_URL_3', 'https://rpc.ankr.com/solana')
-    ],
-    RPC_WSS_LIST: [
-        getEnvVar('RPC_WS_URL_1', 'wss://api.mainnet-beta.solana.com'),
-        getEnvVar('RPC_WS_URL_2', 'wss://solana-api.projectserum.com'),
-        getEnvVar('RPC_WS_URL_3', 'wss://rpc.ankr.com/solana')
-    ],
-    RPC_URL: getEnvVar('SOLANA_RPC_URL', 'https://api.mainnet-beta.solana.com'),
+    // 🌐 Network Settings - از environment variables خوانده می‌شود
+    RPC_HTTP_LIST: getEnvVar('RPC_HTTP_LIST', 'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f').split(','),
+    RPC_WSS_LIST: getEnvVar('RPC_WS_URL', 'wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f').split(','),
+    RPC_URL: getEnvVar('RPC_HTTP_LIST', 'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f').split(',')[0],
     // 🔐 Security Settings
     PRIVATE_KEY_ENV_NAME: 'SOLANA_PRIVATE_KEY',
     LOCAL_ONLY: getEnvBoolean('LOCAL_ONLY', false),

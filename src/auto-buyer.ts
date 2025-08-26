@@ -1,12 +1,10 @@
 import { Connection, PublicKey, Keypair, Transaction, VersionedTransaction, TransactionMessage, SystemProgram, SYSVAR_RENT_PUBKEY, ComputeBudgetProgram, TransactionInstruction } from '@solana/web3.js';
 import { createAssociatedTokenAccountInstruction, getAssociatedTokenAddress, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import BN from 'bn.js';
-import { 
-  PumpFunInstructionBuilder,
-  PumpFunCurveManager,
-  getRequiredAddressesForBuy,
-  PriorityFeeManager
-} from './';
+import { getRequiredAddressesForBuy } from './core/pubkeys';
+import { PumpFunInstructionBuilder } from './platforms/pumpfun/instruction-builder';
+import { PumpFunCurveManager } from './platforms/pumpfun/curve-manager';
+import { PriorityFeeManager } from './core/priority-fee/manager';
 import { getBondingCurveStatus } from './platforms/pumpfun/curve-manager';
 import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
