@@ -59,7 +59,7 @@ class PumpFunInstructionBuilder {
             // 11. program: The pump.fun program itself  
             { pubkey: pubkeys_1.PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
             // 12. global_volume_accumulator: Global volume tracking PDA (writable)
-            { pubkey: pubkeys_1.PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true },
+            { pubkey: (0, pubkeys_1.getGlobalVolumeAccumulatorAddress)(), isSigner: false, isWritable: true },
             // 13. user_volume_accumulator: User volume tracking PDA (writable)
             { pubkey: (() => {
                     const [pda] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("user_volume_accumulator"), params.buyer.toBuffer()], pubkeys_1.PUMP_FUN_PROGRAM_ID);

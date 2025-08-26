@@ -1,9 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.findBondingCurvePda = exports.CREATOR_VAULT_POOL = exports.PUMP_GLOBAL_VOLUME_ACCUMULATOR = exports.AMM_PROGRAM_ID = exports.PUMP_PROGRAM_ID = exports.METADATA_PROGRAM_ID = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_GLOBAL_ACCOUNT = exports.GLOBAL = exports.FEE_RECIPIENT = exports.PUMP_FEE_ACCOUNT = exports.PUMP_FUN_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PUMP_FUN_PROGRAM = void 0;
+exports.findBondingCurvePda = exports.CREATOR_VAULT_POOL = exports.AMM_PROGRAM_ID = exports.PUMP_PROGRAM_ID = exports.METADATA_PROGRAM_ID = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_GLOBAL_ACCOUNT = exports.GLOBAL = exports.FEE_RECIPIENT = exports.PUMP_FEE_ACCOUNT = exports.PUMP_FUN_ACCOUNT = exports.PUMP_FUN_PROGRAM_ID = exports.PUMP_FUN_PROGRAM = void 0;
 exports.selectCreatorVault = selectCreatorVault;
 exports.getCreatorFromLog = getCreatorFromLog;
 exports.getBondingCurveAddress = getBondingCurveAddress;
+exports.getGlobalVolumeAccumulatorAddress = getGlobalVolumeAccumulatorAddress;
+exports.checkAccountExists = checkAccountExists;
 exports.getAssociatedBondingCurveAddress = getAssociatedBondingCurveAddress;
 exports.getMetadataAddress = getMetadataAddress;
 exports.getAssociatedBondingCurve = getAssociatedBondingCurve;
@@ -14,9 +16,11 @@ exports.getCreatorVaultPdaAmm = getCreatorVaultPdaAmm;
 exports.getCreatorVaultAuthorityPda = getCreatorVaultAuthorityPda;
 exports.getCreatorVaultAta = getCreatorVaultAta;
 const web3_js_1 = require("@solana/web3.js");
+const config_1 = require("../config");
+Object.defineProperty(exports, "PUMP_FUN_PROGRAM_ID", { enumerable: true, get: function () { return config_1.PUMP_FUN_PROGRAM_ID; } });
+Object.defineProperty(exports, "METADATA_PROGRAM_ID", { enumerable: true, get: function () { return config_1.METADATA_PROGRAM_ID; } });
 // Pump.fun program addresses
-exports.PUMP_FUN_PROGRAM = new web3_js_1.PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
-exports.PUMP_FUN_PROGRAM_ID = exports.PUMP_FUN_PROGRAM; // Alias for compatibility
+exports.PUMP_FUN_PROGRAM = config_1.PUMP_FUN_PROGRAM_ID;
 exports.PUMP_FUN_ACCOUNT = new web3_js_1.PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
 exports.PUMP_FEE_ACCOUNT = exports.PUMP_FUN_ACCOUNT; // Alias for compatibility
 // Fee recipient
@@ -26,12 +30,9 @@ exports.GLOBAL = new web3_js_1.PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4J
 exports.PUMP_GLOBAL_ACCOUNT = exports.GLOBAL; // Alias for compatibility
 // Event authority
 exports.PUMP_EVENT_AUTHORITY = new web3_js_1.PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
-// Metadata program
-exports.METADATA_PROGRAM_ID = new web3_js_1.PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 // Additional program IDs
 exports.PUMP_PROGRAM_ID = exports.PUMP_FUN_PROGRAM;
 exports.AMM_PROGRAM_ID = new web3_js_1.PublicKey("675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8");
-exports.PUMP_GLOBAL_VOLUME_ACCUMULATOR = new web3_js_1.PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf");
 // Pump.fun creator vault pool - discovered addresses from successful transactions
 exports.CREATOR_VAULT_POOL = [
     new web3_js_1.PublicKey("G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP"), // Main vault (11,800+ SOL)
@@ -84,20 +85,67 @@ async function getCreatorFromLog(connection, signature) {
 }
 /**
  * Get bonding curve address for a token mint
+ * Uses standard PDA derivation: [Buffer.from("bonding-curve"), mint.toBuffer()]
  */
 function getBondingCurveAddress(mint) {
-    const [bondingCurve] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("bonding-curve"), mint.toBuffer()], exports.PUMP_FUN_PROGRAM);
+    const [bondingCurve] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("bonding-curve"), mint.toBuffer()], config_1.PUMP_FUN_PROGRAM_ID);
     return bondingCurve;
 }
 /**
- * Get associated bonding curve address
+ * Get global volume accumulator PDA address
+ * Uses seed: [Buffer.from("global_volume_accumulator")]
+ */
+function getGlobalVolumeAccumulatorAddress() {
+    const [globalVolumeAccumulator] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("global_volume_accumulator")], config_1.PUMP_FUN_PROGRAM_ID);
+    console.log(`📊 Global Volume Accumulator PDA:`);
+    console.log(`   Calculated Address: ${globalVolumeAccumulator.toString()}`);
+    console.log(`   Seeds: ["global_volume_accumulator"]`);
+    console.log(`   Program ID: ${config_1.PUMP_FUN_PROGRAM_ID.toString()}`);
+    return globalVolumeAccumulator;
+}
+/**
+ * Check if a PDA account exists on the network
+ */
+async function checkAccountExists(connection, address, accountType, seeds, programId) {
+    try {
+        const accountInfo = await connection.getAccountInfo(address);
+        if (!accountInfo) {
+            console.log(`❌ ${accountType} account not found on network`);
+            console.log(`   Address: ${address.toString()}`);
+            console.log(`   Seeds: [${seeds.join(', ')}]`);
+            console.log(`   Program ID: ${programId.toString()}`);
+            console.log(`   Note: PDA calculated correctly but account not yet created on network`);
+            return false;
+        }
+        // Verify owner
+        const expectedOwner = accountType === 'ATA' ? config_1.TOKEN_PROGRAM_ID : programId;
+        if (!accountInfo.owner.equals(expectedOwner)) {
+            console.log(`⚠️ ${accountType} account owner mismatch`);
+            console.log(`   Expected owner: ${expectedOwner.toString()}`);
+            console.log(`   Actual owner: ${accountInfo.owner.toString()}`);
+            return false;
+        }
+        console.log(`✅ ${accountType} account exists and verified`);
+        console.log(`   Address: ${address.toString()}`);
+        console.log(`   Owner: ${accountInfo.owner.toString()}`);
+        return true;
+    }
+    catch (error) {
+        console.error(`❌ Error checking ${accountType} account:`, error);
+        return false;
+    }
+}
+/**
+ * Get associated bonding curve address (ATA)
+ * Uses standard ATA derivation: [bondingCurve, TOKEN_PROGRAM_ID, mint]
  */
 function getAssociatedBondingCurveAddress(mint) {
+    const bondingCurve = getBondingCurveAddress(mint);
     const [associatedBondingCurve] = web3_js_1.PublicKey.findProgramAddressSync([
-        Buffer.from("bonding-curve"),
-        mint.toBuffer(),
-        Buffer.from("associated")
-    ], exports.PUMP_FUN_PROGRAM);
+        bondingCurve.toBuffer(),
+        config_1.TOKEN_PROGRAM_ID.toBuffer(),
+        mint.toBuffer()
+    ], config_1.ASSOCIATED_TOKEN_PROGRAM_ID);
     return associatedBondingCurve;
 }
 /**
@@ -121,15 +169,27 @@ function findEventAuthorityPda() {
     return exports.PUMP_EVENT_AUTHORITY;
 }
 function getRequiredAddressesForBuy(mint, creator, buyer) {
+    console.log(`🔍 Calculating addresses for mint: ${mint.toString()}`);
     const bondingCurve = getBondingCurveAddress(mint);
+    console.log(`   Bonding Curve: ${bondingCurve.toString()}`);
+    console.log(`   Seeds: ["bonding-curve", mint.toBuffer()]`);
+    console.log(`   Program ID: ${config_1.PUMP_FUN_PROGRAM_ID.toString()}`);
     const associatedBondingCurve = getAssociatedBondingCurveAddress(mint);
+    console.log(`   Associated Bonding Curve: ${associatedBondingCurve.toString()}`);
+    console.log(`   Seeds: [bondingCurve.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()]`);
+    console.log(`   Program ID: ${config_1.ASSOCIATED_TOKEN_PROGRAM_ID.toString()}`);
     const creatorVault = selectCreatorVault(creator);
+    console.log(`   Creator Vault: ${creatorVault.toString()}`);
+    console.log(`   Selected from pool based on creator: ${creator.toString()}`);
     // Calculate associated token account for buyer
     const [associatedUser] = web3_js_1.PublicKey.findProgramAddressSync([
         buyer.toBuffer(),
-        new web3_js_1.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA").toBuffer(),
+        config_1.TOKEN_PROGRAM_ID.toBuffer(),
         mint.toBuffer()
-    ], new web3_js_1.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"));
+    ], config_1.ASSOCIATED_TOKEN_PROGRAM_ID);
+    console.log(`   User ATA: ${associatedUser.toString()}`);
+    // Calculate global volume accumulator PDA
+    const globalVolumeAccumulator = getGlobalVolumeAccumulatorAddress();
     return {
         mint,
         bondingCurve,
@@ -140,7 +200,8 @@ function getRequiredAddressesForBuy(mint, creator, buyer) {
         buyer,
         user: buyer, // Alias
         creatorVault,
-        associatedUser
+        associatedUser,
+        globalVolumeAccumulator
     };
 }
 function getCreatorVaultPdaPump(creator, mint) {

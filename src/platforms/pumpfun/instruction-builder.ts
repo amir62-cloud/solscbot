@@ -7,14 +7,14 @@ import {
   PUMP_EVENT_AUTHORITY, 
   PUMP_GLOBAL_ACCOUNT, 
   METADATA_PROGRAM_ID, 
-  PUMP_GLOBAL_VOLUME_ACCUMULATOR,
   PUMP_PROGRAM_ID,
   AMM_PROGRAM_ID,
   getCreatorFromLog,
   getCreatorVaultPdaPump,
   getCreatorVaultPdaAmm,
   getCreatorVaultAuthorityPda,
-  getCreatorVaultAta
+  getCreatorVaultAta,
+  getGlobalVolumeAccumulatorAddress
 } from '../../core/pubkeys';
 
 /**
@@ -101,7 +101,7 @@ export class PumpFunInstructionBuilder {
             { pubkey: PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
             
             // 12. global_volume_accumulator: Global volume tracking PDA (writable)
-            { pubkey: PUMP_GLOBAL_VOLUME_ACCUMULATOR, isSigner: false, isWritable: true },
+            { pubkey: getGlobalVolumeAccumulatorAddress(), isSigner: false, isWritable: true },
             
             // 13. user_volume_accumulator: User volume tracking PDA (writable)
             { pubkey: (() => {

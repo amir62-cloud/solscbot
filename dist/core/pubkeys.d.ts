@@ -1,16 +1,16 @@
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, Connection } from '@solana/web3.js';
+import { PUMP_FUN_PROGRAM_ID, METADATA_PROGRAM_ID } from '../config';
 export declare const PUMP_FUN_PROGRAM: PublicKey;
-export declare const PUMP_FUN_PROGRAM_ID: PublicKey;
+export { PUMP_FUN_PROGRAM_ID };
 export declare const PUMP_FUN_ACCOUNT: PublicKey;
 export declare const PUMP_FEE_ACCOUNT: PublicKey;
 export declare const FEE_RECIPIENT: PublicKey;
 export declare const GLOBAL: PublicKey;
 export declare const PUMP_GLOBAL_ACCOUNT: PublicKey;
 export declare const PUMP_EVENT_AUTHORITY: PublicKey;
-export declare const METADATA_PROGRAM_ID: PublicKey;
+export { METADATA_PROGRAM_ID };
 export declare const PUMP_PROGRAM_ID: PublicKey;
 export declare const AMM_PROGRAM_ID: PublicKey;
-export declare const PUMP_GLOBAL_VOLUME_ACCUMULATOR: PublicKey;
 export declare const CREATOR_VAULT_POOL: PublicKey[];
 /**
  * Select creator vault based on creator address hash
@@ -23,10 +23,21 @@ export declare function selectCreatorVault(creator: PublicKey): PublicKey;
 export declare function getCreatorFromLog(connection: any, signature: string): Promise<PublicKey>;
 /**
  * Get bonding curve address for a token mint
+ * Uses standard PDA derivation: [Buffer.from("bonding-curve"), mint.toBuffer()]
  */
 export declare function getBondingCurveAddress(mint: PublicKey): PublicKey;
 /**
- * Get associated bonding curve address
+ * Get global volume accumulator PDA address
+ * Uses seed: [Buffer.from("global_volume_accumulator")]
+ */
+export declare function getGlobalVolumeAccumulatorAddress(): PublicKey;
+/**
+ * Check if a PDA account exists on the network
+ */
+export declare function checkAccountExists(connection: Connection, address: PublicKey, accountType: string, seeds: string[], programId: PublicKey): Promise<boolean>;
+/**
+ * Get associated bonding curve address (ATA)
+ * Uses standard ATA derivation: [bondingCurve, TOKEN_PROGRAM_ID, mint]
  */
 export declare function getAssociatedBondingCurveAddress(mint: PublicKey): PublicKey;
 /**
@@ -47,6 +58,7 @@ export declare function getRequiredAddressesForBuy(mint: PublicKey, creator: Pub
     user: PublicKey;
     creatorVault: PublicKey;
     associatedUser: PublicKey;
+    globalVolumeAccumulator: PublicKey;
 };
 export declare function getCreatorVaultPdaPump(creator: PublicKey, mint?: PublicKey): [PublicKey];
 export declare function getCreatorVaultPdaAmm(creator: PublicKey): [PublicKey];
