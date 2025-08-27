@@ -17,6 +17,7 @@ class PumpFunInstructionBuilder {
      * This structure is critical and must match the on-chain program's expectations.
      */
     static createBuyInstruction(params) {
+        var _a;
         // Pump.fun buy instruction discriminator (CORRECT from manual_buy.py)
         const discriminatorValue = BigInt('16927863322537952870');
         const discriminator = Buffer.alloc(8);
@@ -25,52 +26,90 @@ class PumpFunInstructionBuilder {
         const estimatedTokenAmount = params.solAmount.mul(new bn_js_1.default(1000000)); // Rough estimate
         // Calculate max SOL cost with slippage (5% default)
         const maxSolCost = params.solAmount.mul(new bn_js_1.default(105)).div(new bn_js_1.default(100));
+        // TASK 6: Verify instruction data format matches chain reference
+        console.log(`[INSTRUCTION-BUILDER] Building instruction data:`);
+        console.log(`[INSTRUCTION-BUILDER] - Discriminator: ${discriminatorValue} (0x${discriminator.toString('hex')})`);
+        console.log(`[INSTRUCTION-BUILDER] - Estimated token amount: ${estimatedTokenAmount.toString()}`);
+        console.log(`[INSTRUCTION-BUILDER] - Max SOL cost: ${maxSolCost.toString()}`);
         // Serialize instruction data (CORRECT format from manual_buy.py)
         const data = Buffer.concat([
             discriminator,
             estimatedTokenAmount.toArrayLike(Buffer, 'le', 8), // token_amount (u64) - NOT sol_amount!
             maxSolCost.toArrayLike(Buffer, 'le', 8) // max_sol_cost (u64) - NOT min_token_amount!
         ]);
-        // ✅ EXACT ACCOUNT ORDER FROM learning-examples/manual_buy.py 
-        // Account ordering MUST match pump.fun program expectations (15 accounts total)
-        const keys = [
-            // 0. global: Global PDA (seed: "global")
-            { pubkey: pubkeys_1.PUMP_GLOBAL_ACCOUNT, isSigner: false, isWritable: false },
-            // 1. fee_recipient: Fee collection account (writable)
-            { pubkey: pubkeys_1.PUMP_FEE_ACCOUNT, isSigner: false, isWritable: true },
-            // 2. mint: Token mint account
-            { pubkey: params.mint, isSigner: false, isWritable: false },
-            // 3. bonding_curve: Bonding curve PDA (writable)
-            { pubkey: params.bondingCurve, isSigner: false, isWritable: true },
-            // 4. associated_bonding_curve: ATA for bonding curve (writable)
-            { pubkey: params.associatedBondingCurve, isSigner: false, isWritable: true },
-            // 5. associated_user: User's ATA for the token (writable) 
-            { pubkey: params.userTokenAccount, isSigner: false, isWritable: true },
-            // 6. user: Buyer account (writable, signer)
-            { pubkey: params.buyer, isSigner: true, isWritable: true },
-            // 7. system_program: System program
-            { pubkey: web3_js_1.SystemProgram.programId, isSigner: false, isWritable: false },
-            // 8. rent: Sysvar rent program
-            { pubkey: web3_js_1.SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
-            // 9. token_program: SPL Token program  
-            { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-            // 10. creator_vault: Creator vault PDA (writable)
-            { pubkey: params.creatorVault, isSigner: false, isWritable: true },
-            // 11. event_authority: Event authority PDA 
-            { pubkey: pubkeys_1.PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-            // 12. program: The pump.fun program itself  
-            { pubkey: pubkeys_1.PUMP_FUN_PROGRAM_ID, isSigner: false, isWritable: false },
-            // 13. global_volume_accumulator: Global volume tracking PDA (writable)
-            { pubkey: (0, pubkeys_1.getGlobalVolumeAccumulatorAddress)(), isSigner: false, isWritable: true },
-            // 14. user_volume_accumulator: User volume tracking PDA (writable)
-            { pubkey: (() => {
-                    const [pda] = web3_js_1.PublicKey.findProgramAddressSync([Buffer.from("user_volume_accumulator"), params.buyer.toBuffer()], pubkeys_1.PUMP_FUN_PROGRAM_ID);
-                    return pda;
-                })(), isSigner: false, isWritable: true },
+        console.log(`[INSTRUCTION-BUILDER] Final instruction data (hex): ${data.toString('hex')}`);
+        // Program ID - استفاده از environment variable یا default
+        const PUMP_PROGRAM_ID = new web3_js_1.PublicKey(process.env.PUMP_PROGRAM_ID || '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+        // TASK 5: Verify correct pump.fun program ID 
+        const expectedProgramId = new web3_js_1.PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+        console.log(`[INSTRUCTION-BUILDER] Using program ID: ${PUMP_PROGRAM_ID.toString()}`);
+        if (!PUMP_PROGRAM_ID.equals(expectedProgramId)) {
+            console.error('[INSTRUCTION-BUILDER] ERROR: Wrong pump.fun program ID!');
+            console.error(`[INSTRUCTION-BUILDER] Expected: ${expectedProgramId.toString()}`);
+            console.error(`[INSTRUCTION-BUILDER] Got: ${PUMP_PROGRAM_ID.toString()}`);
+            throw new Error('Invalid pump.fun program ID - must be 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+        }
+        // CRITICAL FIX: Match exact account ordering from successful transaction
+        // Reference: 4Y8jsjZK1aicTWbok5RfYrpoWxzUdiHnPf1NGguZFCxs9WhWkMwQQbrQKjY8zGtoXWWskQSHQRxf244ADwzgeZUC
+        const orderedPubkeys = (_a = params.orderedAccounts) !== null && _a !== void 0 ? _a : [
+            params.buyer, // 0. fee payer/user (5JzRjmLSy5YR4ReFRpCK9k3WuToUpc7vkBhWPyy89kQ4)
+            params.mint, // 1. mint (A6qU9uDzLasLrfagw6UbpcSZJA1KvQXkF1Hcj8gtd4tX) 
+            new web3_js_1.PublicKey('ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt'), // 2. system receiver (from chain)
+            params.bondingCurve, // 3. bonding curve (6NMajmB8Qd62fcefXLdVNa9pyrPAjRGpw6H7PVY7ax1G)
+            params.associatedBondingCurve, // 4. associated bonding curve (HRc2goq9gvZzAeH8DbsD22WNRocKA7euzW2r4rn2JeUw)
+            new web3_js_1.PublicKey('ComputeBudget111111111111111111111111111111'), // 5. compute budget program
+            web3_js_1.SystemProgram.programId, // 6. system program (11111111111111111111111111111111)
+            PUMP_PROGRAM_ID, // 7. pump program (6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P)
+            params.userTokenAccount, // 8. user token account ATA (TSLvdd1pWpHVjahSpsvCXUbgwsL3JAcvokwaKt1eokM)
+            new web3_js_1.PublicKey('4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf'), // 9. fee recipient
+            pubkeys_1.METADATA_PROGRAM_ID, // 10. metadata program (metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s)
+            spl_token_1.TOKEN_PROGRAM_ID, // 11. token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA)
+            new web3_js_1.PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'), // 12. associated token program
+            web3_js_1.SYSVAR_RENT_PUBKEY, // 13. rent sysvar
+            (0, pubkeys_1.getGlobalVolumeAccumulatorAddress)() // 14. global volume accumulator (Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1)
         ];
+        const keys = orderedPubkeys.map((pk, index) => {
+            // CRITICAL FIX: Match exact flags from successful transaction 4Y8jsjZK1aic...
+            let account;
+            if (index === 0)
+                account = { pubkey: pk, isSigner: true, isWritable: true }; // 0. fee payer/user (signer, writable)
+            else if (index === 1)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 1. mint (writable for create)
+            else if (index === 2)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 2. system receiver (writable)
+            else if (index === 3)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 3. bonding_curve (writable)
+            else if (index === 4)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 4. associated_bonding_curve (writable)
+            else if (index === 5)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 5. compute budget program
+            else if (index === 6)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 6. system_program
+            else if (index === 7)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 7. pump_program  
+            else if (index === 8)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 8. user_token_account (writable)
+            else if (index === 9)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 9. fee_recipient (writable)
+            else if (index === 10)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 10. metadata_program
+            else if (index === 11)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 11. token_program
+            else if (index === 12)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 12. associated_token_program
+            else if (index === 13)
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // 13. rent_sysvar
+            else if (index === 14)
+                account = { pubkey: pk, isSigner: false, isWritable: true }; // 14. global_volume_accumulator (writable)
+            else
+                account = { pubkey: pk, isSigner: false, isWritable: false }; // default readonly
+            // Log account flags for debugging
+            console.log(`[INSTRUCTION-BUILDER] Account[${index}]: ${pk.toString().slice(0, 8)}... (signer: ${account.isSigner}, writable: ${account.isWritable})`);
+            return account;
+        });
         return new web3_js_1.TransactionInstruction({
             keys,
-            programId: pubkeys_1.PUMP_FUN_PROGRAM_ID,
+            programId: PUMP_PROGRAM_ID,
             data
         });
     }

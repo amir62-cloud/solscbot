@@ -50,7 +50,20 @@ const logger = {
  */
 function loadWallet() {
     try {
-        // First try to load from environment variable
+        // First try to load from JSON file
+        const privateKeyPath = path_1.default.join(__dirname, '..', 'wallet-private-key.json');
+        if (fs_1.default.existsSync(privateKeyPath)) {
+            logger.info('Loading wallet from JSON file...');
+            const privateKeyData = fs_1.default.readFileSync(privateKeyPath, 'utf8');
+            const privateKeyArray = JSON.parse(privateKeyData);
+            if (!Array.isArray(privateKeyArray) || privateKeyArray.length !== 64) {
+                throw new Error('Invalid private key format in JSON file. Expected array of 64 numbers.');
+            }
+            const wallet = web3_js_1.Keypair.fromSecretKey(new Uint8Array(privateKeyArray));
+            logger.success(`Wallet loaded successfully from JSON file: ${wallet.publicKey.toString()}`);
+            return wallet;
+        }
+        // Fallback to environment variable
         if (process.env.SOLANA_PRIVATE_KEY) {
             logger.info('Loading wallet from environment variable...');
             const privateKeyBase64 = process.env.SOLANA_PRIVATE_KEY;
@@ -62,19 +75,7 @@ function loadWallet() {
             logger.success(`Wallet loaded successfully from environment: ${wallet.publicKey.toString()}`);
             return wallet;
         }
-        // Fallback to file-based loading
-        const privateKeyPath = path_1.default.join(__dirname, '..', 'wallet-private-key.json');
-        if (!fs_1.default.existsSync(privateKeyPath)) {
-            throw new Error(`Private key not found in environment variable or file: ${privateKeyPath}`);
-        }
-        const privateKeyData = fs_1.default.readFileSync(privateKeyPath, 'utf8');
-        const privateKeyArray = JSON.parse(privateKeyData);
-        if (!Array.isArray(privateKeyArray) || privateKeyArray.length !== 64) {
-            throw new Error('Invalid private key format. Expected array of 64 numbers.');
-        }
-        const wallet = web3_js_1.Keypair.fromSecretKey(new Uint8Array(privateKeyArray));
-        logger.success(`Wallet loaded successfully from file: ${wallet.publicKey.toString()}`);
-        return wallet;
+        throw new Error(`Private key not found in JSON file (${privateKeyPath}) or environment variable (SOLANA_PRIVATE_KEY)`);
     }
     catch (error) {
         logger.error('Failed to load wallet:', error);

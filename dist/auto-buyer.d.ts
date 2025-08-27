@@ -3,6 +3,15 @@ import BN from 'bn.js';
 import { PriorityFeeManager } from './core/priority-fee/manager';
 import { TradeLogger } from './trade-logger';
 /**
+ * ATA Creation metrics and costs tracking
+ */
+export interface ATAMetrics {
+    creationCost: number;
+    validationTime: number;
+    preventedCreations: number;
+    totalSaved: number;
+}
+/**
  * Configuration for automatic buying
  */
 export interface AutoBuyConfig {
@@ -34,6 +43,7 @@ export interface AutoBuyResult {
     solSpent?: number;
     executionTimeMs?: number;
     finalPrice?: number;
+    ataMetrics?: ATAMetrics;
 }
 /**
  * Token information for buying

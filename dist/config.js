@@ -1,7 +1,13 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CONFIG = exports.connection = exports.POOL_DISCRIMINATOR = exports.PUMP_EVENT_AUTHORITY = exports.PUMP_GLOBAL_ACCOUNT = exports.GLOBAL = exports.FEE_RECIPIENT = exports.PUMP_FEE_ACCOUNT = exports.PUMP_FUN_ACCOUNT = exports.BONDING_CURVE_PROGRAM = exports.PROGRAM_ID = exports.PUMP_FUN_PROGRAM_ID = exports.PUMP_FUN_PROGRAM = exports.METADATA_PROGRAM_ID = exports.ASSOCIATED_TOKEN_PROGRAM_ID = exports.TOKEN_PROGRAM_ID = void 0;
 const web3_js_1 = require("@solana/web3.js");
+const dotenv_1 = __importDefault(require("dotenv"));
+// Load environment variables first
+dotenv_1.default.config();
 // Environment helper functions
 const getEnvVar = (key, defaultValue) => process.env[key] || defaultValue;
 const getEnvNumber = (key, defaultValue) => Number(process.env[key]) || defaultValue;
@@ -39,7 +45,7 @@ exports.CONFIG = {
     LOCAL_ONLY: getEnvBoolean('LOCAL_ONLY', false),
     BUY_AMOUNT_LAMPORTS: getEnvNumber('BUY_AMOUNT_LAMPORTS', 50000),
     TRADE_AMOUNT: getEnvNumber('TRADE_AMOUNT', 0.005),
-    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION_SIZE', 0.005), // Added
+    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION', 0.005), // Changed from BASE_POSITION_SIZE to BASE_POSITION
     MAX_SLIPPAGE: getEnvNumber('MAX_SLIPPAGE', 0.15), // Added 15%
     MAX_RETRIES: getEnvNumber('MAX_RETRIES', 3), // Added
     MAX_TRADES_PER_DAY: getEnvNumber('MAX_TRADES_PER_DAY', 100),
@@ -69,6 +75,8 @@ exports.CONFIG = {
         FIXED_AMOUNT: getEnvNumber('PRIORITY_FEE_MICRO_LAMPORTS', 1000),
         EXTRA_PERCENTAGE: getEnvNumber('PRIORITY_FEE_EXTRA_PERCENTAGE', 0.1),
         HARD_CAP: getEnvNumber('PRIORITY_FEE_HARD_CAP', 10000)
-    }
+    },
+    // ATA Creation Control
+    AUTO_CREATE_ASSOCIATED_TOKEN_ACCOUNT: true // default: create ATA only after curve validation
 };
 //# sourceMappingURL=config.js.map

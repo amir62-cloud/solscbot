@@ -52,4 +52,5 @@ export declare const CONFIG: {
         EXTRA_PERCENTAGE: number;
         HARD_CAP: number;
     };
+    AUTO_CREATE_ASSOCIATED_TOKEN_ACCOUNT: boolean;
 };

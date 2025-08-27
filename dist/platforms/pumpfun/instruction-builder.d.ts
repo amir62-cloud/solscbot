@@ -12,6 +12,7 @@ export interface BuyInstructionParams {
     creatorVault: PublicKey;
     solAmount: BN;
     minTokenAmount: BN;
+    orderedAccounts?: PublicKey[];
 }
 /**
  * Instruction builder for Pump.fun protocol operations

@@ -222,7 +222,33 @@ export class AutoBuyer {
       try {
         const sim = await this.connection.simulateTransaction(tx);
         if (sim.value?.err) {
-          console.error("[SIMULATION FAILED] skipping send - simulation error:", JSON.stringify(sim.value.err));
+          // Enhanced debug logging for Custom:3007 and other simulation errors
+          console.error("[SIMULATION FAILED] ======================================");
+          console.error("[SIMULATION FAILED] Error:", JSON.stringify(sim.value.err, null, 2));
+          console.error("[SIMULATION FAILED] Token:", tokenInfo.mint.toString());
+          console.error("[SIMULATION FAILED] Transaction accounts:");
+          
+          // Log all accounts in the transaction for debugging
+          console.error("[SIMULATION FAILED] Transaction accounts:");
+          const message = tx.message;
+          message.staticAccountKeys.forEach((key, index) => {
+            console.error(`  [${index}] ${key.toString()}`);
+          });
+          
+          // Log instruction details
+          console.error("[SIMULATION FAILED] Instructions:");
+          message.compiledInstructions.forEach((ix, ixIndex) => {
+            console.error(`  Instruction ${ixIndex}: Program Index ${ix.programIdIndex}`);
+            console.error(`    Account Indexes: [${ix.accountKeyIndexes.join(', ')}]`);
+          });
+          
+          // Log simulation logs if available
+          if (sim.value.logs) {
+            console.error("[SIMULATION FAILED] Logs:");
+            sim.value.logs.forEach((log, i) => console.error(`  [${i}] ${log}`));
+          }
+          console.error("[SIMULATION FAILED] ======================================");
+          
           return {
             success: false,
             error: `Simulation failed: ${JSON.stringify(sim.value.err)}`,
