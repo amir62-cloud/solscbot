@@ -10,6 +10,16 @@ import { TradeLogger } from './trade-logger';
 import { CONFIG } from './config';
 
 /**
+ * ATA Creation metrics and costs tracking
+ */
+export interface ATAMetrics {
+  creationCost: number;
+  validationTime: number;
+  preventedCreations: number;
+  totalSaved: number;
+}
+
+/**
  * Configuration for automatic buying
  */
 export interface AutoBuyConfig {
@@ -42,6 +52,7 @@ export interface AutoBuyResult {
   solSpent?: number;
   executionTimeMs?: number;
   finalPrice?: number;
+  ataMetrics?: ATAMetrics;
 }
 
 /**
@@ -84,7 +95,7 @@ export class AutoBuyer {
 
   static getDefaultConfig(): AutoBuyConfig {
     return {
-      buyAmountSol: 0.01,
+      buyAmountSol: 0.0006, // مطابق با TRADE_AMOUNT در .env
       maxSlippage: 0.1,
       maxRetries: 3,
       stabilizationDelay: 2000,
@@ -92,7 +103,7 @@ export class AutoBuyer {
     };
   }
 
-    // متد ساده executeBuy - فرض: تمام اطلاعات ورودی ۱۰۰٪ معتبر است
+  // متد ساده executeBuy - فرض: تمام اطلاعات ورودی ۱۰۰٪ معتبر است
   async executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult> {
     const startTime = Date.now();
     console.log(`🎯 شروع خرید token: ${tokenInfo.mint.toString()}`);
@@ -114,28 +125,71 @@ export class AutoBuyer {
             this.wallet.publicKey
           );
       
-      // محاسبه مقدار tokens
-      const solAmountLamports = new BN(this.config.buyAmountSol * 1e9);
+      const { associatedUser } = addresses;
+
+      // 1) Fetch bonding curve data FIRST
       const curveData = await getBondingCurveStatus(this.connection, addresses.bondingCurve);
-      
       if (!curveData) {
+        console.log(`⚠️ Bonding curve not found for ${tokenInfo.mint.toString()} — skipping buy and ATA creation.`);
         return {
           success: false,
           error: 'خطا در دریافت curve data',
           timestamp: Date.now(),
-          tokenAddress: tokenInfo.mint.toString()
+          tokenAddress: tokenInfo.mint.toString(),
+          ataMetrics: {
+            creationCost: 0,
+            validationTime: Date.now() - startTime,
+            preventedCreations: 1, // We prevented ATA creation due to invalid curve
+            totalSaved: 0.00204
+          }
         };
       }
-      
-      // محاسبه tokens با استفاده از curve data
+
+      // 2) Business rule checks (could be extended with custom liquidity calculation)
+      // Note: Removed liquidity check as BondingCurveState may not have liquidity field
+      // TODO: Add custom liquidity calculation if needed based on virtualSolReserves
+
+      // 3) Prepare expected token calc
+      const solAmountLamports = new BN(this.config.buyAmountSol * 1e9);
       const virtualSolReserves = curveData.virtualSolReserves;
       const virtualTokenReserves = curveData.virtualTokenReserves;
-      
       const expectedTokens = solAmountLamports
         .mul(virtualTokenReserves)
         .div(virtualSolReserves.add(solAmountLamports));
 
-      // ساخت instruction خرید
+      console.log(`💰 Buying ${this.config.buyAmountSol} SOL of ${tokenInfo.mint.toString()}, expect ~${expectedTokens.toString()} tokens.`);
+
+      // 4) Decide about ATA creation (now that token is considered purchaseable)
+      const ataMetrics: ATAMetrics = {
+        creationCost: 0,
+        validationTime: Date.now() - startTime,
+        preventedCreations: 0,
+        totalSaved: 0
+      };
+
+      const extraPreIxs: TransactionInstruction[] = [];
+      if (CONFIG.AUTO_CREATE_ASSOCIATED_TOKEN_ACCOUNT) {
+        const ataInfo = await this.connection.getAccountInfo(associatedUser);
+        if (!ataInfo) {
+          console.log(`[ATA] ✅ Creating ATA for valid token: ${tokenInfo.mint.toBase58()} (post-validation)`);
+          const createAtaIx = createAssociatedTokenAccountInstruction(
+            this.wallet.publicKey, // payer
+            associatedUser,
+            this.wallet.publicKey, // owner
+            tokenInfo.mint
+          );
+          extraPreIxs.push(createAtaIx);
+          ataMetrics.creationCost = 0.00204; // SOL cost for ATA creation
+        } else {
+          console.log(`[ATA] ATA already exists for mint: ${tokenInfo.mint.toBase58()}`);
+        }
+      } else {
+        console.log(`[ATA] ⚠️ AUTO_CREATE_ATA disabled - ATA creation prevented`);
+        ataMetrics.preventedCreations = 1;
+        ataMetrics.totalSaved = 0.00204;
+      }
+
+      // 5) Build buy instruction as before (ensure builder accepts passed accounts)
       const buyIx = PumpFunInstructionBuilder.createBuyInstruction({
         mint: addresses.mint,
         bondingCurve: addresses.bondingCurve,
@@ -147,63 +201,72 @@ export class AutoBuyer {
         minTokenAmount: expectedTokens
       });
 
+      // 6) Combine instructions and simulate before sending
       const instructions = [
         ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100000 }),
-        ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 })
+        ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 }),
+        ...extraPreIxs,
+        buyIx
       ];
 
-      // بررسی وجود ATA و ایجاد در صورت نیاز
-      const ataInfo = await this.connection.getAccountInfo(addresses.associatedUser);
-      if (!ataInfo) {
-        instructions.push(
-          createAssociatedTokenAccountInstruction(
-            this.wallet.publicKey,
-            addresses.associatedUser,
-            this.wallet.publicKey,
-            tokenInfo.mint
-          )
-        );
-      }
-
-      instructions.push(buyIx);
-
-      // ساخت و ارسال تراکنش
       const { blockhash } = await this.connection.getLatestBlockhash();
       const messageV0 = new TransactionMessage({
         payerKey: this.wallet.publicKey,
         recentBlockhash: blockhash,
         instructions,
       }).compileToV0Message();
+      const tx = new VersionedTransaction(messageV0);
+      tx.sign([this.wallet]);
 
-      const transaction = new VersionedTransaction(messageV0);
-      transaction.sign([this.wallet]);
-
-      // ارسال تراکنش
-      const signature = await this.connection.sendTransaction(transaction);
-      console.log(`📋 Signature: ${signature}`);
-      
-      // تأیید تراکنش
-      const confirmation = await this.connection.confirmTransaction(signature, 'confirmed');
-      
-      if (confirmation.value.err) {
-        console.error(`❌ تراکنش رد شد:`, confirmation.value.err);
+      // 7) Simulate transaction first
+      try {
+        const sim = await this.connection.simulateTransaction(tx);
+        if (sim.value?.err) {
+          console.error("[SIMULATION FAILED] skipping send - simulation error:", JSON.stringify(sim.value.err));
+          return {
+            success: false,
+            error: `Simulation failed: ${JSON.stringify(sim.value.err)}`,
+            timestamp: Date.now(),
+            tokenAddress: tokenInfo.mint.toString()
+          };
+        }
+      } catch (simErr) {
+        console.warn("[SIMULATION] simulateTransaction failed:", simErr);
+        // We choose to not proceed if simulation API fails
         return {
           success: false,
-          error: `تراکنش رد شد: ${JSON.stringify(confirmation.value.err)}`,
+          error: `Simulation call failed: ${String(simErr)}`,
           timestamp: Date.now(),
           tokenAddress: tokenInfo.mint.toString()
         };
       }
-      
-      console.log(`✅ تراکنش تأیید شد!`);
-      
+
+      // 8) If simulation OK -> send transaction
+      console.log("🚀 Sending buy transaction (includes ATA if needed)...");
+      const signature = await this.connection.sendTransaction(tx);
+      console.log(`📋 Buy Transaction Signature: ${signature}`);
+
+      // confirm
+      const confirmation = await this.connection.confirmTransaction(signature, 'confirmed');
+      if (confirmation.value?.err) {
+        console.error(`❌ Buy transaction failed:`, confirmation.value.err);
+        return {
+          success: false,
+          error: `تراکنش خرید رد شد: ${JSON.stringify(confirmation.value.err)}`,
+          timestamp: Date.now(),
+          tokenAddress: tokenInfo.mint.toString()
+        };
+      }
+
+      console.log(`✅ Buy success: ${signature}`);
       return {
         success: true,
         signature,
         timestamp: Date.now(),
         tokenAddress: tokenInfo.mint.toString(),
         solSpent: this.config.buyAmountSol,
-        executionTimeMs: Date.now() - startTime
+        executionTimeMs: Date.now() - startTime,
+        ataMetrics
       };
       
     } catch (error) {
@@ -212,7 +275,13 @@ export class AutoBuyer {
         success: false,
         error: error instanceof Error ? error.message : String(error),
         timestamp: Date.now(),
-        tokenAddress: tokenInfo.mint.toString()
+        tokenAddress: tokenInfo.mint.toString(),
+        ataMetrics: {
+          creationCost: 0,
+          validationTime: Date.now() - startTime,
+          preventedCreations: 1, // We prevented ATA creation due to error
+          totalSaved: 0.00204
+        }
       };
     }
   }

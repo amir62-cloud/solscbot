@@ -48,7 +48,24 @@ const logger = {
  */
 function loadWallet(): Keypair {
     try {
-        // First try to load from environment variable
+        // First try to load from JSON file
+        const privateKeyPath = path.join(__dirname, '..', 'wallet-private-key.json');
+        
+        if (fs.existsSync(privateKeyPath)) {
+            logger.info('Loading wallet from JSON file...');
+            const privateKeyData = fs.readFileSync(privateKeyPath, 'utf8');
+            const privateKeyArray = JSON.parse(privateKeyData);
+            
+            if (!Array.isArray(privateKeyArray) || privateKeyArray.length !== 64) {
+                throw new Error('Invalid private key format in JSON file. Expected array of 64 numbers.');
+            }
+            
+            const wallet = Keypair.fromSecretKey(new Uint8Array(privateKeyArray));
+            logger.success(`Wallet loaded successfully from JSON file: ${wallet.publicKey.toString()}`);
+            return wallet;
+        }
+        
+        // Fallback to environment variable
         if (process.env.SOLANA_PRIVATE_KEY) {
             logger.info('Loading wallet from environment variable...');
             const privateKeyBase64 = process.env.SOLANA_PRIVATE_KEY;
@@ -63,24 +80,8 @@ function loadWallet(): Keypair {
             return wallet;
         }
         
-        // Fallback to file-based loading
-        const privateKeyPath = path.join(__dirname, '..', 'wallet-private-key.json');
+        throw new Error(`Private key not found in JSON file (${privateKeyPath}) or environment variable (SOLANA_PRIVATE_KEY)`);
         
-        if (!fs.existsSync(privateKeyPath)) {
-            throw new Error(`Private key not found in environment variable or file: ${privateKeyPath}`);
-        }
-        
-        const privateKeyData = fs.readFileSync(privateKeyPath, 'utf8');
-        const privateKeyArray = JSON.parse(privateKeyData);
-        
-        if (!Array.isArray(privateKeyArray) || privateKeyArray.length !== 64) {
-            throw new Error('Invalid private key format. Expected array of 64 numbers.');
-        }
-        
-        const wallet = Keypair.fromSecretKey(new Uint8Array(privateKeyArray));
-        logger.success(`Wallet loaded successfully from file: ${wallet.publicKey.toString()}`);
-        
-        return wallet;
     } catch (error) {
         logger.error('Failed to load wallet:', error);
         throw error;

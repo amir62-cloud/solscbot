@@ -1,4 +1,8 @@
 import { Connection, PublicKey } from '@solana/web3.js';
+import dotenv from 'dotenv';
+
+// Load environment variables first
+dotenv.config();
 
 // Environment helper functions
 const getEnvVar = (key: string, defaultValue: string): string => 
@@ -50,7 +54,7 @@ export const CONFIG = {
     
     BUY_AMOUNT_LAMPORTS: getEnvNumber('BUY_AMOUNT_LAMPORTS', 50000),
     TRADE_AMOUNT: getEnvNumber('TRADE_AMOUNT', 0.005),
-    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION_SIZE', 0.005), // Added
+    BASE_POSITION_SIZE: getEnvNumber('BASE_POSITION', 0.005), // Changed from BASE_POSITION_SIZE to BASE_POSITION
     MAX_SLIPPAGE: getEnvNumber('MAX_SLIPPAGE', 0.15), // Added 15%
     MAX_RETRIES: getEnvNumber('MAX_RETRIES', 3), // Added
     MAX_TRADES_PER_DAY: getEnvNumber('MAX_TRADES_PER_DAY', 100),
@@ -87,5 +91,8 @@ export const CONFIG = {
         FIXED_AMOUNT: getEnvNumber('PRIORITY_FEE_MICRO_LAMPORTS', 1000),
         EXTRA_PERCENTAGE: getEnvNumber('PRIORITY_FEE_EXTRA_PERCENTAGE', 0.1),
         HARD_CAP: getEnvNumber('PRIORITY_FEE_HARD_CAP', 10000)
-    }
+    },
+    
+    // ATA Creation Control
+    AUTO_CREATE_ASSOCIATED_TOKEN_ACCOUNT: true // default: create ATA only after curve validation
 };
