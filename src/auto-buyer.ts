@@ -361,10 +361,10 @@ export class AutoBuyer {
         console.log(`📊 Token price: ${tokenPrice.toFixed(10)} SOL`);
         console.log(`🎯 Expected tokens: ${tokenAmount.toFixed(6)}`);
 
-        // Find derived addresses
+        // Find derived addresses (for validation only - not all are used in transaction)
         const creatorVault = findCreatorVault(mint, creator);
         const globalVolumeAccumulator = findGlobalVolumeAccumulator();
-        const userVolumeAccumulator = findUserVolumeAccumulator(this.wallet.publicKey);
+        // const userVolumeAccumulator = findUserVolumeAccumulator(this.wallet.publicKey); // Not needed
 
         // Debug logs for PDA calculation
         console.log("🔍 Calculating Creator Vault PDA with:");
@@ -376,6 +376,7 @@ export class AutoBuyer {
           mint.toString()
         ]);
         console.log("   Calculated PDA:", creatorVault.toString());
+        console.log("📊 Global Volume Accumulator:", globalVolumeAccumulator.toString());
 
         // Create instructions
         const instructions: TransactionInstruction[] = [];
@@ -408,7 +409,6 @@ export class AutoBuyer {
           associatedTokenAccount,
           creatorVault,
           globalVolumeAccumulator,
-          userVolumeAccumulator,
           new BN(tokenAmount * Math.pow(10, TOKEN_DECIMALS)),
           maxAmountLamports
         );
@@ -494,7 +494,6 @@ export class AutoBuyer {
     associatedTokenAccount: PublicKey,
     creatorVault: PublicKey,
     globalVolumeAccumulator: PublicKey,
-    userVolumeAccumulator: PublicKey,
     tokenAmount: BN,
     maxAmountLamports: BN
   ): TransactionInstruction {
@@ -509,20 +508,26 @@ export class AutoBuyer {
       maxAmountLamports.toArrayLike(Buffer, 'le', 8)
     ]);
 
-    // Account metas in the exact order from successful pump.fun transactions
+    // Account metas in the EXACT order from successful pump.fun buy transactions
     const keys = [
-      { pubkey: PUMP_GLOBAL, isSigner: false, isWritable: false },
-      { pubkey: PUMP_FEE, isSigner: false, isWritable: true },
-      { pubkey: mint, isSigner: false, isWritable: false },
-      { pubkey: bondingCurve, isSigner: false, isWritable: true },
-      { pubkey: associatedBondingCurve, isSigner: false, isWritable: true },
-      { pubkey: associatedTokenAccount, isSigner: false, isWritable: true },
-      { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true },
-      { pubkey: SYSTEM_PROGRAM, isSigner: false, isWritable: false },
-      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-      { pubkey: globalVolumeAccumulator, isSigner: false, isWritable: true },
+      { pubkey: PUMP_GLOBAL, isSigner: false, isWritable: false },           // 0. global
+      { pubkey: PUMP_FEE, isSigner: false, isWritable: true },               // 1. fee_recipient  
+      { pubkey: mint, isSigner: false, isWritable: false },                  // 2. mint
+      { pubkey: bondingCurve, isSigner: false, isWritable: true },          // 3. bonding_curve
+      { pubkey: associatedBondingCurve, isSigner: false, isWritable: true }, // 4. associated_bonding_curve
+      { pubkey: associatedTokenAccount, isSigner: false, isWritable: true }, // 5. associated_user
+      { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true },   // 6. user (signer)
+      { pubkey: SYSTEM_PROGRAM, isSigner: false, isWritable: false },        // 7. system_program
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },      // 8. token_program
+      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },  // 9. event_authority
+      { pubkey: globalVolumeAccumulator, isSigner: false, isWritable: true } // 10. global_volume_accumulator
     ];
+
+    // Debug log for account ordering
+    console.log("🔍 Transaction Account Order:");
+    keys.forEach((key, index) => {
+      console.log(`   ${index}. ${key.pubkey.toString()} (${key.isSigner ? 'signer' : 'readonly'}, ${key.isWritable ? 'writable' : 'readonly'})`);
+    });
 
     return new TransactionInstruction({
       programId: PUMP_PROGRAM, // فقط اینجا باید استفاده شود

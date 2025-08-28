@@ -234,10 +234,10 @@ class AutoBuyer {
                 const maxAmountLamports = new bn_js_1.default(amountLamports.toNumber() * (1 + slippage));
                 console.log(`📊 Token price: ${tokenPrice.toFixed(10)} SOL`);
                 console.log(`🎯 Expected tokens: ${tokenAmount.toFixed(6)}`);
-                // Find derived addresses
+                // Find derived addresses (for validation only - not all are used in transaction)
                 const creatorVault = findCreatorVault(mint, creator);
                 const globalVolumeAccumulator = findGlobalVolumeAccumulator();
-                const userVolumeAccumulator = findUserVolumeAccumulator(this.wallet.publicKey);
+                // const userVolumeAccumulator = findUserVolumeAccumulator(this.wallet.publicKey); // Not needed
                 // Debug logs for PDA calculation
                 console.log("🔍 Calculating Creator Vault PDA with:");
                 console.log("   Mint:", mint.toString());
@@ -248,6 +248,7 @@ class AutoBuyer {
                     mint.toString()
                 ]);
                 console.log("   Calculated PDA:", creatorVault.toString());
+                console.log("📊 Global Volume Accumulator:", globalVolumeAccumulator.toString());
                 // Create instructions
                 const instructions = [];
                 // Add compute budget instructions - Enhanced based on successful transactions
@@ -262,7 +263,7 @@ class AutoBuyer {
                     mint));
                 }
                 // Create enhanced buy instruction with all required accounts
-                const buyInstruction = this.createEnhancedBuyInstruction(mint, bondingCurve, associatedBondingCurve, associatedTokenAccount, creatorVault, globalVolumeAccumulator, userVolumeAccumulator, new bn_js_1.default(tokenAmount * Math.pow(10, exports.TOKEN_DECIMALS)), maxAmountLamports);
+                const buyInstruction = this.createEnhancedBuyInstruction(mint, bondingCurve, associatedBondingCurve, associatedTokenAccount, creatorVault, globalVolumeAccumulator, new bn_js_1.default(tokenAmount * Math.pow(10, exports.TOKEN_DECIMALS)), maxAmountLamports);
                 instructions.push(buyInstruction);
                 // Create and send transaction
                 const { blockhash } = await this.connection.getLatestBlockhash();
@@ -328,7 +329,7 @@ class AutoBuyer {
     /**
      * Create enhanced buy instruction with all required accounts (based on Python implementation)
      */
-    createEnhancedBuyInstruction(mint, bondingCurve, associatedBondingCurve, associatedTokenAccount, creatorVault, globalVolumeAccumulator, userVolumeAccumulator, tokenAmount, maxAmountLamports) {
+    createEnhancedBuyInstruction(mint, bondingCurve, associatedBondingCurve, associatedTokenAccount, creatorVault, globalVolumeAccumulator, tokenAmount, maxAmountLamports) {
         // Buy instruction discriminator (from Python: struct.pack("<Q", 16927863322537952870))
         const discriminator = Buffer.alloc(8);
         discriminator.writeBigUInt64LE(BigInt("16927863322537952870"), 0);
@@ -338,22 +339,25 @@ class AutoBuyer {
             tokenAmount.toArrayLike(Buffer, 'le', 8),
             maxAmountLamports.toArrayLike(Buffer, 'le', 8)
         ]);
-        // Account metas in the correct order (matching successful transactions)
+        // Account metas in the EXACT order from successful pump.fun buy transactions
         const keys = [
-            { pubkey: exports.PUMP_GLOBAL, isSigner: false, isWritable: false },
-            { pubkey: exports.PUMP_FEE, isSigner: false, isWritable: true },
-            { pubkey: mint, isSigner: false, isWritable: false },
-            { pubkey: bondingCurve, isSigner: false, isWritable: true },
-            { pubkey: associatedBondingCurve, isSigner: false, isWritable: true },
-            { pubkey: associatedTokenAccount, isSigner: false, isWritable: true },
-            { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true },
-            { pubkey: creatorVault, isSigner: false, isWritable: true }, // جابجا شده
-            { pubkey: exports.SYSTEM_PROGRAM, isSigner: false, isWritable: false },
-            { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-            { pubkey: exports.PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },
-            { pubkey: globalVolumeAccumulator, isSigner: false, isWritable: true },
-            { pubkey: userVolumeAccumulator, isSigner: false, isWritable: true },
+            { pubkey: exports.PUMP_GLOBAL, isSigner: false, isWritable: false }, // 0. global
+            { pubkey: exports.PUMP_FEE, isSigner: false, isWritable: true }, // 1. fee_recipient  
+            { pubkey: mint, isSigner: false, isWritable: false }, // 2. mint
+            { pubkey: bondingCurve, isSigner: false, isWritable: true }, // 3. bonding_curve
+            { pubkey: associatedBondingCurve, isSigner: false, isWritable: true }, // 4. associated_bonding_curve
+            { pubkey: associatedTokenAccount, isSigner: false, isWritable: true }, // 5. associated_user
+            { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true }, // 6. user (signer)
+            { pubkey: exports.SYSTEM_PROGRAM, isSigner: false, isWritable: false }, // 7. system_program
+            { pubkey: spl_token_1.TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }, // 8. token_program
+            { pubkey: exports.PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false }, // 9. event_authority
+            { pubkey: globalVolumeAccumulator, isSigner: false, isWritable: true } // 10. global_volume_accumulator
         ];
+        // Debug log for account ordering
+        console.log("🔍 Transaction Account Order:");
+        keys.forEach((key, index) => {
+            console.log(`   ${index}. ${key.pubkey.toString()} (${key.isSigner ? 'signer' : 'readonly'}, ${key.isWritable ? 'writable' : 'readonly'})`);
+        });
         return new web3_js_1.TransactionInstruction({
             programId: exports.PUMP_PROGRAM, // فقط اینجا باید استفاده شود
             data,
