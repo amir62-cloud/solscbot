@@ -53,13 +53,13 @@ exports.CREATOR_VAULT_POOL = [
  */
 function getCreatorVaultPDA(mint, creator) {
     const [creatorVault, bump] = web3_js_1.PublicKey.findProgramAddressSync([
-        Buffer.from("creator-vault"),
-        mint.toBuffer(),
-        creator.toBuffer()
+        Buffer.from("creator_vault"),
+        creator.toBuffer(),
+        mint.toBuffer()
     ], config_1.PUMP_FUN_PROGRAM_ID);
     console.log("Creator Vault PDA:");
     console.log("   Calculated:", creatorVault.toBase58());
-    console.log("   Seeds:", ["creator-vault", mint.toBase58(), creator.toBase58()]);
+    console.log("   Seeds:", ["creator_vault", creator.toBase58(), mint.toBase58()]);
     return creatorVault;
 }
 /**

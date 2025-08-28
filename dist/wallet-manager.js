@@ -21,11 +21,17 @@ class WalletManager {
     }
     /**
      * 🔑 بارگذاری ولت‌ها از متغیرهای محیطی (.env)
-     * این متد به دنبال متغیرهایی با فرمت PRIVATE_KEY_1, PRIVATE_KEY_2 و ... می‌گردد.
+     * این متد به دنبال متغیرهایی با فرمت PRIVATE_KEY_1, PRIVATE_KEY_2 و همچنین SOLANA_PRIVATE_KEY می‌گردد.
      */
     loadWalletsFromEnv() {
         console.log('🔐 Loading wallets from environment variables...');
         const privateKeys = [];
+        // بررسی کلید اصلی SOLANA_PRIVATE_KEY
+        const mainPrivateKey = process.env.SOLANA_PRIVATE_KEY;
+        if (mainPrivateKey) {
+            privateKeys.push(mainPrivateKey);
+            console.log('✅ Main SOLANA_PRIVATE_KEY found');
+        }
         // جستجو برای کلیدهای با فرمت PRIVATE_KEY_{i}
         for (let i = 1;; i++) {
             const keyName = `PRIVATE_KEY_${i}`;
@@ -39,13 +45,24 @@ class WalletManager {
             }
         }
         if (privateKeys.length === 0) {
-            console.warn('⚠️ No private keys found in the format PRIVATE_KEY_{i}. Ensure your .env file is set up correctly.');
+            console.warn('⚠️ No private keys found. Ensure SOLANA_PRIVATE_KEY or PRIVATE_KEY_{i} format keys are set in your .env file.');
             return;
         }
         for (const pk of privateKeys) {
             try {
-                // تبدیل کلید خصوصی از فرمت Base58 به Keypair
-                const keypair = web3_js_1.Keypair.fromSecretKey(bs58_1.default.decode(pk));
+                let keypair;
+                // تشخیص فرمت کلید خصوصی و تبدیل مناسب
+                if (this.isBase64(pk)) {
+                    // اگر کلید در فرمت Base64 است
+                    const secretKeyBuffer = Buffer.from(pk, 'base64');
+                    keypair = web3_js_1.Keypair.fromSecretKey(secretKeyBuffer);
+                    console.log('🔑 Parsed Base64 format private key');
+                }
+                else {
+                    // اگر کلید در فرمت Base58 است (فرمت پیش‌فرض)
+                    keypair = web3_js_1.Keypair.fromSecretKey(bs58_1.default.decode(pk));
+                    console.log('🔑 Parsed Base58 format private key');
+                }
                 this.keypairs.push(keypair);
                 console.log(`✅ Wallet loaded successfully: ${keypair.publicKey.toBase58()}`);
             }
@@ -70,6 +87,22 @@ class WalletManager {
      */
     hasWallets() {
         return this.keypairs.length > 0;
+    }
+    /**
+     * 🔍 بررسی اینکه آیا رشته داده شده در فرمت Base64 است یا خیر
+     * @param str رشته ورودی برای بررسی
+     * @returns true اگر رشته Base64 باشد، در غیر این صورت false
+     */
+    isBase64(str) {
+        try {
+            // بررسی اینکه آیا رشته قابل تبدیل به Buffer از Base64 است
+            const buffer = Buffer.from(str, 'base64');
+            // بررسی اینکه آیا طول Buffer برابر با 64 بایت است (کلید خصوصی سولانا)
+            return buffer.length === 64 && Buffer.from(buffer.toString('base64'), 'base64').equals(buffer);
+        }
+        catch (_a) {
+            return false;
+        }
     }
 }
 exports.WalletManager = WalletManager;

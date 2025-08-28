@@ -9,7 +9,7 @@ export declare class WalletManager {
     constructor();
     /**
      * 🔑 بارگذاری ولت‌ها از متغیرهای محیطی (.env)
-     * این متد به دنبال متغیرهایی با فرمت PRIVATE_KEY_1, PRIVATE_KEY_2 و ... می‌گردد.
+     * این متد به دنبال متغیرهایی با فرمت PRIVATE_KEY_1, PRIVATE_KEY_2 و همچنین SOLANA_PRIVATE_KEY می‌گردد.
      */
     private loadWalletsFromEnv;
     /**
@@ -22,4 +22,10 @@ export declare class WalletManager {
      * 📋 بررسی اینکه آیا ولتی برای کار وجود دارد یا خیر
      */
     hasWallets(): boolean;
+    /**
+     * 🔍 بررسی اینکه آیا رشته داده شده در فرمت Base64 است یا خیر
+     * @param str رشته ورودی برای بررسی
+     * @returns true اگر رشته Base64 باشد، در غیر این صورت false
+     */
+    private isBase64;
 }

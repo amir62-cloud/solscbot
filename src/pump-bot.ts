@@ -466,9 +466,22 @@ export class PumpFunBot {
         return;
       }
 
+      // Validate message has required fields
+      if (!message.mint || !message.bondingCurveKey) {
+        console.warn('⚠️ Skipping token - missing required fields:', { mint: message.mint, bondingCurve: message.bondingCurveKey });
+        return;
+      }
+
       this.stats.tokensDetected++;
       
-      const mint = new PublicKey(message.mint);
+      let mint: PublicKey;
+      try {
+        mint = new PublicKey(message.mint);
+      } catch (error) {
+        console.warn('⚠️ Skipping token - invalid mint address:', message.mint);
+        return;
+      }
+      
       const mintStr = mint.toString();
       
       // Calculate time since token creation

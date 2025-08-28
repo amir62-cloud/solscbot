@@ -2,6 +2,52 @@ import { Connection, PublicKey, Keypair } from '@solana/web3.js';
 import BN from 'bn.js';
 import { PriorityFeeManager } from './core/priority-fee/manager';
 import { TradeLogger } from './trade-logger';
+export declare const PUMP_PROGRAM: PublicKey;
+export declare const PUMP_GLOBAL: PublicKey;
+export declare const PUMP_EVENT_AUTHORITY: PublicKey;
+export declare const PUMP_FEE: PublicKey;
+export declare const SYSTEM_PROGRAM: PublicKey;
+export declare const SYSTEM_TOKEN_PROGRAM: PublicKey;
+export declare const SOL_MINT: PublicKey;
+export declare const LAMPORTS_PER_SOL = 1000000000;
+export declare const TOKEN_DECIMALS = 6;
+export declare const EXPECTED_DISCRIMINATOR: Buffer<ArrayBuffer>;
+/**
+ * Enhanced bonding curve state with discriminator validation
+ */
+export interface EnhancedBondingCurveState {
+    virtualTokenReserves: BN;
+    virtualSolReserves: BN;
+    realTokenReserves: BN;
+    realSolReserves: BN;
+    tokenTotalSupply: BN;
+    complete: boolean;
+    creator: PublicKey;
+}
+/**
+ * Parse bonding curve state with discriminator validation (based on Python implementation)
+ */
+export declare function parseBondingCurveState(data: Buffer): EnhancedBondingCurveState;
+/**
+ * Enhanced price calculation based on Python implementation
+ */
+export declare function calculatePumpCurvePrice(curveState: EnhancedBondingCurveState): number;
+/**
+ * Enhanced curve state fetching with discriminator validation
+ */
+export declare function getEnhancedPumpCurveState(connection: Connection, curveAddress: PublicKey): Promise<EnhancedBondingCurveState>;
+/**
+ * Find creator vault address (based on Python implementation)
+ */
+export declare function findCreatorVault(mint: PublicKey, creator: PublicKey): PublicKey;
+/**
+ * Find global volume accumulator address
+ */
+export declare function findGlobalVolumeAccumulator(): PublicKey;
+/**
+ * Find user volume accumulator address
+ */
+export declare function findUserVolumeAccumulator(user: PublicKey): PublicKey;
 /**
  * ATA Creation metrics and costs tracking
  */
@@ -69,5 +115,13 @@ export declare class AutoBuyer {
     private tradeLogger;
     constructor(connection: Connection, wallet: Keypair, config: AutoBuyConfig, priorityFeeManager: PriorityFeeManager, tradeLogger: TradeLogger);
     static getDefaultConfig(): AutoBuyConfig;
+    /**
+     * Enhanced buy method with improved retry logic and validation (based on Python implementation)
+     */
+    buyTokenEnhanced(mint: PublicKey, bondingCurve: PublicKey, associatedBondingCurve: PublicKey, creator: PublicKey, amount: number, slippage?: number): Promise<AutoBuyResult>;
+    /**
+     * Create enhanced buy instruction with all required accounts (based on Python implementation)
+     */
+    private createEnhancedBuyInstruction;
     executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult>;
 }
