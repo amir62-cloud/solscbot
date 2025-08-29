@@ -1,0 +1,154 @@
+# 🐛 Critical Issues Report - Solana Sniper Bot v2
+
+Generated on: 2025-08-29
+Analysis Type: Line-by-line code review
+Files Analyzed: 18 TypeScript files in `/src` directory
+
+## 🚨 CRITICAL PRIORITY
+
+### Issue #1: Security Vulnerability - Hardcoded API Keys
+- **File**: `src/config.ts`
+- **Lines**: 33-34, 44-45
+- **Description**: Helius RPC API key hardcoded in source code
+- **Risk**: High - API key exposure, potential quota exhaustion
+- **Code**:
+```typescript
+const RPC_URL = getEnvVar('RPC_HTTP_LIST', 'https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f')
+const WS_URL = getEnvVar('RPC_WS_URL', 'wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f')
+```
+
+### Issue #2: Import Error - Missing IDL File
+- **File**: `src/idl.ts`
+- **Lines**: 1
+- **Description**: Imports non-existent JSON file
+- **Risk**: High - Runtime error, build failure
+- **Code**:
+```typescript
+import idl from './pump-fun-idl.json'; // File doesn't exist
+```
+
+## ⚠️ HIGH PRIORITY
+
+### Issue #3: Duplicate Constants
+- **File**: `src/config.ts`
+- **Lines**: 22-28
+- **Description**: Multiple declarations for same pump.fun program ID
+- **Risk**: Medium - Confusion, maintenance issues
+- **Code**:
+```typescript
+export const PUMP_FUN_PROGRAM = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
+export const PUMP_FUN_PROGRAM_ID = PUMP_FUN_PROGRAM;
+export const PROGRAM_ID = PUMP_FUN_PROGRAM;
+export const BONDING_CURVE_PROGRAM = PUMP_FUN_PROGRAM;
+```
+
+### Issue #4: Unsafe Base64 Validation
+- **File**: `src/wallet-manager.ts`
+- **Lines**: 90-95
+- **Description**: Incomplete Base64 validation logic
+- **Risk**: Medium - Potential security issue
+- **Code**:
+```typescript
+private isBase64(str: string): boolean {
+  try {
+    const buffer = Buffer.from(str, 'base64');
+    return buffer.length === 64 && Buffer.from(buffer.toString('base64'), 'base64').equals(buffer);
+  } catch {
+    return false;
+  }
+}
+```
+
+### Issue #5: Incorrect Fallback Logic
+- **File**: `src/core/pubkeys.ts`
+- **Lines**: 180-190
+- **Description**: Falls back to system program for creator (incorrect)
+- **Risk**: Medium - Logic error in creator detection
+- **Code**:
+```typescript
+// Fallback to system program
+return new PublicKey('11111111111111111111111111111111'); // Wrong fallback
+```
+
+### Issue #6: Inconsistent Discriminator Usage
+- **File**: `src/platforms/pumpfun/instruction-builder.ts`
+- **Lines**: 55, 210
+- **Description**: Different discriminator values in same file
+- **Risk**: Medium - Transaction failures
+- **Code**:
+```typescript
+// Line 55
+discriminator.writeBigUInt64LE(BigInt("4631303335463105766"), 0);
+// Line 210  
+const discriminatorValue = BigInt('12502976635542562355'); // Different value
+```
+
+## 🔧 MEDIUM PRIORITY
+
+### Issue #7: Missing Error Handling
+- **File**: `src/wallet-manager.ts`
+- **Lines**: 49-55
+- **Description**: No validation for invalid private key formats
+- **Risk**: Low-Medium - Runtime errors
+- **Solution**: Add proper format validation
+
+### Issue #8: Synchronous File Operations
+- **File**: `src/trade-logger.ts`
+- **Lines**: 280-290
+- **Description**: Blocking file operations in main thread
+- **Risk**: Low-Medium - Performance impact
+- **Solution**: Use async file operations
+
+### Issue #9: Memory Leak Potential
+- **File**: `src/pump-bot.ts`
+- **Lines**: 200-220
+- **Description**: Missing cleanup for event listeners
+- **Risk**: Low-Medium - Memory leaks
+- **Solution**: Add proper cleanup in stop() method
+
+## 🐛 LOW PRIORITY
+
+### Issue #10: Empty Files
+- **Files**: `src/platforms/pumpfun/index.ts`, `src/utils/account-validator.ts`
+- **Description**: Empty files with no implementation
+- **Risk**: Low - Confusing project structure
+- **Solution**: Implement or remove files
+
+### Issue #11: Unused Imports
+- **File**: `src/pump-executor.ts`
+- **Lines**: 15-20
+- **Description**: Multiple unused imports
+- **Risk**: Low - Bundle size increase
+- **Solution**: Remove unused imports
+
+### Issue #12: Incomplete Implementations
+- **File**: `src/pump-executor.ts`
+- **Lines**: 70-100
+- **Description**: Partial implementation of retry logic
+- **Risk**: Low - Potential runtime issues
+- **Solution**: Complete implementation or remove
+
+### Issue #13: Overly Broad Error Handling
+- **File**: `src/error-handler.ts`
+- **Lines**: 50-80
+- **Description**: Generic error categorization
+- **Risk**: Low - Poor error debugging
+- **Solution**: Add more specific error patterns
+
+## 📊 SUMMARY
+
+- **Total Issues**: 13
+- **Critical**: 2 (Security, Build errors)
+- **High**: 4 (Logic errors, duplicates)
+- **Medium**: 3 (Error handling, performance)
+- **Low**: 4 (Code quality, cleanup)
+
+## 🔧 RECOMMENDED ACTIONS
+
+1. **Immediate**: Fix critical security and build issues (#1, #2)
+2. **Short-term**: Address high-priority logic issues (#3-#6)
+3. **Medium-term**: Improve error handling and performance (#7-#9)
+4. **Long-term**: Code cleanup and optimization (#10-#13)
+
+---
+*This report was generated by automated line-by-line code analysis*
