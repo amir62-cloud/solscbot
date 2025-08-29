@@ -1,1 +1,0 @@
-{"version":3,"file":"fixed-fee.d.ts","sourceRoot":"","sources":["fixed-fee.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,iBAAiB,EAAE,MAAM,eAAe,CAAC;AAKlD,qBAAa,gBAAiB,SAAQ,iBAAiB;IACrD,OAAO,CAAC,QAAQ,CAAS;gBAMb,QAAQ,EAAE,MAAM;IAStB,cAAc,IAAI,OAAO,CAAC,MAAM,GAAG,IAAI,CAAC;CAM/C"}
