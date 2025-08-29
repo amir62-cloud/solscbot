@@ -1,0 +1,51 @@
+{
+  "timestamp": "2025-08-29T08:21:01.460Z",
+  "expectedStandard": {
+    "accountCount": 14,
+    "requiredAccounts": [
+      "mint_account",
+      "bonding_curve",
+      "associated_bonding_curve",
+      "associated_user",
+      "user",
+      "system_program",
+      "token_program",
+      "rent",
+      "event_authority",
+      "program"
+    ],
+    "instructionStructure": {
+      "expectedSize": 24,
+      "expectedFormat": "buy_instruction"
+    },
+    "expectedLogs": [
+      "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke",
+      "Program log: buy",
+      "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P success"
+    ],
+    "balanceChangePattern": {
+      "userAccountDecrease": true,
+      "bondingCurveIncrease": true,
+      "tokenAccountIncrease": true
+    }
+  },
+  "totalTransactions": 0,
+  "comparisons": [],
+  "aggregatedAnalysis": {
+    "totalTransactions": 0,
+    "successfulMatches": 0,
+    "commonPatterns": {
+      "accountCounts": {},
+      "instructionSizes": {},
+      "commonAccounts": {},
+      "balanceChangePatterns": []
+    },
+    "standardDeviations": {
+      "accountCountDeviation": 0,
+      "instructionSizeDeviation": 0
+    },
+    "recommendations": [
+      "No transactions were collected - check RPC endpoint and pump.fun activity"
+    ]
+  }
+}

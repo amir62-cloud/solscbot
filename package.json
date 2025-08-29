@@ -21,7 +21,11 @@
     "clean": "node cleanup.js",
     "rebuild": "npm run clean && npm run build",
     "lint": "echo 'Linting...'",
-    "format": "echo 'Formatting...'"
+    "format": "echo 'Formatting...'",
+    "setup-key": "node scripts/setup-private-key.js",
+    "test-wallet": "node scripts/test-wallet.js",
+    "analyze": "cd analysis && npm run demo",
+    "analyze-full": "cd analysis && npm run analyze"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",

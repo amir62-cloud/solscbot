@@ -1,0 +1,26 @@
+# ======================================
+# EXAMPLE: Wallet Private Key JSON File
+# ======================================
+# 
+# This file should contain a JSON array of 64 numbers representing your private key.
+# 
+# Example format:
+# [214,40,106,246,109,104,199,32,54,162,183,149,250,253,240,104,251,111,111,74,115,208,105,83,195,78,159,181,150,115,215,245,104,161,192,106,65,149,224,160,142,184,174,171,164,62,80,164,7,40,23,121,127,3,180,120,203,81,134,13,101,50,226,160]
+#
+# SECURITY NOTES:
+# - This file should NEVER be committed to version control
+# - Set file permissions to 600: chmod 600 wallet-private-key.json  
+# - Ensure this file is listed in .gitignore
+# - Keep secure backups of your private key
+#
+# SETUP:
+# To set up your private key, run:
+# npm run setup-key "YOUR_PRIVATE_KEY_HERE"
+#
+# SUPPORTED FORMATS:
+# - Base64: 1ihq9m1oxyA2oreV+v3wa...
+# - Base58: 5Jx8pBCXGZVGGvmH7...
+# - JSON Array: [214,40,106,246,109,...]
+
+# Remove this comment block and replace with your actual private key array
+[/* YOUR_PRIVATE_KEY_ARRAY_HERE */]

@@ -8,7 +8,7 @@ services:
     environment:
       - NODE_ENV=production
     env_file:
-      - .env
+      - ../.env  # Use the unified .env file from project root
     ports:
       - "3000:3000"
     volumes:

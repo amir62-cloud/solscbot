@@ -67,21 +67,70 @@ src/
    node real-pump-trade.js
    ```
 
+## Quick Setup
+
+### 1. Install Dependencies
+```bash
+npm install
+cd telegram-bot && npm install
+```
+
+### 2. Setup Private Key (Secure Method)
+```bash
+# Use the setup utility (recommended)
+npm run setup-key "YOUR_PRIVATE_KEY_HERE"
+
+# Test wallet loading
+npm run test-wallet
+```
+
+### 3. Configure Environment
+```bash
+# Copy the example file (already configured)
+# Update TELEGRAM_BOT_TOKEN and ADMIN_IDS in .env
+```
+
+### 4. Run the Bot
+```bash
+# Main sniper bot
+npm run build && npm start
+
+# Telegram bot UI
+cd telegram-bot && npm run build && npm start
+```
+
 ## Configuration
 
-```typescript
-// .env settings
-SOLANA_PRIVATE_KEY=your_base64_private_key
+### Environment Variables (.env)
+```bash
+# Solana Configuration
+RPC_HTTP_LIST=https://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f
+RPC_WS_URL=wss://mainnet.helius-rpc.com/?api-key=a7c97e6d-13f3-4191-8d76-bdf7b8e1421f
+
+# Trading Settings
 TRADE_AMOUNT=0.0006
 AUTO_TRADE_ENABLED=true
 SIMULATION_MODE=false
-DRY_RUN=false
 MAX_TRADES_PER_DAY=1
 
-// RPC Configuration
-RPC_HTTP_LIST=https://api.mainnet-beta.solana.com
-RPC_WS_URL=wss://api.mainnet-beta.solana.com
+# Telegram Bot
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+ADMIN_IDS=123456789,987654321
 ```
+
+### Private Key Management
+The bot uses a secure two-tier private key system:
+
+1. **wallet-private-key.json** (Primary)
+   - JSON array format for maximum security
+   - Not committed to version control
+   - Loaded with highest priority
+
+2. **SOLANA_PRIVATE_KEY** (Fallback)
+   - Environment variable
+   - Used only if JSON file doesn't exist
+
+📚 **See [SECURITY.md](SECURITY.md) for detailed security practices**
 
 ## Real Trading
 

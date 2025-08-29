@@ -36,13 +36,18 @@ export interface TelegramBotConfig {
 }
 
 export class ConfigManager {
-  private config: TelegramBotConfig;
+  private config: TelegramBotConfig | null = null;
 
   constructor() {
-    this.config = this.loadConfig();
+    // Don't load config in constructor - wait for explicit call
   }
 
   private loadConfig(): TelegramBotConfig {
+    console.log('🔧 Loading Telegram bot configuration...');
+    console.log('🔍 Environment check:');
+    console.log('  - TELEGRAM_BOT_TOKEN:', process.env.TELEGRAM_BOT_TOKEN ? 'Found' : 'Not found');
+    console.log('  - ADMIN_IDS:', process.env.ADMIN_IDS ? 'Found' : 'Not found');
+    
     return {
       token: process.env.TELEGRAM_BOT_TOKEN || '',
       adminIds: process.env.ADMIN_IDS ? 
@@ -53,15 +58,15 @@ export class ConfigManager {
         parseInt(process.env.LOG_CHAT_ID) : undefined,
         
       rateLimiting: {
-        enabled: true,
-        generalLimit: 20,
-        commandLimit: 10,
-        adminLimit: 100
+        enabled: process.env.RATE_LIMITING_ENABLED !== 'false',
+        generalLimit: parseInt(process.env.RATE_LIMIT_GENERAL || '20'),
+        commandLimit: parseInt(process.env.RATE_LIMIT_COMMAND || '5'),
+        adminLimit: parseInt(process.env.RATE_LIMIT_ADMIN || '100')
       },
       
       maintenance: {
-        enabled: false,
-        message: 'Bot is under maintenance. Please try again later.',
+        enabled: process.env.MAINTENANCE_MODE === 'true',
+        message: process.env.MAINTENANCE_MESSAGE || 'Bot is under maintenance. Please try again later.',
         allowedUsers: []
       },
       
@@ -70,65 +75,79 @@ export class ConfigManager {
         portfolio: true,
         alerts: true,
         analytics: true,
-        autoSnipe: false
+        autoSnipe: process.env.AUTO_TRADE_ENABLED === 'true'
       },
       
       trading: {
-        maxPositionSize: 10,
-        defaultSlippage: 1,
-        maxSlippage: 20,
-        minBalance: 0.01,
-        maxTransactionsPerHour: 50,
+        maxPositionSize: parseFloat(process.env.MAX_POSITION_SIZE || '1.0'),
+        defaultSlippage: parseFloat(process.env.DEFAULT_SLIPPAGE || '3.0'),
+        maxSlippage: parseFloat(process.env.MAX_SLIPPAGE || '0.20') * 100, // Convert to percentage
+        minBalance: parseFloat(process.env.MIN_BALANCE || '0.01'),
+        maxTransactionsPerHour: parseInt(process.env.MAX_TRANSACTIONS_PER_HOUR || '10'),
         allowedNetworks: ['mainnet-beta']
       }
     };
   }
 
+  private ensureConfigLoaded(): void {
+    if (!this.config) {
+      this.config = this.loadConfig();
+    }
+  }
+
   public get<K extends keyof TelegramBotConfig>(key: K): TelegramBotConfig[K] {
-    return this.config[key];
+    this.ensureConfigLoaded();
+    return this.config![key];
   }
 
   public getAll(): TelegramBotConfig {
-    return { ...this.config };
+    this.ensureConfigLoaded();
+    return { ...this.config! };
   }
 
   public update<K extends keyof TelegramBotConfig>(
     key: K, 
     value: TelegramBotConfig[K]
   ): void {
-    this.config[key] = value;
+    this.ensureConfigLoaded();
+    this.config![key] = value;
   }
 
   public isFeatureEnabled(feature: keyof TelegramBotConfig['features']): boolean {
-    return this.config.features?.[feature] ?? false;
+    this.ensureConfigLoaded();
+    return this.config!.features?.[feature] ?? false;
   }
 
   public isMaintenanceMode(): boolean {
-    return this.config.maintenance?.enabled ?? false;
+    this.ensureConfigLoaded();
+    return this.config!.maintenance?.enabled ?? false;
   }
 
   public canUseInMaintenance(userId: number): boolean {
-    const allowedUsers = this.config.maintenance?.allowedUsers ?? [];
-    const adminIds = this.config.adminIds ?? [];
+    this.ensureConfigLoaded();
+    const allowedUsers = this.config!.maintenance?.allowedUsers ?? [];
+    const adminIds = this.config!.adminIds ?? [];
     return allowedUsers.includes(userId) || adminIds.includes(userId);
   }
 
   public validateTradeAmount(amount: number): { valid: boolean; error?: string } {
+    this.ensureConfigLoaded();
+    
     if (amount <= 0) {
       return { valid: false, error: 'Amount must be greater than 0' };
     }
 
-    if (amount > this.config.trading.maxPositionSize) {
+    if (amount > this.config!.trading.maxPositionSize) {
       return { 
         valid: false, 
-        error: `Amount exceeds maximum position size of ${this.config.trading.maxPositionSize} SOL` 
+        error: `Amount exceeds maximum position size of ${this.config!.trading.maxPositionSize} SOL` 
       };
     }
 
-    if (amount < this.config.trading.minBalance) {
+    if (amount < this.config!.trading.minBalance) {
       return { 
         valid: false, 
-        error: `Amount is below minimum balance of ${this.config.trading.minBalance} SOL` 
+        error: `Amount is below minimum balance of ${this.config!.trading.minBalance} SOL` 
       };
     }
 

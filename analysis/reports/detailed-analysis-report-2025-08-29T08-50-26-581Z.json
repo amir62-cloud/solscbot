@@ -1,0 +1,627 @@
+{
+  "summary": {
+    "totalTransactions": 30,
+    "successfulAnalyses": 0,
+    "successRate": 0,
+    "confidenceScore": 36.66666666666666
+  },
+  "findings": {
+    "criticalIssues": [
+      {
+        "severity": "critical",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Expected 14 accounts but most transactions use 13 accounts (30.0%)",
+        "recommendation": "Update account structure to match the most common pattern of 13 accounts",
+        "evidence": [
+          "9 out of 30 transactions use 13 accounts"
+        ]
+      },
+      {
+        "severity": "critical",
+        "category": "configuration",
+        "file": "/root/solana-sniper-bot-v2/src/core/pubkeys.ts",
+        "description": "Missing or incorrect pump.fun program ID",
+        "recommendation": "Ensure correct pump.fun program ID is used",
+        "evidence": [
+          "Program ID not found in pubkeys file"
+        ]
+      }
+    ],
+    "highPriorityIssues": [
+      {
+        "severity": "high",
+        "category": "instruction_format",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Low transaction success rate: 3.3%",
+        "recommendation": "Review and fix instruction format and account ordering",
+        "evidence": [
+          "Only 1 out of 30 transactions match expected pattern"
+        ]
+      },
+      {
+        "severity": "high",
+        "category": "account_structure",
+        "file": "/root/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Hardcoded 14-account structure may not match real transactions",
+        "recommendation": "Make account structure configurable based on analysis results",
+        "evidence": [
+          "Hardcoded account count found in code"
+        ]
+      }
+    ],
+    "mediumPriorityIssues": [
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 16"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 10",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 15"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 20"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 21"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 18",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 21"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "balance_handling",
+        "file": "/root/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Missing balance validation in instruction builder",
+        "recommendation": "Add balance validation before transaction creation",
+        "evidence": [
+          "No balance validation logic found"
+        ]
+      }
+    ],
+    "lowPriorityIssues": []
+  },
+  "standardsCompliance": {
+    "accountStructureCompliance": 20,
+    "instructionFormatCompliance": 100,
+    "logPatternCompliance": 0,
+    "balanceChangeCompliance": 100
+  },
+  "recommendations": {
+    "immediate": [
+      "Fix critical account structure and configuration issues immediately",
+      "Halt trading operations until instruction format is fixed"
+    ],
+    "shortTerm": [
+      "Revise account structure based on blockchain analysis"
+    ],
+    "longTerm": [
+      "Implement continuous monitoring of pump.fun transaction patterns",
+      "Add automated testing against real blockchain data"
+    ]
+  },
+  "codeAnalysis": {
+    "filesAnalyzed": [
+      "src/platforms/pumpfun/instruction-builder.ts",
+      "src/core/pubkeys.ts",
+      "src/wallet-manager.ts",
+      "src/config.ts"
+    ],
+    "potentialProblems": [
+      {
+        "severity": "critical",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Expected 14 accounts but most transactions use 13 accounts (30.0%)",
+        "recommendation": "Update account structure to match the most common pattern of 13 accounts",
+        "evidence": [
+          "9 out of 30 transactions use 13 accounts"
+        ]
+      },
+      {
+        "severity": "high",
+        "category": "instruction_format",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Low transaction success rate: 3.3%",
+        "recommendation": "Review and fix instruction format and account ordering",
+        "evidence": [
+          "Only 1 out of 30 transactions match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 16"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 10",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 15"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 20"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 12",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 21"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 18",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 21"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "account_structure",
+        "file": "src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Account count mismatch in real transactions",
+        "recommendation": "Verify account structure matches blockchain reality",
+        "evidence": [
+          "Account count mismatch: expected 14, got 13",
+          "Account structure does not match expected pattern"
+        ]
+      },
+      {
+        "severity": "high",
+        "category": "account_structure",
+        "file": "/root/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Hardcoded 14-account structure may not match real transactions",
+        "recommendation": "Make account structure configurable based on analysis results",
+        "evidence": [
+          "Hardcoded account count found in code"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "balance_handling",
+        "file": "/root/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Missing balance validation in instruction builder",
+        "recommendation": "Add balance validation before transaction creation",
+        "evidence": [
+          "No balance validation logic found"
+        ]
+      },
+      {
+        "severity": "critical",
+        "category": "configuration",
+        "file": "/root/solana-sniper-bot-v2/src/core/pubkeys.ts",
+        "description": "Missing or incorrect pump.fun program ID",
+        "recommendation": "Ensure correct pump.fun program ID is used",
+        "evidence": [
+          "Program ID not found in pubkeys file"
+        ]
+      }
+    ],
+    "improvementSuggestions": [
+      "Implement dynamic account structure based on transaction analysis",
+      "Add comprehensive error handling and retry logic",
+      "Implement real-time transaction pattern monitoring",
+      "Add balance validation and simulation before transactions",
+      "Create automated testing framework against live blockchain data"
+    ]
+  }
+}

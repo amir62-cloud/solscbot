@@ -6,8 +6,8 @@ import { TelegramBotServer } from './bot';
 import { config } from './utils/config';
 import { errorHandler } from './utils/error-handler';
 
-// Load environment variables
-dotenv.config({ path: path.join(__dirname, '../.env') });
+// Load environment variables from the main .env file (unified configuration)
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 async function main() {
   try {
@@ -17,8 +17,15 @@ async function main() {
     // Validate configuration
     console.log('📋 Validating configuration...');
     try {
+      // Debug: Show environment loading
+      console.log('🔍 Environment variables loaded:');
+      console.log('  - NODE_ENV:', process.env.NODE_ENV || 'not set');
+      console.log('  - TELEGRAM_BOT_TOKEN:', process.env.TELEGRAM_BOT_TOKEN ? 'Found' : 'Not found');
+      
       // Basic config validation
       const telegramConfig = config.get('token');
+      console.log('📞 Token from config:', telegramConfig ? 'Found' : 'Not found');
+      
       if (!telegramConfig) {
         throw new Error('Telegram bot token is required');
       }

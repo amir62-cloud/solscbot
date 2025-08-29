@@ -1,0 +1,27 @@
+{
+  "name": "pumpfun-analysis",
+  "version": "1.0.0",
+  "description": "Pump.fun transaction analysis and standards comparison tool",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "dev": "ts-node src/main.ts",
+    "demo": "npm run build && node dist/demo.js",
+    "analyze": "npm run build && npm start",
+    "analyze-existing": "npm run build && node dist/analyze-existing.js",
+    "clean": "rm -rf dist",
+    "prebuild": "npm run clean"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "ws": "^8.13.0",
+    "dotenv": "^17.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@types/ws": "^8.5.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  }
+}

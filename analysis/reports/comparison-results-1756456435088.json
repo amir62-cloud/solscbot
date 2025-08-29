@@ -1,0 +1,21 @@
+{
+  "comparisons": [],
+  "aggregatedAnalysis": {
+    "totalTransactions": 0,
+    "successfulMatches": 0,
+    "commonPatterns": {
+      "accountCounts": {},
+      "instructionSizes": {},
+      "commonAccounts": {},
+      "balanceChangePatterns": []
+    },
+    "standardDeviations": {
+      "accountCountDeviation": 0,
+      "instructionSizeDeviation": 0
+    },
+    "recommendations": [
+      "Good: Most transactions follow expected pattern"
+    ]
+  },
+  "timestamp": "2025-08-29T08:33:55.088Z"
+}

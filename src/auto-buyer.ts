@@ -497,9 +497,10 @@ export class AutoBuyer {
     tokenAmount: BN,
     maxAmountLamports: BN
   ): TransactionInstruction {
-    // Buy instruction discriminator (from Python: struct.pack("<Q", 16927863322537952870))
+    // CORRECTED: Buy instruction discriminator from successful transaction analysis
+    // Real successful transactions: 4631303335463105766 (hex: e6345c8dd8b14540)
     const discriminator = Buffer.alloc(8);
-    discriminator.writeBigUInt64LE(BigInt("16927863322537952870"), 0);
+    discriminator.writeBigUInt64LE(BigInt("4631303335463105766"), 0);
 
     // Instruction data: discriminator + token_amount + max_sol_cost
     const data = Buffer.concat([
@@ -508,19 +509,21 @@ export class AutoBuyer {
       maxAmountLamports.toArrayLike(Buffer, 'le', 8)
     ]);
 
-    // Account metas in the EXACT order from successful pump.fun buy transactions
+    // CORRECTED: Account structure from real successful transaction analysis (12 accounts)
+    // Reference: 46nyVHR1iZECsETYQuu8oCVeWm6qRvqPU26ZmMsXQZpUP2AmmiR1BcZmF34s1gXLGSgftRsC3CwFnRsXPcvgk4Gm
     const keys = [
-      { pubkey: PUMP_GLOBAL, isSigner: false, isWritable: false },           // 0. global
-      { pubkey: PUMP_FEE, isSigner: false, isWritable: true },               // 1. fee_recipient  
-      { pubkey: mint, isSigner: false, isWritable: false },                  // 2. mint
-      { pubkey: bondingCurve, isSigner: false, isWritable: true },          // 3. bonding_curve
-      { pubkey: associatedBondingCurve, isSigner: false, isWritable: true }, // 4. associated_bonding_curve
-      { pubkey: associatedTokenAccount, isSigner: false, isWritable: true }, // 5. associated_user
-      { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true },   // 6. user (signer)
-      { pubkey: SYSTEM_PROGRAM, isSigner: false, isWritable: false },        // 7. system_program
-      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },      // 8. token_program
-      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },  // 9. event_authority
-      { pubkey: globalVolumeAccumulator, isSigner: false, isWritable: true } // 10. global_volume_accumulator
+      { pubkey: PUMP_GLOBAL, isSigner: false, isWritable: false },           // 0. global (4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf)
+      { pubkey: associatedBondingCurve, isSigner: false, isWritable: true }, // 1. associated_bonding_curve (62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV)
+      { pubkey: mint, isSigner: false, isWritable: false },                  // 2. mint (8k4h14tQXTRB4juCjgudXvei5nn24Vw1hEZP97Aopump)
+      { pubkey: bondingCurve, isSigner: false, isWritable: true },           // 3. bonding_curve (6VNW6ZdAg9gNFgqWwj9J5N2kWrvfRQ1fYNP41WxevWjt)
+      { pubkey: associatedTokenAccount, isSigner: false, isWritable: true }, // 4. user_token_account (BdD6VmsM6Rq7SNPmGR6ypCrjhD87HDhmoswjNoZawW4y)
+      { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true },   // 5. user/buyer (3oChmNLWjqaFRePiq12n8R7FtUgiP5pPKzBsiRKshb6b)
+      { pubkey: SYSTEM_PROGRAM, isSigner: false, isWritable: false },        // 6. system_program (11111111111111111111111111111111)
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },      // 7. token_program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA)
+      { pubkey: new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'), isSigner: false, isWritable: false }, // 8. associated_token_program
+      { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },    // 9. rent_sysvar (SysvarRent111111111111111111111111111111111)
+      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },  // 10. event_authority (Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1)
+      { pubkey: PUMP_PROGRAM, isSigner: false, isWritable: false }           // 11. pump_program (6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P)
     ];
 
     // Debug log for account ordering
