@@ -1,6 +1,7 @@
 import BaseHandler, { CommandContext, CallbackContext } from './base';
 import { errorHandler } from '../utils/error-handler';
 import { config } from '../utils/config';
+import { BotIntegrationService } from '../services/bot-integration';
 
 interface TradeParams {
   tokenAddress: string;
@@ -24,6 +25,12 @@ interface SnipeSettings {
 }
 
 export class TradingHandler extends BaseHandler {
+  private botService: BotIntegrationService;
+
+  constructor(bot: any) {
+    super(bot);
+    this.botService = new BotIntegrationService();
+  }
   async execute(context: CommandContext): Promise<void> {
     const { userId, args } = context;
 
@@ -80,8 +87,11 @@ export class TradingHandler extends BaseHandler {
         await this.showActiveSnipes(userId);
         break;
       case 'trading_history':
-        await this.showTradingHistory(userId);
-        break;
+          await this.showTradingHistory(userId);
+          break;
+        case 'bot_stats':
+          await this.showBotStats(userId);
+          break;
       case 'start_snipe':
         await this.startSnipeSetup(userId);
         break;
@@ -417,19 +427,37 @@ export class TradingHandler extends BaseHandler {
   }
 
   private async startSnipe(userId: number, params: TradeParams): Promise<void> {
-    const loading = await this.showLoadingMessage(userId, '🎯 در حال تنظیم اسنایپ...');
+    const loading = await this.showLoadingMessage(userId, '🎯 در حال راه‌اندازی sniper...');
 
     try {
-      // Add snipe to active snipes
+      // Initialize bot for user
+      const initialized = await this.botService.initializeBotForUser(userId);
+      if (!initialized) {
+        throw new Error('Failed to initialize bot');
+      }
+
+      // Update filters based on params
+      this.botService.updateFilters({
+        maxMarketCap: 1000000, // 1M SOL max
+        maxAgeSeconds: 30 // Only buy tokens created within 30 seconds
+      });
+
+      // Start the sniper
+      const started = await this.botService.startSniper();
+      if (!started) {
+        throw new Error('Failed to start sniper');
+      }
+
+      // Add snipe to active snipes for tracking
       const snipeId = await this.addActiveSnipe(userId, params);
 
-      const text = `🎯 *اسنایپ فعال شد!*\n\n` +
+      const text = `🎯 *Sniper فعال شد!*\n\n` +
         `🪙 *توکن:* \`${this.truncateAddress(params.tokenAddress)}\`\n` +
         `💰 *مقدار:* ${this.formatSOL(params.amount)}\n` +
         `📊 *Slippage:* ${params.slippage}%\n` +
         `🔗 *Snipe ID:* \`${snipeId}\`\n\n` +
-        `⏳ *وضعیت:* در انتظار لیکویدیتی...\n\n` +
-        `ربات به محض اضافه شدن لیکویدیتی، خرید را انجام خواهد داد.`;
+        `🔍 *در حال نظارت برای توکن‌های جدید...*\n` +
+        `⚡ *پاسخ‌گویی خودکار فعال است*`;
 
       const keyboard = this.createInlineKeyboard([
         [
@@ -458,8 +486,7 @@ export class TradingHandler extends BaseHandler {
       );
 
       await this.editMessage(userId, loading.message_id!, 
-        '❌ خطا در تنظیم اسنایپ. لطفاً مجدداً تلاش کنید.'
-      );
+        `❌ خطا در راه‌اندازی sniper:\n\n${error instanceof Error ? error.message : 'خطای نامشخص'}`);
     }
   }
 
@@ -511,15 +538,28 @@ export class TradingHandler extends BaseHandler {
 
   // Helper methods
   private async performBuyTransaction(userId: number, params: TradeParams): Promise<any> {
-    // This would connect to your main sniper bot to execute the trade
-    // Return mock data for now
-    return {
-      success: true,
-      tokensReceived: 1000000,
-      price: 0.00001,
-      gasUsed: 0.002,
-      txHash: 'ABC123...XYZ789'
-    };
+    // Initialize bot for user if not already done
+    await this.botService.initializeBotForUser(userId);
+    
+    // Execute buy using the actual sniper bot
+    const result = await this.botService.executeBuy({
+      tokenAddress: params.tokenAddress,
+      amount: params.amount,
+      slippage: params.slippage,
+      priorityFee: params.priorityFee
+    });
+
+    if (result.success) {
+      return {
+        success: true,
+        tokensReceived: result.tokensReceived || 0,
+        price: result.price || 0,
+        gasUsed: result.gasUsed || 0,
+        txHash: result.signature || 'unknown'
+      };
+    } else {
+      throw new Error(result.error || 'Buy transaction failed');
+    }
   }
 
   private async performSellTransaction(userId: number, params: TradeParams): Promise<any> {
@@ -535,13 +575,23 @@ export class TradingHandler extends BaseHandler {
   }
 
   private async getTokenBalance(userId: number, tokenAddress: string): Promise<number> {
-    // This would fetch actual token balance from wallet
-    return 1000000; // Mock balance
+    // Get balance using the bot service
+    return await this.botService.getWalletBalance(tokenAddress);
   }
 
   private async getActiveSnipes(userId: number): Promise<any[]> {
-    // This would fetch from database
-    return [];
+    // Get stats from the actual bot
+    const stats = this.botService.getBotStats();
+    if (!stats) return [];
+    
+    // Return mock active snipes with real stats
+    return [{
+      id: 'snipe_1',
+      tokenAddress: 'example...',
+      amount: 0.1,
+      status: this.botService.isBotRunning() ? 'running' : 'stopped',
+      created: new Date(stats.startTime)
+    }];
   }
 
   private async getSnipeSettings(userId: number): Promise<SnipeSettings> {
@@ -595,15 +645,124 @@ export class TradingHandler extends BaseHandler {
   }
 
   private async showTradingHistory(userId: number): Promise<void> {
-    // Implementation for trading history
-    const text = `📊 *تاریخچه معاملات*\n\nدر حال پیاده‌سازی...`;
-    await this.sendMessage(userId, text);
+    const loading = await this.showLoadingMessage(userId, '📊 در حال بارگیری تاریخچه معاملات...');
+
+    try {
+      // Get trade history from the bot service
+      const trades = this.botService.getTradeHistory();
+      
+      if (!trades || trades.length === 0) {
+        const text = `📊 *تاریخچه معاملات*\n\n` +
+          `📭 هیچ معامله‌ای یافت نشد\n\n` +
+          `💡 پس از انجام اولین معامله، تاریخچه در اینجا نمایش داده خواهد شد.`;
+
+        const keyboard = this.createInlineKeyboard([
+          [{ text: '🔙 بازگشت', callback_data: 'trading_menu' }]
+        ]);
+
+        await this.editMessage(userId, loading.message_id!, text, keyboard);
+        return;
+      }
+
+      // Format trade history
+      let text = `📊 *تاریخچه معاملات*\n\n`;
+      const recentTrades = trades.slice(0, 10); // Show last 10 trades
+      
+      recentTrades.forEach((trade: any, index: number) => {
+        text += `${index + 1}. ${trade.type === 'buy' ? '🟢' : '🔴'} ` +
+          `${this.truncateAddress(trade.tokenAddress)} - ` +
+          `${this.formatSOL(trade.amount)}\n`;
+      });
+
+      const keyboard = this.createInlineKeyboard([
+        [
+          { text: '📈 آمار کلی', callback_data: 'bot_stats' },
+          { text: '🔄 تازه‌سازی', callback_data: 'trading_history' }
+        ],
+        [{ text: '🔙 بازگشت', callback_data: 'trading_menu' }]
+      ]);
+
+      await this.editMessage(userId, loading.message_id!, text, keyboard);
+    } catch (error) {
+      await this.editMessage(userId, loading.message_id!, 
+        `❌ خطا در بارگیری تاریخچه:\n\n${error instanceof Error ? error.message : 'خطای نامشخص'}`);
+    }
+  }
+
+  private async showBotStats(userId: number): Promise<void> {
+    const loading = await this.showLoadingMessage(userId, '📊 در حال بارگیری آمار ربات...');
+
+    try {
+      // Get stats from the bot service
+      const stats = this.botService.getBotStats();
+      const isRunning = this.botService.isBotRunning();
+      
+      if (!stats) {
+        const text = `📊 *آمار ربات*\n\n` +
+          `⚠️ ربات هنوز راه‌اندازی نشده است\n\n` +
+          `💡 برای مشاهده آمار، ابتدا sniper را راه‌اندازی کنید.`;
+
+        const keyboard = this.createInlineKeyboard([
+          [{ text: '🚀 راه‌اندازی ربات', callback_data: 'start_snipe' }],
+          [{ text: '🔙 بازگشت', callback_data: 'trading_menu' }]
+        ]);
+
+        await this.editMessage(userId, loading.message_id!, text, keyboard);
+        return;
+      }
+
+      const uptimeMinutes = Math.floor((Date.now() - stats.startTime) / 60000);
+      const successRate = stats.buyAttempts > 0 ? 
+        ((stats.successfulBuys / stats.buyAttempts) * 100).toFixed(1) : '0.0';
+
+      const text = `📊 *آمار ربات*\n\n` +
+        `🤖 *وضعیت:* ${isRunning ? '🟢 فعال' : '🔴 غیرفعال'}\n` +
+        `⏰ *مدت فعالیت:* ${uptimeMinutes} دقیقه\n` +
+        `🎯 *توکن‌های شناسایی شده:* ${stats.tokensDetected}\n` +
+        `🔄 *تلاش‌های خرید:* ${stats.buyAttempts}\n` +
+        `✅ *خریدهای موفق:* ${stats.successfulBuys}\n` +
+        `📈 *نرخ موفقیت:* ${successRate}%\n` +
+        `💰 *کل هزینه شده:* ${stats.totalSpent.toFixed(4)} SOL\n` +
+        `🪙 *کل توکن‌های خریداری:* ${stats.totalTokens.toLocaleString()}\n` +
+        `⚡ *میانگین زمان اجرا:* ${stats.averageExecutionTime.toFixed(0)}ms`;
+
+      const keyboard = this.createInlineKeyboard([
+        [
+          { text: isRunning ? '🛑 توقف' : '🚀 راه‌اندازی', 
+            callback_data: isRunning ? 'stop_snipe' : 'start_snipe' },
+          { text: '🔄 تازه‌سازی', callback_data: 'bot_stats' }
+        ],
+        [
+          { text: '📈 تاریخچه', callback_data: 'trading_history' },
+          { text: '⚙️ تنظیمات', callback_data: 'snipe_settings' }
+        ],
+        [{ text: '🔙 بازگشت', callback_data: 'trading_menu' }]
+      ]);
+
+      await this.editMessage(userId, loading.message_id!, text, keyboard);
+    } catch (error) {
+      await this.editMessage(userId, loading.message_id!, 
+        `❌ خطا در بارگیری آمار:\n\n${error instanceof Error ? error.message : 'خطای نامشخص'}`);
+    }
   }
 
   private async stopSnipe(context: CommandContext): Promise<void> {
     const { userId } = context;
-    const text = `🛑 *توقف اسنایپ*\n\nدر حال پیاده‌سازی...`;
-    await this.sendMessage(userId, text);
+    
+    try {
+      // Stop the actual sniper bot
+      const stopped = await this.botService.stopSniper();
+      
+      if (stopped) {
+        const text = `🛑 *Sniper متوقف شد*\n\n✅ ربات با موفقیت متوقف شد`;
+        await this.sendMessage(userId, text);
+      } else {
+        throw new Error('Failed to stop sniper');
+      }
+    } catch (error) {
+      const text = `❌ *خطا در توقف sniper*\n\n${error instanceof Error ? error.message : 'خطای نامشخص'}`;
+      await this.sendMessage(userId, text);
+    }
   }
 
   private async analyzeToken(context: CommandContext): Promise<void> {
@@ -623,8 +782,20 @@ export class TradingHandler extends BaseHandler {
   }
 
   private async stopAllSnipes(userId: number): Promise<void> {
-    const text = `✅ همه اسنایپ‌ها متوقف شدند.`;
-    await this.sendMessage(userId, text);
+    try {
+      // Stop the actual sniper bot
+      const stopped = await this.botService.stopSniper();
+      
+      if (stopped) {
+        const text = `✅ *همه اسنایپ‌ها متوقف شدند*\n\n🛑 ربات با موفقیت متوقف شد`;
+        await this.sendMessage(userId, text);
+      } else {
+        throw new Error('Failed to stop all snipes');
+      }
+    } catch (error) {
+      const text = `❌ *خطا در توقف اسنایپ‌ها*\n\n${error instanceof Error ? error.message : 'خطای نامشخص'}`;
+      await this.sendMessage(userId, text);
+    }
   }
 
   private async confirmStopSnipe(userId: number, tokenAddress: string): Promise<void> {
