@@ -1,112 +1,689 @@
-import { Keypair } from '@solana/web3.js';
-import bs58 from 'bs58';
-import dotenv from 'dotenv';
+import { Connection, PublicKey, Keypair, Transaction, VersionedTransaction, TransactionMessage, SystemProgram, SYSVAR_RENT_PUBKEY, ComputeBudgetProgram, TransactionInstruction } from '@solana/web3.js';
+import { createAssociatedTokenAccountInstruction, getAssociatedTokenAddress, TOKEN_PROGRAM_ID, NATIVE_MINT, createSyncNativeInstruction } from '@solana/spl-token';
+import BN from 'bn.js';
+import { getRequiredAddressesForBuy, getRequiredAddressesForBuyEnhanced } from './core/pubkeys';
+import { PumpFunInstructionBuilder } from './platforms/pumpfun/instruction-builder';
+import { PumpFunCurveManager } from './platforms/pumpfun/curve-manager';
+import { PriorityFeeManager } from './core/priority-fee/manager';
+import { getBondingCurveStatus } from './platforms/pumpfun/curve-manager';
+import { TradeLogger } from './trade-logger';
+import { CONFIG } from './config';
 
-// لود کردن متغیرهای محیطی از فایل .env
-dotenv.config();
+// Global constants - similar to Python implementation
+export const PUMP_PROGRAM = new PublicKey("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P");
+export const PUMP_GLOBAL = new PublicKey("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf");
+export const PUMP_EVENT_AUTHORITY = new PublicKey("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
+export const PUMP_FEE = new PublicKey("CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM");
+export const SYSTEM_PROGRAM = SystemProgram.programId;
+export const SYSTEM_TOKEN_PROGRAM = TOKEN_PROGRAM_ID;
+export const SOL_MINT = new PublicKey("So11111111111111111111111111111111111111112");
+export const LAMPORTS_PER_SOL = 1_000_000_000;
+export const TOKEN_DECIMALS = 6;
+
+// Expected discriminator for bonding curve validation (converted from Python struct.pack)
+export const EXPECTED_DISCRIMINATOR = Buffer.alloc(8);
+EXPECTED_DISCRIMINATOR.writeBigUInt64LE(BigInt("6966180631402821399"), 0);
 
 /**
- * 🏦 WalletManager - نسخه ساده، سریع و امن
- * این کلاس مسئولیت بارگذاری Keypair ها از متغیرهای محیطی را بر عهده دارد.
- * این کلاس دیگر Singleton نیست تا استفاده از آن ساده‌تر باشد.
+ * Enhanced bonding curve state with discriminator validation
  */
-export class WalletManager {
-  private keypairs: Keypair[] = [];
+export interface EnhancedBondingCurveState {
+  virtualTokenReserves: BN;
+  virtualSolReserves: BN;
+  realTokenReserves: BN;
+  realSolReserves: BN;
+  tokenTotalSupply: BN;
+  complete: boolean;
+  creator: PublicKey;
+}
 
-  constructor() {
-    this.loadWalletsFromEnv();
+/**
+ * Parse bonding curve state with discriminator validation (based on Python implementation)
+ */
+export function parseBondingCurveState(data: Buffer): EnhancedBondingCurveState {
+  if (data.length < 8) {
+    throw new Error("Invalid curve state: insufficient data");
   }
 
-  /**
-   * 🔑 بارگذاری ولت‌ها از متغیرهای محیطی (.env)
-   * این متد به دنبال متغیرهایی با فرمت PRIVATE_KEY_1, PRIVATE_KEY_2 و همچنین SOLANA_PRIVATE_KEY می‌گردد.
-   */
-  private loadWalletsFromEnv(): void {
-    console.log('🔐 Loading wallets from environment variables...');
-    
-    const privateKeys: string[] = [];
-    
-    // بررسی کلید اصلی SOLANA_PRIVATE_KEY
-    const mainPrivateKey = process.env.SOLANA_PRIVATE_KEY;
-    if (mainPrivateKey) {
-      privateKeys.push(mainPrivateKey);
-      console.log('✅ Main SOLANA_PRIVATE_KEY found');
-    }
-    
-    // جستجو برای کلیدهای با فرمت PRIVATE_KEY_{i}
-    for (let i = 1; ; i++) {
-      const keyName = `PRIVATE_KEY_${i}`;
-      const privateKey = process.env[keyName];
-      
-      if (privateKey) {
-        privateKeys.push(privateKey);
-      } else {
-        // اگر کلیدی با این شماره پیدا نشد، حلقه را متوقف کن
-        break;
-      }
-    }
-
-    if (privateKeys.length === 0) {
-      console.warn('⚠️ No private keys found. Ensure SOLANA_PRIVATE_KEY or PRIVATE_KEY_{i} format keys are set in your .env file.');
-      return;
-    }
-
-    for (const pk of privateKeys) {
-      try {
-        let keypair: Keypair;
-        
-        // تشخیص فرمت کلید خصوصی و تبدیل مناسب
-        if (this.isBase64(pk)) {
-          // اگر کلید در فرمت Base64 است
-          const secretKeyBuffer = Buffer.from(pk, 'base64');
-          keypair = Keypair.fromSecretKey(secretKeyBuffer);
-          console.log('🔑 Parsed Base64 format private key');
-        } else {
-          // اگر کلید در فرمت Base58 است (فرمت پیش‌فرض)
-          keypair = Keypair.fromSecretKey(bs58.decode(pk));
-          console.log('🔑 Parsed Base58 format private key');
-        }
-        this.keypairs.push(keypair);
-        console.log(`✅ Wallet loaded successfully: ${keypair.publicKey.toBase58()}`);
-      } catch (error) {
-        console.error(`❌ Failed to load a wallet. Check if the private key is a valid Base58 string. Error:`, error);
-      }
-    }
-
-    if (this.keypairs.length === 0) {
-        console.error("🚨 CRITICAL: No valid wallets were loaded. The bot cannot proceed with trading.");
-    }
+  // Validate discriminator (first 8 bytes)
+  const discriminator = data.subarray(0, 8);
+  if (!discriminator.equals(EXPECTED_DISCRIMINATOR)) {
+    throw new Error("Invalid curve state discriminator");
   }
 
-  /**
-   * 🎯 دریافت تمام Keypair های فعال
-   * این متد اصلی‌ترین سرویس این کلاس به بقیه برنامه است.
-   * @returns {Keypair[]} آرایه‌ای از Keypair های بارگذاری شده.
-   */
-  public getKeypairs(): Keypair[] {
-    return this.keypairs;
+  // Parse the remaining data (similar to Python struct parsing)
+  let offset = 8;
+  const virtualTokenReserves = new BN(data.subarray(offset, offset + 8), 'le');
+  offset += 8;
+  const virtualSolReserves = new BN(data.subarray(offset, offset + 8), 'le');
+  offset += 8;
+  const realTokenReserves = new BN(data.subarray(offset, offset + 8), 'le');
+  offset += 8;
+  const realSolReserves = new BN(data.subarray(offset, offset + 8), 'le');
+  offset += 8;
+  const tokenTotalSupply = new BN(data.subarray(offset, offset + 8), 'le');
+  offset += 8;
+  const complete = data[offset] !== 0;
+  offset += 1;
+  const creator = new PublicKey(data.subarray(offset, offset + 32));
+
+  return {
+    virtualTokenReserves,
+    virtualSolReserves,
+    realTokenReserves,
+    realSolReserves,
+    tokenTotalSupply,
+    complete,
+    creator
+  };
+}
+
+/**
+ * Enhanced price calculation based on Python implementation
+ */
+export function calculatePumpCurvePrice(curveState: EnhancedBondingCurveState): number {
+  if (curveState.virtualTokenReserves.lte(new BN(0)) || curveState.virtualSolReserves.lte(new BN(0))) {
+    throw new Error("Invalid reserve state");
   }
 
-  /**
-   * 📋 بررسی اینکه آیا ولتی برای کار وجود دارد یا خیر
-   */
-  public hasWallets(): boolean {
-    return this.keypairs.length > 0;
-  }
+  const solReservesInSol = curveState.virtualSolReserves.toNumber() / LAMPORTS_PER_SOL;
+  const tokenReservesInTokens = curveState.virtualTokenReserves.toNumber() / Math.pow(10, TOKEN_DECIMALS);
 
-  /**
-   * 🔍 بررسی اینکه آیا رشته داده شده در فرمت Base64 است یا خیر
-   * @param str رشته ورودی برای بررسی
-   * @returns true اگر رشته Base64 باشد، در غیر این صورت false
-   */
-  private isBase64(str: string): boolean {
+  return solReservesInSol / tokenReservesInTokens;
+}
+
+/**
+ * Enhanced curve state fetching with discriminator validation
+ */
+export async function getEnhancedPumpCurveState(
+  connection: Connection,
+  curveAddress: PublicKey,
+  retries: number = 5,
+  delay: number = 2000
+): Promise<EnhancedBondingCurveState> {
+  for (let i = 0; i < retries; i++) {
     try {
-      // بررسی اینکه آیا رشته قابل تبدیل به Buffer از Base64 است
-      const buffer = Buffer.from(str, 'base64');
-      // بررسی اینکه آیا طول Buffer برابر با 64 بایت است (کلید خصوصی سولانا)
-      return buffer.length === 64 && Buffer.from(buffer.toString('base64'), 'base64').equals(buffer);
-    } catch {
-      return false;
+      const response = await connection.getAccountInfo(curveAddress);
+
+      if (response?.data && response.data.length > 0) {
+        console.log(
+          `📦 Curve account data received (len=${response.data.length}) [attempt ${i + 1}/${retries}]`
+        );
+
+        try {
+          return parseBondingCurveState(response.data);
+        } catch (parseErr) {
+          console.warn(
+            `⚠️ Curve state parsing failed on attempt ${i + 1}: ${parseErr}`
+          );
+        }
+      } else {
+        console.warn(
+          `⚠️ Curve state not ready (no data) [attempt ${i + 1}/${retries}]`
+        );
+      }
+    } catch (err) {
+      console.error(
+        `❌ Error fetching curve state (attempt ${i + 1}/${retries}):`,
+        err
+      );
+    }
+
+    // Backoff delay before next retry
+    if (i < retries - 1) {
+      const waitTime = delay * (i + 1);
+      console.log(`⏳ Retrying in ${waitTime / 1000}s...`);
+      await new Promise((resolve) => setTimeout(resolve, waitTime));
+    }
+  }
+
+  throw new Error("Invalid curve state: No data after retries");
+}
+
+/**
+ * Find creator vault address (based on Python implementation)
+ */
+export function findCreatorVault(mint: PublicKey, creator: PublicKey): PublicKey {
+  const [derivedAddress] = PublicKey.findProgramAddressSync(
+    [Buffer.from("creator_vault"), creator.toBuffer(), mint.toBuffer()], // ترتیب صحیح
+    PUMP_PROGRAM
+  );
+  return derivedAddress;
+}
+
+/**
+ * Find global volume accumulator address
+ */
+export function findGlobalVolumeAccumulator(): PublicKey {
+  const [derivedAddress] = PublicKey.findProgramAddressSync(
+    [Buffer.from("global_volume_accumulator")],
+    PUMP_PROGRAM
+  );
+  return derivedAddress;
+}
+
+/**
+ * Find user volume accumulator address
+ */
+export function findUserVolumeAccumulator(user: PublicKey): PublicKey {
+  const [derivedAddress] = PublicKey.findProgramAddressSync(
+    [Buffer.from("user_volume_accumulator"), user.toBuffer()],
+    PUMP_PROGRAM
+  );
+  return derivedAddress;
+}
+
+// برای بهبود استخراج creator:
+async function getCreatorFromCurve(connection: Connection, bondingCurve: PublicKey) {
+  try {
+    const curveState = await getEnhancedPumpCurveState(connection, bondingCurve);
+    return curveState.creator;
+  } catch (error) {
+    console.error('Failed to get creator from curve:', error);
+    return null;
+  }
+}
+
+async function getCreatorFromTransaction(connection: Connection, signature: string) {
+  try {
+    // منطق استخراج creator از تراکنش اصلی
+    const tx = await connection.getTransaction(signature, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0
+    });
+
+    if (!tx?.transaction?.message) {
+      console.error("❌ No transaction message found");
+      return null;
+    }
+
+    // برای VersionedMessage باید از getAccountKeys استفاده کنیم
+    const accountKeys = tx.transaction.message.getAccountKeys({
+      addressLookupTableAccounts: tx.meta?.loadedAddresses ? [] : undefined,
+    });
+
+    if (!accountKeys || accountKeys.length === 0) {
+      console.error("❌ No account keys found in transaction");
+      return null;
+    }
+
+    // معمولا creator یا همون deployer، اولین account در accountKeys هست (fee payer)
+    const creator = accountKeys.get(0); 
+    if (!creator) {
+      console.error("❌ Could not get first account key");
+      return null;
+    }
+    
+    console.log(`✅ Creator extracted from transaction: ${creator.toString()}`);
+    return creator;
+  } catch (error) {
+    console.error('Failed to get creator from transaction:', error);
+    return null;
+  }
+}
+
+/**
+ * ATA Creation metrics and costs tracking
+ */
+export interface ATAMetrics {
+  creationCost: number;
+  validationTime: number;
+  preventedCreations: number;
+  totalSaved: number;
+}
+
+/**
+ * Configuration for automatic buying
+ */
+export interface AutoBuyConfig {
+  /** Amount to spend in SOL */
+  buyAmountSol: number;
+  /** Maximum slippage tolerance (0.1 = 10%) */
+  maxSlippage: number;
+  /** Maximum retries on failure */
+  maxRetries: number;
+  /** Delay after token detection before buying (ms) */
+  stabilizationDelay: number;
+  /** Use priority fees for faster execution */
+  usePriorityFee: boolean;
+  /** Minimum liquidity required before buying (in SOL) */
+  minLiquidity?: number;
+  /** Maximum market cap before buying (in SOL) */
+  maxMarketCap?: number;
+}
+
+/**
+ * Result of an auto-buy attempt
+ */
+export interface AutoBuyResult {
+  success: boolean;
+  signature?: string;
+  tokensReceived?: BN;
+  error?: string;
+  timestamp: number;
+  tokenAddress: string;
+  solSpent?: number;
+  executionTimeMs?: number;
+  finalPrice?: number;
+  ataMetrics?: ATAMetrics;
+}
+
+/**
+ * Token information for buying
+ */
+export interface TokenInfo {
+  mint: PublicKey;
+  bondingCurve: PublicKey;
+  associatedBondingCurve?: PublicKey;
+  creator?: PublicKey;
+  symbol?: string;
+  name?: string;
+  uri?: string;
+  secondsSinceCreation?: number;
+  detected_at?: number;
+  createdTimestamp?: number;
+  signature?: string; // ✅ اضافه شده برای Worker Pool Architecture
+}
+
+export class AutoBuyer {
+  private connection: Connection;
+  private wallet: Keypair;
+  private config: AutoBuyConfig;
+  private priorityFeeManager: PriorityFeeManager;
+  private tradeLogger: TradeLogger;
+
+  constructor(
+    connection: Connection,
+    wallet: Keypair,
+    config: AutoBuyConfig,
+    priorityFeeManager: PriorityFeeManager,
+    tradeLogger: TradeLogger
+  ) {
+    this.connection = connection;
+    this.wallet = wallet;
+    this.config = config;
+    this.priorityFeeManager = priorityFeeManager;
+    this.tradeLogger = tradeLogger;
+  }
+
+  static getDefaultConfig(): AutoBuyConfig {
+    return {
+      buyAmountSol: 0.0006, // مطابق با TRADE_AMOUNT در .env
+      maxSlippage: 0.03, // Fixed: 3% like successful transactions
+      maxRetries: 5, // Increased retries similar to Python implementation
+      stabilizationDelay: 30000, // Increased stabilization delay (30 seconds for curve readiness)
+      usePriorityFee: true
+    };
+  }
+
+  /**
+   * Enhanced buy method with improved retry logic and validation (based on Python implementation)
+   */
+  async buyTokenEnhanced(
+    mint: PublicKey,
+    bondingCurve: PublicKey,
+    associatedBondingCurve: PublicKey,
+    creator: PublicKey,
+    amount: number,
+    slippage: number = 0.25
+  ): Promise<AutoBuyResult> {
+    const startTime = Date.now();
+    const maxRetries = this.config.maxRetries;
+    
+    // CRITICAL: Validate all inputs are real addresses, not placeholders
+    if (!mint || mint.toString() === '11111111111111111111111111111111') {
+      console.error(`❌ Invalid mint address: ${mint?.toString()}`);
+      return {
+        success: false,
+        error: 'Invalid mint address (placeholder or null)',
+        timestamp: Date.now(),
+        tokenAddress: mint?.toString() || 'unknown'
+      };
+    }
+    
+    if (!bondingCurve || bondingCurve.toString() === '11111111111111111111111111111111') {
+      console.error(`❌ Invalid bonding curve address: ${bondingCurve?.toString()}`);
+      return {
+        success: false,
+        error: 'Invalid bonding curve address (placeholder or null)',
+        timestamp: Date.now(),
+        tokenAddress: mint.toString()
+      };
+    }
+    
+    console.log(`🎯 Starting enhanced buy for token: ${mint.toString()}`);
+    console.log(`💰 Amount: ${amount} SOL, Slippage: ${slippage * 100}%`);
+    console.log(`🏦 Bonding Curve: ${bondingCurve.toString()}`);
+    console.log(`👤 Creator: ${creator.toString()}`);
+
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        // Get associated token account - FIXED: correct parameter order
+        const associatedTokenAccount = await getAssociatedTokenAddress(mint, this.wallet.publicKey);
+        const amountLamports = new BN(amount * LAMPORTS_PER_SOL);
+
+        // CRITICAL: Validate ATA address is correct
+        console.log(`🔍 ATA Address: ${associatedTokenAccount.toString()}`);
+        console.log(`🔑 Wallet: ${this.wallet.publicKey.toString()}`);
+        console.log(`🪙 Mint: ${mint.toString()}`);
+
+        // Fetch enhanced curve state with validation and retry
+        let curveState;
+        let curveRetries = 3;
+        for (let i = 0; i < curveRetries; i++) {
+          try {
+            curveState = await getEnhancedPumpCurveState(this.connection, bondingCurve);
+            break;
+          } catch (error) {
+            console.log(`⚠️ Curve state fetch attempt ${i + 1}/${curveRetries} failed:`, error);
+            if (i < curveRetries - 1) {
+              console.log(`⏳ Waiting 2s before retry...`);
+              await new Promise(resolve => setTimeout(resolve, 2000));
+            } else {
+              throw error;
+            }
+          }
+        }
+        const tokenPrice = calculatePumpCurvePrice(curveState);
+        const tokenAmount = amount / tokenPrice;
+
+        // Calculate maximum SOL to spend with slippage
+        const maxAmountLamports = new BN(amountLamports.toNumber() * (1 + slippage));
+
+        console.log(`📊 Token price: ${tokenPrice.toFixed(10)} SOL`);
+        console.log(`🎯 Expected tokens: ${tokenAmount.toFixed(6)}`);
+
+        // Find derived addresses (for validation only - not all are used in transaction)
+        const creatorVault = findCreatorVault(mint, creator);
+        const globalVolumeAccumulator = findGlobalVolumeAccumulator();
+        // const userVolumeAccumulator = findUserVolumeAccumulator(this.wallet.publicKey); // Not needed
+
+        // Debug logs for PDA calculation
+        console.log("🔍 Calculating Creator Vault PDA with:");
+        console.log("   Mint:", mint.toString());
+        console.log("   Creator:", creator.toString());
+        console.log("   Seeds:", [
+          'creator_vault',
+          creator.toString(),
+          mint.toString()
+        ]);
+        console.log("   Calculated PDA:", creatorVault.toString());
+        console.log("📊 Global Volume Accumulator:", globalVolumeAccumulator.toString());
+
+        // Create instructions
+        const instructions: TransactionInstruction[] = [];
+
+        // Add compute budget instructions - Enhanced based on successful transactions
+        instructions.push(
+          ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 }), // Increased compute limit
+          ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 400000 }), // Match successful transactions
+        );
+
+        // Create ATA if needed (idempotent)
+        const ataInfo = await this.connection.getAccountInfo(associatedTokenAccount);
+        if (!ataInfo) {
+          console.log(`[ATA] Creating ATA for mint: ${mint.toBase58()}`);
+          instructions.push(
+            createAssociatedTokenAccountInstruction(
+              this.wallet.publicKey, // payer
+              associatedTokenAccount,
+              this.wallet.publicKey, // owner
+              mint
+            )
+          );
+        }
+
+        // Create enhanced buy instruction with all required accounts
+        const buyInstruction = this.createEnhancedBuyInstruction(
+          mint,
+          bondingCurve,
+          associatedBondingCurve,
+          associatedTokenAccount,
+          creatorVault,
+          globalVolumeAccumulator,
+          new BN(tokenAmount * Math.pow(10, TOKEN_DECIMALS)),
+          maxAmountLamports
+        );
+        instructions.push(buyInstruction);
+
+        // Create and send transaction
+        const { blockhash } = await this.connection.getLatestBlockhash();
+        const messageV0 = new TransactionMessage({
+          payerKey: this.wallet.publicKey,
+          recentBlockhash: blockhash,
+          instructions,
+        }).compileToV0Message();
+        
+        const tx = new VersionedTransaction(messageV0);
+        tx.sign([this.wallet]);
+
+        // Send transaction with commitment
+        console.log(`🚀 Sending transaction (attempt ${attempt + 1}/${maxRetries})...`);
+        const signature = await this.connection.sendTransaction(tx, {
+          skipPreflight: true,
+          preflightCommitment: 'confirmed'
+        });
+
+        console.log(`📋 Transaction sent: https://explorer.solana.com/tx/${signature}`);
+
+        // Confirm transaction
+        const confirmation = await this.connection.confirmTransaction(signature, 'confirmed');
+        
+        console.log(`🔍 Transaction confirmation result:`, JSON.stringify(confirmation, null, 2));
+        
+        if (confirmation.value?.err) {
+          const errorDetail = JSON.stringify(confirmation.value.err, null, 2);
+          console.error(`❌ Transaction failed with error: ${errorDetail}`);
+          throw new Error(`Transaction failed: ${errorDetail}`);
+        }
+
+        console.log("✅ Transaction confirmed successfully");
+        return {
+          success: true,
+          signature,
+          timestamp: Date.now(),
+          tokenAddress: mint.toString(),
+          solSpent: amount,
+          executionTimeMs: Date.now() - startTime,
+          finalPrice: tokenPrice
+        };
+
+      } catch (error) {
+        console.error(`❌ Attempt ${attempt + 1} failed:`, error);
+        console.error(`❌ Full error details: ${error instanceof Error ? error.stack : String(error)}`);
+        
+        if (attempt < maxRetries - 1) {
+          const waitTime = Math.pow(2, attempt) * 1000; // Exponential backoff
+          console.log(`⏳ Retrying in ${waitTime / 1000} seconds...`);
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+        } else {
+          console.log("🔴 Max retries reached. Unable to complete the transaction.");
+          return {
+            success: false,
+            error: error instanceof Error ? error.message : String(error),
+            timestamp: Date.now(),
+            tokenAddress: mint.toString()
+          };
+        }
+      }
+    }
+
+    return {
+      success: false,
+      error: "Max retries reached",
+      timestamp: Date.now(),
+      tokenAddress: mint.toString()
+    };
+  }
+
+  /**
+   * Create enhanced buy instruction with all required accounts (based on Python implementation)
+   */
+  private createEnhancedBuyInstruction(
+    mint: PublicKey,
+    bondingCurve: PublicKey,
+    associatedBondingCurve: PublicKey,
+    associatedTokenAccount: PublicKey,
+    creatorVault: PublicKey,
+    globalVolumeAccumulator: PublicKey,
+    tokenAmount: BN,
+    maxAmountLamports: BN
+  ): TransactionInstruction {
+    // CORRECTED: Buy instruction discriminator from successful transaction analysis
+    // Real successful transactions: 4631303335463105766 (hex: e6345c8dd8b14540)
+    const discriminator = Buffer.alloc(8);
+    discriminator.writeBigUInt64LE(BigInt("4631303335463105766"), 0);
+
+    // Instruction data: discriminator + token_amount + max_sol_cost
+    const data = Buffer.concat([
+      discriminator,
+      tokenAmount.toArrayLike(Buffer, 'le', 8),
+      maxAmountLamports.toArrayLike(Buffer, 'le', 8)
+    ]);
+
+    // CORRECTED: Account structure from real successful transaction analysis (12 accounts)
+    // Reference: 46nyVHR1iZECsETYQuu8oCVeWm6qRvqPU26ZmMsXQZpUP2AmmiR1BcZmF34s1gXLGSgftRsC3CwFnRsXPcvgk4Gm
+    const keys = [
+      { pubkey: PUMP_GLOBAL, isSigner: false, isWritable: false },           // 0. global (4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf)
+      { pubkey: associatedBondingCurve, isSigner: false, isWritable: true }, // 1. associated_bonding_curve (62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV)
+      { pubkey: mint, isSigner: false, isWritable: false },                  // 2. mint (8k4h14tQXTRB4juCjgudXvei5nn24Vw1hEZP97Aopump)
+      { pubkey: bondingCurve, isSigner: false, isWritable: true },           // 3. bonding_curve (6VNW6ZdAg9gNFgqWwj9J5N2kWrvfRQ1fYNP41WxevWjt)
+      { pubkey: associatedTokenAccount, isSigner: false, isWritable: true }, // 4. user_token_account (BdD6VmsM6Rq7SNPmGR6ypCrjhD87HDhmoswjNoZawW4y)
+      { pubkey: this.wallet.publicKey, isSigner: true, isWritable: true },   // 5. user/buyer (3oChmNLWjqaFRePiq12n8R7FtUgiP5pPKzBsiRKshb6b)
+      { pubkey: SYSTEM_PROGRAM, isSigner: false, isWritable: false },        // 6. system_program (11111111111111111111111111111111)
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },      // 7. token_program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA)
+      { pubkey: new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'), isSigner: false, isWritable: false }, // 8. associated_token_program
+      { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },    // 9. rent_sysvar (SysvarRent111111111111111111111111111111111)
+      { pubkey: PUMP_EVENT_AUTHORITY, isSigner: false, isWritable: false },  // 10. event_authority (Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1)
+      { pubkey: PUMP_PROGRAM, isSigner: false, isWritable: false }           // 11. pump_program (6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P)
+    ];
+
+    // Debug log for account ordering
+    console.log("🔍 Transaction Account Order:");
+    keys.forEach((key, index) => {
+      console.log(`   ${index}. ${key.pubkey.toString()} (${key.isSigner ? 'signer' : 'readonly'}, ${key.isWritable ? 'writable' : 'readonly'})`);
+    });
+
+    return new TransactionInstruction({
+      programId: PUMP_PROGRAM, // فقط اینجا باید استفاده شود
+      data,
+      keys
+    });
+  }
+
+  // Enhanced executeBuy method using the new architecture
+  async executeBuy(tokenInfo: TokenInfo): Promise<AutoBuyResult> {
+    const startTime = Date.now();
+    console.log(`🎯 Starting enhanced buy execution for token: ${tokenInfo.mint.toString()}`);
+
+    try {
+      // Validate token info and extract creator if needed
+      if (!tokenInfo.creator || tokenInfo.creator.toString() === '11111111111111111111111111111111') {
+        console.warn('⚠️ No valid creator found in token info, trying to extract...');
+        
+        // Try to get creator from transaction signature first
+        if (tokenInfo.signature) {
+          console.log(`🔍 Trying to extract creator from transaction: ${tokenInfo.signature}`);
+          const extractedCreator = await getCreatorFromTransaction(this.connection, tokenInfo.signature);
+          if (extractedCreator && extractedCreator.toString() !== '11111111111111111111111111111111') {
+            tokenInfo.creator = extractedCreator;
+            console.log(`✅ Creator extracted from transaction: ${tokenInfo.creator.toString()}`);
+          }
+        }
+        
+        // If still no valid creator, try to get from curve
+        if (!tokenInfo.creator || tokenInfo.creator.toString() === '11111111111111111111111111111111') {
+          console.log('🔍 Trying to extract creator from bonding curve...');
+          try {
+            const curveState = await getEnhancedPumpCurveState(this.connection, tokenInfo.bondingCurve);
+            if (curveState.creator && curveState.creator.toString() !== '11111111111111111111111111111111') {
+              tokenInfo.creator = curveState.creator;
+              console.log(`✅ Creator found from curve: ${tokenInfo.creator.toString()}`);
+            }
+          } catch (error) {
+            console.error('❌ Failed to get creator from curve:', error);
+          }
+        }
+        
+        // Final validation
+        if (!tokenInfo.creator || tokenInfo.creator.toString() === '11111111111111111111111111111111') {
+          console.error('❌ Unable to determine valid token creator');
+          return {
+            success: false,
+            error: 'Unable to determine valid token creator',
+            timestamp: Date.now(),
+            tokenAddress: tokenInfo.mint.toString(),
+            ataMetrics: {
+              creationCost: 0,
+              validationTime: Date.now() - startTime,
+              preventedCreations: 1,
+              totalSaved: 0.00204
+            }
+          };
+        }
+      }
+
+      console.log(`✅ Using creator: ${tokenInfo.creator.toString()}`);
+
+      // Get required addresses
+      const addresses = tokenInfo.signature && tokenInfo.creator 
+        ? await getRequiredAddressesForBuyEnhanced(
+            this.connection,
+            tokenInfo.mint,
+            tokenInfo.creator,
+            this.wallet.publicKey,
+            tokenInfo.signature
+          )
+        : await getRequiredAddressesForBuy(
+            this.connection,
+            tokenInfo.mint,
+            tokenInfo.creator,
+            this.wallet.publicKey
+          );
+
+      // Add stabilization delay (similar to Python implementation)
+      if (this.config.stabilizationDelay > 0) {
+        console.log(`⏳ Waiting ${this.config.stabilizationDelay}ms for stabilization...`);
+        await new Promise(resolve => setTimeout(resolve, this.config.stabilizationDelay));
+      }
+
+      // Use enhanced buy method
+      const result = await this.buyTokenEnhanced(
+        tokenInfo.mint,
+        addresses.bondingCurve,
+        addresses.associatedBondingCurve,
+        tokenInfo.creator,
+        this.config.buyAmountSol,
+        this.config.maxSlippage
+      );
+
+      // Add execution metrics
+      if (result.success) {
+        result.executionTimeMs = Date.now() - startTime;
+        result.ataMetrics = {
+          creationCost: 0.00204,
+          validationTime: this.config.stabilizationDelay,
+          preventedCreations: 0,
+          totalSaved: 0
+        };
+      }
+
+      return result;
+
+    } catch (error) {
+      console.error(`❌ Error in enhanced executeBuy:`, error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: Date.now(),
+        tokenAddress: tokenInfo.mint.toString(),
+        ataMetrics: {
+          creationCost: 0,
+          validationTime: Date.now() - startTime,
+          preventedCreations: 1,
+          totalSaved: 0.00204
+        }
+      };
     }
   }
 }
