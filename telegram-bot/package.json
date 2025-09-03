@@ -27,7 +27,7 @@
     "helmet": "^7.1.0",
     "joi": "^17.13.3",
     "node-cron": "^3.0.3",
-    "node-telegram-bot-api": "^0.66.0",
+    "node-telegram-bot-api": "^0.63.0",
     "rate-limiter-flexible": "^5.0.5",
     "uuid": "^10.0.0",
     "winston": "^3.17.0"

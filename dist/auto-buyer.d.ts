@@ -35,7 +35,7 @@ export declare function calculatePumpCurvePrice(curveState: EnhancedBondingCurve
 /**
  * Enhanced curve state fetching with discriminator validation
  */
-export declare function getEnhancedPumpCurveState(connection: Connection, curveAddress: PublicKey): Promise<EnhancedBondingCurveState>;
+export declare function getEnhancedPumpCurveState(connection: Connection, curveAddress: PublicKey, retries?: number, delay?: number): Promise<EnhancedBondingCurveState>;
 /**
  * Find creator vault address (based on Python implementation)
  */

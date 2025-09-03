@@ -115,10 +115,10 @@ class PumpFunBot {
             onlyNewTokens: true, // Only buy newly created tokens
             maxAgeSeconds: 30 // Only buy tokens created within last 30 seconds
         };
-        console.log(`🤖 PumpFunBot initialized`);
-        console.log(`   📡 Endpoint: ${connection.rpcEndpoint}`);
-        console.log(`   👛 Wallet: ${wallet.publicKey.toString()}`);
-        console.log(`   💰 Buy Amount: ${this.config.buyAmountSol} SOL`);
+        console.log(` 🤖 PumpFunBot initialized`);
+        console.log(` 📡 Endpoint: ${connection.rpcEndpoint}`);
+        console.log(` 👛 Wallet: ${wallet.publicKey.toString()}`);
+        console.log(` 💰 Buy Amount: ${this.config.buyAmountSol} SOL`);
     }
     /**
      * ✅ Extract token creation info from logs using enhanced parsing (تسک ۲)

@@ -1,0 +1,110 @@
+{
+  "summary": {
+    "totalTransactions": 0,
+    "successfulAnalyses": 0,
+    "successRate": null,
+    "confidenceScore": null
+  },
+  "findings": {
+    "criticalIssues": [
+      {
+        "severity": "critical",
+        "category": "configuration",
+        "file": "/root/sol/solana-sniper-bot-v2/src/core/pubkeys.ts",
+        "description": "Missing or incorrect pump.fun program ID",
+        "recommendation": "Ensure correct pump.fun program ID is used",
+        "evidence": [
+          "Program ID not found in pubkeys file"
+        ]
+      }
+    ],
+    "highPriorityIssues": [
+      {
+        "severity": "high",
+        "category": "account_structure",
+        "file": "/root/sol/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Hardcoded 14-account structure may not match real transactions",
+        "recommendation": "Make account structure configurable based on analysis results",
+        "evidence": [
+          "Hardcoded account count found in code"
+        ]
+      }
+    ],
+    "mediumPriorityIssues": [
+      {
+        "severity": "medium",
+        "category": "balance_handling",
+        "file": "/root/sol/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Missing balance validation in instruction builder",
+        "recommendation": "Add balance validation before transaction creation",
+        "evidence": [
+          "No balance validation logic found"
+        ]
+      }
+    ],
+    "lowPriorityIssues": []
+  },
+  "standardsCompliance": {
+    "accountStructureCompliance": null,
+    "instructionFormatCompliance": null,
+    "logPatternCompliance": null,
+    "balanceChangeCompliance": null
+  },
+  "recommendations": {
+    "immediate": [
+      "Fix critical account structure and configuration issues immediately"
+    ],
+    "shortTerm": [],
+    "longTerm": [
+      "Implement continuous monitoring of pump.fun transaction patterns",
+      "Add automated testing against real blockchain data"
+    ]
+  },
+  "codeAnalysis": {
+    "filesAnalyzed": [
+      "src/platforms/pumpfun/instruction-builder.ts",
+      "src/core/pubkeys.ts",
+      "src/wallet-manager.ts",
+      "src/config.ts"
+    ],
+    "potentialProblems": [
+      {
+        "severity": "high",
+        "category": "account_structure",
+        "file": "/root/sol/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Hardcoded 14-account structure may not match real transactions",
+        "recommendation": "Make account structure configurable based on analysis results",
+        "evidence": [
+          "Hardcoded account count found in code"
+        ]
+      },
+      {
+        "severity": "medium",
+        "category": "balance_handling",
+        "file": "/root/sol/solana-sniper-bot-v2/src/platforms/pumpfun/instruction-builder.ts",
+        "description": "Missing balance validation in instruction builder",
+        "recommendation": "Add balance validation before transaction creation",
+        "evidence": [
+          "No balance validation logic found"
+        ]
+      },
+      {
+        "severity": "critical",
+        "category": "configuration",
+        "file": "/root/sol/solana-sniper-bot-v2/src/core/pubkeys.ts",
+        "description": "Missing or incorrect pump.fun program ID",
+        "recommendation": "Ensure correct pump.fun program ID is used",
+        "evidence": [
+          "Program ID not found in pubkeys file"
+        ]
+      }
+    ],
+    "improvementSuggestions": [
+      "Implement dynamic account structure based on transaction analysis",
+      "Add comprehensive error handling and retry logic",
+      "Implement real-time transaction pattern monitoring",
+      "Add balance validation and simulation before transactions",
+      "Create automated testing framework against live blockchain data"
+    ]
+  }
+}

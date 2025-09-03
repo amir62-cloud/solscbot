@@ -78,13 +78,34 @@ function calculatePumpCurvePrice(curveState) {
 /**
  * Enhanced curve state fetching with discriminator validation
  */
-async function getEnhancedPumpCurveState(connection, curveAddress) {
-    const response = await connection.getAccountInfo(curveAddress);
-    if (!response || !response.data) {
-        throw new Error("Invalid curve state: No data");
+async function getEnhancedPumpCurveState(connection, curveAddress, retries = 5, delay = 2000) {
+    for (let i = 0; i < retries; i++) {
+        try {
+            const response = await connection.getAccountInfo(curveAddress);
+            if ((response === null || response === void 0 ? void 0 : response.data) && response.data.length > 0) {
+                console.log(`📦 Curve account data received (len=${response.data.length}) [attempt ${i + 1}/${retries}]`);
+                try {
+                    return parseBondingCurveState(response.data);
+                }
+                catch (parseErr) {
+                    console.warn(`⚠️ Curve state parsing failed on attempt ${i + 1}: ${parseErr}`);
+                }
+            }
+            else {
+                console.warn(`⚠️ Curve state not ready (no data) [attempt ${i + 1}/${retries}]`);
+            }
+        }
+        catch (err) {
+            console.error(`❌ Error fetching curve state (attempt ${i + 1}/${retries}):`, err);
+        }
+        // Backoff delay before next retry
+        if (i < retries - 1) {
+            const waitTime = delay * (i + 1);
+            console.log(`⏳ Retrying in ${waitTime / 1000}s...`);
+            await new Promise((resolve) => setTimeout(resolve, waitTime));
+        }
     }
-    const data = response.data;
-    return parseBondingCurveState(data);
+    throw new Error("Invalid curve state: No data after retries");
 }
 /**
  * Find creator vault address (based on Python implementation)
