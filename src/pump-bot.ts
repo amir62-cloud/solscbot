@@ -24,6 +24,13 @@ const PUMP_FUN_PROGRAM = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEw
 // Load environment variables
 dotenv.config();
 
+
+
+
+
+
+
+
 /**
  * Statistics for tracking bot performance
  */
@@ -70,6 +77,31 @@ export class PumpFunBot {
   private priorityFeeManager?: PriorityFeeManager;
   private tradeLogger: TradeLogger;
   
+
+    // WebSocket performance monitoring
+private wsStats = {
+  messagesReceived: 0,
+  messagesProcessed: 0,
+  messagesFailed: 0,
+  connectionTime: 0,
+  lastMessageTimestamp: 0,
+  avgProcessingTime: 0,
+  totalProcessingTime: 0,
+  startTime: 0
+};
+
+// Message rate calculation
+private messageRates = {
+  perSecond: 0,
+  perMinute: 0,
+  perHour: 0
+};
+
+private lastRateCalculation = Date.now();
+private messageCountSinceLastCalc = 0;
+
+
+
   // WebSocket management
   private ws?: WebSocket;
   private reconnectAttempts = 0;
@@ -275,6 +307,75 @@ export class PumpFunBot {
     }
   }
 
+
+  /**
+ * ✅ مانیتورینگ پیشرفته WebSocket
+ */
+private startWebSocketMonitoring(): void {
+  this.wsStats.startTime = Date.now();
+  
+  // مانیتورینگ هر 5 ثانیه
+  setInterval(() => {
+    this.calculateMessageRates();
+    this.logWebSocketStats();
+  }, 5000);
+}
+
+private calculateMessageRates(): void {
+  const now = Date.now();
+  const elapsedSeconds = (now - this.lastRateCalculation) / 1000;
+  
+  if (elapsedSeconds > 0) {
+    this.messageRates.perSecond = this.messageCountSinceLastCalc / elapsedSeconds;
+    this.messageRates.perMinute = this.messageRates.perSecond * 60;
+    this.messageRates.perHour = this.messageRates.perSecond * 3600;
+  }
+  
+  this.messageCountSinceLastCalc = 0;
+  this.lastRateCalculation = now;
+}
+
+private logWebSocketStats(): void {
+  const uptime = Date.now() - this.wsStats.startTime;
+  const uptimeMinutes = (uptime / 60000).toFixed(1);
+  
+  console.log(`\n📊 === WEBSOCKET PERFORMANCE ===`);
+  console.log(`   ⏰ Uptime: ${uptimeMinutes} minutes`);
+  console.log(`   📨 Messages Received: ${this.wsStats.messagesReceived}`);
+  console.log(`   ✅ Messages Processed: ${this.wsStats.messagesProcessed}`);
+  console.log(`   ❌ Messages Failed: ${this.wsStats.messagesFailed}`);
+  console.log(`   📈 Success Rate: ${((this.wsStats.messagesProcessed / this.wsStats.messagesReceived) * 100).toFixed(1)}%`);
+  console.log(`   ⚡ Avg Processing Time: ${this.wsStats.avgProcessingTime.toFixed(2)}ms`);
+  console.log(`   🚀 Messages/Second: ${this.messageRates.perSecond.toFixed(2)}`);
+  console.log(`   📊 Messages/Minute: ${this.messageRates.perMinute.toFixed(0)}`);
+  console.log(`   💨 Messages/Hour: ${this.messageRates.perHour.toFixed(0)}`);
+  console.log(`   🔄 Reconnect Attempts: ${this.reconnectAttempts}`);
+  console.log(`===============================\n`);
+}
+
+/**
+ * ✅ اندازه‌گیری زمان پردازش هر پیام
+ */
+private measureMessageProcessing<T>(processingFn: () => T): T {
+  const startTime = Date.now();
+  try {
+    const result = processingFn();
+    const processingTime = Date.now() - startTime;
+    
+    // Update statistics
+    this.wsStats.totalProcessingTime += processingTime;
+    this.wsStats.avgProcessingTime = this.wsStats.totalProcessingTime / this.wsStats.messagesProcessed;
+    
+    return result;
+  } catch (error) {
+    const processingTime = Date.now() - startTime;
+    console.error(`❌ Message processing failed after ${processingTime}ms:`, error);
+    throw error;
+  }
+}
+
+
+
   /**
    * Fallback method when transaction fetch fails
    */
@@ -311,6 +412,46 @@ export class PumpFunBot {
     
     return data;
   }
+
+
+    /**
+ * ✅ تست سرعت WebSocket
+ */
+async testWebSocketSpeed(): Promise<void> {
+  console.log('🧪 Starting WebSocket speed test...');
+  
+  const testDuration = 30000; // 30 ثانیه تست
+  const startTime = Date.now();
+  let testMessages = 0;
+  
+  const testInterval = setInterval(() => {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      // ارسال پیام تست
+      this.ws.send(JSON.stringify({
+        method: "ping",
+        timestamp: Date.now()
+      }));
+      testMessages++;
+    }
+  }, 100);
+  
+  // توقف تست بعد از 30 ثانیه
+  setTimeout(() => {
+    clearInterval(testInterval);
+    const elapsed = Date.now() - startTime;
+    const messagesPerSecond = (testMessages / (elapsed / 1000)).toFixed(2);
+    
+    console.log(`\n📊 === WEBSOCKET SPEED TEST RESULTS ===`);
+    console.log(`   ⏰ Test Duration: ${(elapsed / 1000).toFixed(1)}s`);
+    console.log(`   📨 Messages Sent: ${testMessages}`);
+    console.log(`   🚀 Messages/Second: ${messagesPerSecond}`);
+    console.log(`   🔗 WebSocket Status: ${this.ws?.readyState === WebSocket.OPEN ? 'Connected' : 'Disconnected'}`);
+    console.log(`========================================\n`);
+  }, testDuration);
+}
+
+
+
 
   /**
    * Clean expired cache entries
@@ -402,59 +543,59 @@ export class PumpFunBot {
   /**
    * Connect to PumpPortal WebSocket
    */
-  private async connectWebSocket(): Promise<void> {
-    if (!this.isActive) return;
+ private async connectWebSocket(): Promise<void> {
+  if (!this.isActive) return;
 
-    try {
-      console.log('📡 Connecting to PumpPortal WebSocket...');
+  try {
+    console.log('📡 Connecting to PumpPortal WebSocket...');
+    
+    this.ws = new WebSocket('wss://pumpportal.fun/api/data');
+    
+    this.ws.on('open', () => {
+      console.log('✅ WebSocket connected to PumpPortal');
+      this.reconnectAttempts = 0;
+      this.reconnectDelay = 1000;
+      this.isReconnecting = false;
       
-      this.ws = new WebSocket('wss://pumpportal.fun/api/data');
-      
-      this.ws.on('open', () => {
-        console.log('✅ WebSocket connected to PumpPortal');
-        this.reconnectAttempts = 0;
-        this.reconnectDelay = 1000;
-        this.isReconnecting = false;
-        
-        // Subscribe to new token events
-        if (this.ws) {
-          this.ws.send(JSON.stringify({
-            method: "subscribeNewToken"
-          }));
-          console.log('📊 Subscribed to new token events');
-        }
-      });
+      // Subscribe to new token events
+      if (this.ws) {
+        this.ws.send(JSON.stringify({
+          method: "subscribeNewToken"
+        }));
+        console.log('📊 Subscribed to new token events');
+      }
+    });
 
-      this.ws.on('message', async (data: WebSocket.Data) => {
-        try {
-          const message: PumpPortalMessage = JSON.parse(data.toString());
-          await this.handleTokenDetection(message);
-        } catch (error) {
-          console.error('❌ Error processing WebSocket message:', error);
-        }
-      });
+    this.ws.on('message', async (data: WebSocket.Data) => {
+      try {
+        const rawMessage = JSON.parse(data.toString());
+        await this.handleTokenDetection(rawMessage);
+      } catch (error) {
+        console.error('❌ Error processing WebSocket message:', error);
+      }
+    });
 
-      this.ws.on('close', (code: number, reason: Buffer) => {
-        console.log(`📡 WebSocket closed: ${code} - ${reason.toString()}`);
-        if (this.isActive && !this.isReconnecting) {
-          this.scheduleReconnect();
-        }
-      });
-
-      this.ws.on('error', (error: Error) => {
-        console.error('❌ WebSocket error:', error);
-        if (this.isActive && !this.isReconnecting) {
-          this.scheduleReconnect();
-        }
-      });
-
-    } catch (error) {
-      console.error('❌ Failed to connect WebSocket:', error);
-      if (this.isActive) {
+    this.ws.on('close', (code: number, reason: Buffer) => {
+      console.log(`📡 WebSocket closed: ${code} - ${reason.toString()}`);
+      if (this.isActive && !this.isReconnecting) {
         this.scheduleReconnect();
       }
+    });
+
+    this.ws.on('error', (error: Error) => {
+      console.error('❌ WebSocket error:', error);
+      if (this.isActive && !this.isReconnecting) {
+        this.scheduleReconnect();
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Failed to connect WebSocket:', error);
+    if (this.isActive) {
+      this.scheduleReconnect();
     }
   }
+}
 
   /**
    * Handle new token detection from PumpPortal WebSocket
@@ -749,29 +890,46 @@ export class PumpFunBot {
   /**
    * Schedule WebSocket reconnection with exponential backoff
    */
-  private scheduleReconnect(): void {
-    if (!this.isActive || this.isReconnecting) return;
-    
-    this.isReconnecting = true;
-    this.reconnectAttempts++;
-    
-    if (this.reconnectAttempts > this.maxReconnectAttempts) {
-      console.error('💥 Max reconnection attempts reached. Bot stopping...');
-      this.stop();
-      return;
-    }
 
-    console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${this.reconnectDelay}ms`);
-    
-    setTimeout(() => {
-      if (this.isActive) {
-        this.connectWebSocket();
-      }
-    }, this.reconnectDelay);
-    
-    // Exponential backoff: 1s, 2s, 4s, 8s, 16s, 30s (max)
-    this.reconnectDelay = Math.min(this.reconnectDelay * 2, 30000);
+
+  private async reconnectWebSocket(): Promise<void> {
+  if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+    console.error("❌ Max reconnection attempts reached. Stopping reconnection.");
+    return;
   }
+  
+  // بهبود exponential backoff با محدودیت منطقی
+  const delay = Math.min(this.reconnectDelay * Math.pow(2, this.reconnectAttempts), 30000);
+  this.reconnectAttempts++;
+  
+  console.log(`🔄 Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+  
+  await new Promise(resolve => setTimeout(resolve, delay));
+  await this.connectWebSocket();
+}
+
+  private scheduleReconnect(): void {
+  if (!this.isActive || this.isReconnecting) return;
+  
+  this.isReconnecting = true;
+  
+  if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+    console.error('💥 Max reconnection attempts reached. Bot stopping...');
+    this.stop();
+    return;
+  }
+
+  console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts + 1}/${this.maxReconnectAttempts} in ${this.reconnectDelay}ms`);
+  
+  setTimeout(() => {
+    if (this.isActive) {
+      this.reconnectWebSocket();
+    }
+  }, this.reconnectDelay);
+  
+  // Exponential backoff: 1s, 2s, 4s, 8s, 16s, 30s (max)
+  this.reconnectDelay = Math.min(this.reconnectDelay * 2, 30000);
+}
 
   /**
    * Start periodic statistics logging
@@ -948,37 +1106,38 @@ export class PumpFunBot {
     throw new Error(`Failed to fetch transaction after ${maxRetries} attempts`);
   }
 
+  // اضافه کردن تابع validateLogs
+private validateLogs(logs: string[]): boolean {
+  return logs && logs.length > 0 && logs.some(log => log.includes("Instruction: Create"));
+}
+
   /**
    * Start pump.fun program logs subscription (تسک ۱)
    */
-  private async startPumpLogsSubscription(): Promise<void> {
-    try {
-      console.log('📡 Starting pump.fun program logs subscription...');
-      
-      this.logsSubscriptionId = this.connection.onLogs(
-        PUMP_FUN_PROGRAM,
-        async (logs) => {
-          // ✅ تسک ۲: Use optimized log extraction
-          if (logs.logs.some(log => log.includes('Instruction: Create'))) {
+ private async startPumpLogsSubscription(): Promise<void> {
+  try {
+    console.log('📡 Starting pump.fun program logs subscription...');
+    
+    this.logsSubscriptionId = this.connection.onLogs(
+      PUMP_FUN_PROGRAM,
+      async (logs, context) => {
+        try {
+          // اضافه کردن validation قبل از پردازش
+          if (this.validateLogs(logs.logs)) {
             console.log(`🎯 Create instruction detected: ${logs.signature}`);
             
             try {
-              // Extract token info directly from logs (No HTTP request!)
+              // Extract token info directly from logs
               const tokenInfo = await this.extractFromLogs(logs.logs, logs.signature);
               if (tokenInfo) {
                 console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
                 console.log(`   📛 Name: ${tokenInfo.name}`);
                 console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
-                console.log(`   👤 Creator: ${tokenInfo.creator?.toString()}`);
                 
                 // Add to queue for processing
                 this.jobQueue.push(tokenInfo);
                 // Start processing if worker available
-                if (this.activeWorkers < this.maxConcurrentWorkers) {
-                  this.processJob().catch(error => {
-                    console.error(`❌ Error in processJob: ${error}`);
-                  });
-                }
+                this.launchWorker();
               } else {
                 console.log(`⚠️ Failed to extract token info from logs (skipping invalid token)`);
               }
@@ -986,15 +1145,20 @@ export class PumpFunBot {
               console.error(`❌ Error in extractFromLogs: ${error}`);
             }
           }
-        },
-        'processed' // ✅ استفاده از processed برای سرعت بیشتر
-      );
-      
-      console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
-    } catch (error) {
-      console.error('❌ Error starting pump.fun logs subscription:', error);
-    }
+        } catch (error) {
+          console.error("Error processing logs:", error);
+        }
+      },
+      "confirmed"
+    );
+    
+    console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
+  } catch (error) {
+    console.error('❌ Error starting pump.fun logs subscription:', error);
+    // اضافه کردن منطق retry
+    setTimeout(() => this.startPumpLogsSubscription(), 5000);
   }
+}
 
   /**
    * Get current bot statistics

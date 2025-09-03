@@ -99,6 +99,7 @@ export declare class PumpFunBot {
     /**
      * Schedule WebSocket reconnection with exponential backoff
      */
+    private reconnectWebSocket;
     private scheduleReconnect;
     /**
      * Start periodic statistics logging
@@ -128,6 +129,7 @@ export declare class PumpFunBot {
      * Enhanced RPC call with retry mechanism (تسک ۵)
      */
     private getTransactionWithRetry;
+    private validateLogs;
     /**
      * Start pump.fun program logs subscription (تسک ۱)
      */

@@ -337,8 +337,8 @@ class PumpFunBot {
             });
             this.ws.on('message', async (data) => {
                 try {
-                    const message = JSON.parse(data.toString());
-                    await this.handleTokenDetection(message);
+                    const rawMessage = JSON.parse(data.toString());
+                    await this.handleTokenDetection(rawMessage);
                 }
                 catch (error) {
                     console.error('❌ Error processing WebSocket message:', error);
@@ -614,20 +614,31 @@ class PumpFunBot {
     /**
      * Schedule WebSocket reconnection with exponential backoff
      */
+    async reconnectWebSocket() {
+        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+            console.error("❌ Max reconnection attempts reached. Stopping reconnection.");
+            return;
+        }
+        // بهبود exponential backoff با محدودیت منطقی
+        const delay = Math.min(this.reconnectDelay * Math.pow(2, this.reconnectAttempts), 30000);
+        this.reconnectAttempts++;
+        console.log(`🔄 Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        await this.connectWebSocket();
+    }
     scheduleReconnect() {
         if (!this.isActive || this.isReconnecting)
             return;
         this.isReconnecting = true;
-        this.reconnectAttempts++;
-        if (this.reconnectAttempts > this.maxReconnectAttempts) {
+        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
             console.error('💥 Max reconnection attempts reached. Bot stopping...');
             this.stop();
             return;
         }
-        console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${this.reconnectDelay}ms`);
+        console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts + 1}/${this.maxReconnectAttempts} in ${this.reconnectDelay}ms`);
         setTimeout(() => {
             if (this.isActive) {
-                this.connectWebSocket();
+                this.reconnectWebSocket();
             }
         }, this.reconnectDelay);
         // Exponential backoff: 1s, 2s, 4s, 8s, 16s, 30s (max)
@@ -786,48 +797,52 @@ class PumpFunBot {
         }
         throw new Error(`Failed to fetch transaction after ${maxRetries} attempts`);
     }
+    // اضافه کردن تابع validateLogs
+    validateLogs(logs) {
+        return logs && logs.length > 0 && logs.some(log => log.includes("Instruction: Create"));
+    }
     /**
      * Start pump.fun program logs subscription (تسک ۱)
      */
     async startPumpLogsSubscription() {
         try {
             console.log('📡 Starting pump.fun program logs subscription...');
-            this.logsSubscriptionId = this.connection.onLogs(PUMP_FUN_PROGRAM, async (logs) => {
-                var _a;
-                // ✅ تسک ۲: Use optimized log extraction
-                if (logs.logs.some(log => log.includes('Instruction: Create'))) {
-                    console.log(`🎯 Create instruction detected: ${logs.signature}`);
-                    try {
-                        // Extract token info directly from logs (No HTTP request!)
-                        const tokenInfo = await this.extractFromLogs(logs.logs, logs.signature);
-                        if (tokenInfo) {
-                            console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
-                            console.log(`   📛 Name: ${tokenInfo.name}`);
-                            console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
-                            console.log(`   👤 Creator: ${(_a = tokenInfo.creator) === null || _a === void 0 ? void 0 : _a.toString()}`);
-                            // Add to queue for processing
-                            this.jobQueue.push(tokenInfo);
-                            // Start processing if worker available
-                            if (this.activeWorkers < this.maxConcurrentWorkers) {
-                                this.processJob().catch(error => {
-                                    console.error(`❌ Error in processJob: ${error}`);
-                                });
+            this.logsSubscriptionId = this.connection.onLogs(PUMP_FUN_PROGRAM, async (logs, context) => {
+                try {
+                    // اضافه کردن validation قبل از پردازش
+                    if (this.validateLogs(logs.logs)) {
+                        console.log(`🎯 Create instruction detected: ${logs.signature}`);
+                        try {
+                            // Extract token info directly from logs
+                            const tokenInfo = await this.extractFromLogs(logs.logs, logs.signature);
+                            if (tokenInfo) {
+                                console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
+                                console.log(`   📛 Name: ${tokenInfo.name}`);
+                                console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
+                                // Add to queue for processing
+                                this.jobQueue.push(tokenInfo);
+                                // Start processing if worker available
+                                this.launchWorker();
+                            }
+                            else {
+                                console.log(`⚠️ Failed to extract token info from logs (skipping invalid token)`);
                             }
                         }
-                        else {
-                            console.log(`⚠️ Failed to extract token info from logs (skipping invalid token)`);
+                        catch (error) {
+                            console.error(`❌ Error in extractFromLogs: ${error}`);
                         }
                     }
-                    catch (error) {
-                        console.error(`❌ Error in extractFromLogs: ${error}`);
-                    }
                 }
-            }, 'processed' // ✅ استفاده از processed برای سرعت بیشتر
-            );
+                catch (error) {
+                    console.error("Error processing logs:", error);
+                }
+            }, "confirmed");
             console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
         }
         catch (error) {
             console.error('❌ Error starting pump.fun logs subscription:', error);
+            // اضافه کردن منطق retry
+            setTimeout(() => this.startPumpLogsSubscription(), 5000);
         }
     }
     /**

@@ -8,7 +8,7 @@ const keypair = Keypair.generate();
 const publicAddress = keypair.publicKey.toBase58();
 console.log(publicAddress)
 const newKeypair = Keypair.generate();
-//console.log(newKeypair)
+console.log(newKeypair)
 // بدون account های خاص
-const generalFee = await feeManager.calculatePriorityFee();
-console.log(`General priority fee: ${generalFee} microlamports`);
+//const generalFee = await feeManager.calculatePriorityFee();
+//console.log(`General priority fee: ${generalFee} microlamports`);
