@@ -24,13 +24,6 @@ const PUMP_FUN_PROGRAM = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEw
 // Load environment variables
 dotenv.config();
 
-
-
-
-
-
-
-
 /**
  * Statistics for tracking bot performance
  */
@@ -77,39 +70,37 @@ export class PumpFunBot {
   private priorityFeeManager?: PriorityFeeManager;
   private tradeLogger: TradeLogger;
   
+  // WebSocket performance monitoring
+  private wsStats = {
+    messagesReceived: 0,
+    messagesProcessed: 0,
+    messagesFailed: 0,
+    connectionTime: 0,
+    lastMessageTimestamp: 0,
+    avgProcessingTime: 0,
+    totalProcessingTime: 0,
+    startTime: 0
+  };
 
-    // WebSocket performance monitoring
-private wsStats = {
-  messagesReceived: 0,
-  messagesProcessed: 0,
-  messagesFailed: 0,
-  connectionTime: 0,
-  lastMessageTimestamp: 0,
-  avgProcessingTime: 0,
-  totalProcessingTime: 0,
-  startTime: 0
-};
+  // Message rate calculation
+  private messageRates = {
+    perSecond: 0,
+    perMinute: 0,
+    perHour: 0
+  };
 
-// Message rate calculation
-private messageRates = {
-  perSecond: 0,
-  perMinute: 0,
-  perHour: 0
-};
-
-private lastRateCalculation = Date.now();
-private messageCountSinceLastCalc = 0;
-
-
+  private lastRateCalculation = Date.now();
+  private messageCountSinceLastCalc = 0;
 
   // WebSocket management
   private ws?: WebSocket;
   private reconnectAttempts = 0;
-  private maxReconnectAttempts = 10;
-  private reconnectDelay = 1000; // Start with 1 second
+  private maxReconnectAttempts = 15; // افزایش از 10 به 15
+  private reconnectDelay = 1000;
   private isReconnecting = false;
+  private heartbeatInterval?: NodeJS.Timeout;
   
-  // Program logs subscription (تسک ۱)
+  // Program logs subscription
   private logsSubscriptionId: number | null = null;
   
   // Bot state
@@ -121,11 +112,11 @@ private messageCountSinceLastCalc = 0;
   // Worker Pool Management
   private jobQueue: TokenInfo[] = [];
   private activeWorkers = 0;
-  private maxConcurrentWorkers = parseInt(process.env.MAX_CONCURRENT_WORKERS || '5'); // از .env یا default 5
+  private maxConcurrentWorkers = parseInt(process.env.MAX_CONCURRENT_WORKERS || '5');
   
-  // ✅ تسک ۴: HTTP Request Cache with TTL
+  // HTTP Request Cache with TTL
   private httpCache = new Map<string, { data: any; timestamp: number; ttl: number }>();
-  private readonly defaultTTL = 30000; // 30 seconds default TTL
+  private readonly defaultTTL = 30000;
   
   // Filtering configuration
   private config: AutoBuyConfig;
@@ -136,7 +127,7 @@ private messageCountSinceLastCalc = 0;
     symbolFilter?: RegExp;
     blacklistedCreators?: Set<string>;
     onlyNewTokens?: boolean;
-    maxAgeSeconds?: number; // Maximum age of token since creation (in seconds)
+    maxAgeSeconds?: number;
   };
 
   constructor(
@@ -150,8 +141,7 @@ private messageCountSinceLastCalc = 0;
     this.priorityFeeManager = priorityFeeManager;
     this.tradeLogger = new TradeLogger();
     
-    // Log Worker Pool Configuration
-    console.log(`🏗️ Worker Pool Configuration: ${this.maxConcurrentWorkers} max workers (from ENV: ${process.env.MAX_CONCURRENT_WORKERS || 'undefined'})`);
+    console.log(`🏗️ Worker Pool Configuration: ${this.maxConcurrentWorkers} max workers`);
     
     // Initialize configuration
     this.config = {
@@ -168,8 +158,7 @@ private messageCountSinceLastCalc = 0;
       this.tradeLogger
     );
     
-    // Log wallet info
-    this.tradeLogger.logWalletInfo(wallet.publicKey.toString(), 0); // Balance will be updated later
+    this.tradeLogger.logWalletInfo(wallet.publicKey.toString(), 0);
     
     // Initialize stats
     this.stats = {
@@ -187,18 +176,18 @@ private messageCountSinceLastCalc = 0;
     this.filters = {
       minLiquidity: config?.minLiquidity,
       maxMarketCap: config?.maxMarketCap,
-      onlyNewTokens: true, // Only buy newly created tokens
-      maxAgeSeconds: 30 // Only buy tokens created within last 30 seconds
+      onlyNewTokens: true,
+      maxAgeSeconds: 30
     };
 
-    console.log(` 🤖 PumpFunBot initialized`);
-    console.log(` 📡 Endpoint: ${connection.rpcEndpoint}`);
-    console.log(` 👛 Wallet: ${wallet.publicKey.toString()}`);
-    console.log(` 💰 Buy Amount: ${this.config.buyAmountSol} SOL`);
+    console.log(`🤖 PumpFunBot initialized`);
+    console.log(`📡 Endpoint: ${connection.rpcEndpoint}`);
+    console.log(`👛 Wallet: ${wallet.publicKey.toString()}`);
+    console.log(`💰 Buy Amount: ${this.config.buyAmountSol} SOL`);
   }
 
   /**
-   * ✅ Extract token creation info from logs using enhanced parsing (تسک ۲)
+   * ✅ Extract token creation info from logs using enhanced parsing
    */
   private async extractFromLogs(logs: string[], signature: string): Promise<TokenInfo | null> {
     try {
@@ -214,7 +203,6 @@ private messageCountSinceLastCalc = 0;
         return null;
       }
       
-      // ✅ استخراج آدرس‌های واقعی از transaction به جای استفاده از placeholder
       console.log(`🔍 Fetching transaction details for real addresses: ${signature}`);
       
       try {
@@ -231,15 +219,12 @@ private messageCountSinceLastCalc = 0;
         // Extract real addresses from transaction
         const accountKeys = txDetails.transaction.message.staticAccountKeys;
         
-        // در pump.fun، معمولاً mint address در موقعیت خاصی قرار دارد
-        // بیا تمام account keys رو بررسی کنیم تا mint رو پیدا کنیم
         let realMint: PublicKey | null = null;
         let bondingCurve: PublicKey | null = null;
         
-        // جستجو برای mint در account keys (معمولاً account اول یا دوم)
+        // Find mint address in account keys
         for (let i = 1; i < Math.min(accountKeys.length, 5); i++) {
           const account = accountKeys[i];
-          // بررسی اینکه آیا این account یک mint جدید است
           if (account && !account.equals(new PublicKey('11111111111111111111111111111111'))) {
             realMint = account;
             console.log(`🎯 Found real mint address: ${realMint.toString()}`);
@@ -247,9 +232,8 @@ private messageCountSinceLastCalc = 0;
           }
         }
         
-        // اگر bonding curve در account keys باشد
         if (accountKeys.length > 2) {
-          bondingCurve = accountKeys[2]; // معمولاً در موقعیت سوم
+          bondingCurve = accountKeys[2];
         }
         
         if (!realMint) {
@@ -290,8 +274,8 @@ private messageCountSinceLastCalc = 0;
           name: name,
           symbol: symbol,
           uri: '',
-          bondingCurve: bondingCurve || realMint, // fallback to mint if bonding curve not found
-          creator: new PublicKey('11111111111111111111111111111111'), // Will be set later
+          bondingCurve: bondingCurve || realMint,
+          creator: new PublicKey('11111111111111111111111111111111'),
           createdTimestamp: Date.now(),
           signature: signature
         };
@@ -307,94 +291,86 @@ private messageCountSinceLastCalc = 0;
     }
   }
 
+  /**
+   * ✅ WebSocket monitoring
+   */
+  private startWebSocketMonitoring(): void {
+    this.wsStats.startTime = Date.now();
+    
+    setInterval(() => {
+      this.calculateMessageRates();
+      this.logWebSocketStats();
+    }, 5000);
+  }
+
+  private calculateMessageRates(): void {
+    const now = Date.now();
+    const elapsedSeconds = (now - this.lastRateCalculation) / 1000;
+    
+    if (elapsedSeconds > 0) {
+      this.messageRates.perSecond = this.messageCountSinceLastCalc / elapsedSeconds;
+      this.messageRates.perMinute = this.messageRates.perSecond * 60;
+      this.messageRates.perHour = this.messageRates.perSecond * 3600;
+    }
+    
+    this.messageCountSinceLastCalc = 0;
+    this.lastRateCalculation = now;
+  }
+
+  private logWebSocketStats(): void {
+    const uptime = Date.now() - this.wsStats.startTime;
+    const uptimeMinutes = (uptime / 60000).toFixed(1);
+    
+    console.log(`\n📊 === WEBSOCKET PERFORMANCE ===`);
+    console.log(`   ⏰ Uptime: ${uptimeMinutes} minutes`);
+    console.log(`   📨 Messages Received: ${this.wsStats.messagesReceived}`);
+    console.log(`   ✅ Messages Processed: ${this.wsStats.messagesProcessed}`);
+    console.log(`   ❌ Messages Failed: ${this.wsStats.messagesFailed}`);
+    console.log(`   📈 Success Rate: ${((this.wsStats.messagesProcessed / this.wsStats.messagesReceived) * 100).toFixed(1)}%`);
+    console.log(`   ⚡ Avg Processing Time: ${this.wsStats.avgProcessingTime.toFixed(2)}ms`);
+    console.log(`   🚀 Messages/Second: ${this.messageRates.perSecond.toFixed(2)}`);
+    console.log(`   📊 Messages/Minute: ${this.messageRates.perMinute.toFixed(0)}`);
+    console.log(`   💨 Messages/Hour: ${this.messageRates.perHour.toFixed(0)}`);
+    console.log(`   🔄 Reconnect Attempts: ${this.reconnectAttempts}`);
+    console.log(`===============================\n`);
+  }
 
   /**
- * ✅ مانیتورینگ پیشرفته WebSocket
- */
-private startWebSocketMonitoring(): void {
-  this.wsStats.startTime = Date.now();
-  
-  // مانیتورینگ هر 5 ثانیه
-  setInterval(() => {
-    this.calculateMessageRates();
-    this.logWebSocketStats();
-  }, 5000);
-}
-
-private calculateMessageRates(): void {
-  const now = Date.now();
-  const elapsedSeconds = (now - this.lastRateCalculation) / 1000;
-  
-  if (elapsedSeconds > 0) {
-    this.messageRates.perSecond = this.messageCountSinceLastCalc / elapsedSeconds;
-    this.messageRates.perMinute = this.messageRates.perSecond * 60;
-    this.messageRates.perHour = this.messageRates.perSecond * 3600;
+   * ✅ Measure message processing time
+   */
+  private measureMessageProcessing<T>(processingFn: () => T): T {
+    const startTime = Date.now();
+    try {
+      const result = processingFn();
+      const processingTime = Date.now() - startTime;
+      
+      this.wsStats.totalProcessingTime += processingTime;
+      this.wsStats.avgProcessingTime = this.wsStats.totalProcessingTime / this.wsStats.messagesProcessed;
+      
+      return result;
+    } catch (error) {
+      const processingTime = Date.now() - startTime;
+      console.error(`❌ Message processing failed after ${processingTime}ms:`, error);
+      throw error;
+    }
   }
-  
-  this.messageCountSinceLastCalc = 0;
-  this.lastRateCalculation = now;
-}
-
-private logWebSocketStats(): void {
-  const uptime = Date.now() - this.wsStats.startTime;
-  const uptimeMinutes = (uptime / 60000).toFixed(1);
-  
-  console.log(`\n📊 === WEBSOCKET PERFORMANCE ===`);
-  console.log(`   ⏰ Uptime: ${uptimeMinutes} minutes`);
-  console.log(`   📨 Messages Received: ${this.wsStats.messagesReceived}`);
-  console.log(`   ✅ Messages Processed: ${this.wsStats.messagesProcessed}`);
-  console.log(`   ❌ Messages Failed: ${this.wsStats.messagesFailed}`);
-  console.log(`   📈 Success Rate: ${((this.wsStats.messagesProcessed / this.wsStats.messagesReceived) * 100).toFixed(1)}%`);
-  console.log(`   ⚡ Avg Processing Time: ${this.wsStats.avgProcessingTime.toFixed(2)}ms`);
-  console.log(`   🚀 Messages/Second: ${this.messageRates.perSecond.toFixed(2)}`);
-  console.log(`   📊 Messages/Minute: ${this.messageRates.perMinute.toFixed(0)}`);
-  console.log(`   💨 Messages/Hour: ${this.messageRates.perHour.toFixed(0)}`);
-  console.log(`   🔄 Reconnect Attempts: ${this.reconnectAttempts}`);
-  console.log(`===============================\n`);
-}
-
-/**
- * ✅ اندازه‌گیری زمان پردازش هر پیام
- */
-private measureMessageProcessing<T>(processingFn: () => T): T {
-  const startTime = Date.now();
-  try {
-    const result = processingFn();
-    const processingTime = Date.now() - startTime;
-    
-    // Update statistics
-    this.wsStats.totalProcessingTime += processingTime;
-    this.wsStats.avgProcessingTime = this.wsStats.totalProcessingTime / this.wsStats.messagesProcessed;
-    
-    return result;
-  } catch (error) {
-    const processingTime = Date.now() - startTime;
-    console.error(`❌ Message processing failed after ${processingTime}ms:`, error);
-    throw error;
-  }
-}
-
-
 
   /**
    * Fallback method when transaction fetch fails
    */
   private async fallbackExtraction(logs: string[], signature: string): Promise<TokenInfo | null> {
     console.log(`🔄 Using fallback extraction method`);
-    
-    // Return null to skip this token rather than using placeholder
     console.log(`⚠️ Skipping token due to inability to extract real addresses`);
     return null;
   }
 
   /**
-   * ✅ Cached HTTP request with TTL (تسک ۴)
+   * ✅ Cached HTTP request with TTL
    */
   private async cachedRequest<T>(key: string, fetcher: () => Promise<T>, ttl: number = this.defaultTTL): Promise<T> {
     const now = Date.now();
     const cached = this.httpCache.get(key);
     
-    // Check if cache is valid
     if (cached && (now - cached.timestamp) < cached.ttl) {
       console.log(`🎯 Cache hit for: ${key}`);
       return cached.data as T;
@@ -403,7 +379,6 @@ private measureMessageProcessing<T>(processingFn: () => T): T {
     console.log(`🔄 Cache miss, fetching: ${key}`);
     const data = await fetcher();
     
-    // Store in cache
     this.httpCache.set(key, {
       data,
       timestamp: now,
@@ -413,45 +388,39 @@ private measureMessageProcessing<T>(processingFn: () => T): T {
     return data;
   }
 
-
-    /**
- * ✅ تست سرعت WebSocket
- */
-async testWebSocketSpeed(): Promise<void> {
-  console.log('🧪 Starting WebSocket speed test...');
-  
-  const testDuration = 30000; // 30 ثانیه تست
-  const startTime = Date.now();
-  let testMessages = 0;
-  
-  const testInterval = setInterval(() => {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      // ارسال پیام تست
-      this.ws.send(JSON.stringify({
-        method: "ping",
-        timestamp: Date.now()
-      }));
-      testMessages++;
-    }
-  }, 100);
-  
-  // توقف تست بعد از 30 ثانیه
-  setTimeout(() => {
-    clearInterval(testInterval);
-    const elapsed = Date.now() - startTime;
-    const messagesPerSecond = (testMessages / (elapsed / 1000)).toFixed(2);
+  /**
+   * ✅ WebSocket speed test
+   */
+  async testWebSocketSpeed(): Promise<void> {
+    console.log('🧪 Starting WebSocket speed test...');
     
-    console.log(`\n📊 === WEBSOCKET SPEED TEST RESULTS ===`);
-    console.log(`   ⏰ Test Duration: ${(elapsed / 1000).toFixed(1)}s`);
-    console.log(`   📨 Messages Sent: ${testMessages}`);
-    console.log(`   🚀 Messages/Second: ${messagesPerSecond}`);
-    console.log(`   🔗 WebSocket Status: ${this.ws?.readyState === WebSocket.OPEN ? 'Connected' : 'Disconnected'}`);
-    console.log(`========================================\n`);
-  }, testDuration);
-}
-
-
-
+    const testDuration = 30000;
+    const startTime = Date.now();
+    let testMessages = 0;
+    
+    const testInterval = setInterval(() => {
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({
+          method: "ping",
+          timestamp: Date.now()
+        }));
+        testMessages++;
+      }
+    }, 100);
+    
+    setTimeout(() => {
+      clearInterval(testInterval);
+      const elapsed = Date.now() - startTime;
+      const messagesPerSecond = (testMessages / (elapsed / 1000)).toFixed(2);
+      
+      console.log(`\n📊 === WEBSOCKET SPEED TEST RESULTS ===`);
+      console.log(`   ⏰ Test Duration: ${(elapsed / 1000).toFixed(1)}s`);
+      console.log(`   📨 Messages Sent: ${testMessages}`);
+      console.log(`   🚀 Messages/Second: ${messagesPerSecond}`);
+      console.log(`   🔗 WebSocket Status: ${this.ws?.readyState === WebSocket.OPEN ? 'Connected' : 'Disconnected'}`);
+      console.log(`========================================\n`);
+    }, testDuration);
+  }
 
   /**
    * Clean expired cache entries
@@ -466,139 +435,168 @@ async testWebSocketSpeed(): Promise<void> {
   }
 
   /**
-   * Start the bot with WebSocket connection
+   * ✅ Enhanced WebSocket connection with robust error handling
    */
-  async start(): Promise<void> {
-    if (this.isActive) {
-      console.log('⚠️ Bot is already active');
-      return;
-    }
+  public async connectWebSocket(): Promise<void> {
+    if (!this.isActive) return;
 
-    console.log('🚀 Starting PumpFun Sniper Bot...');
-    this.isActive = true;
-    this.stats.startTime = Date.now();
-    
-    await this.connectWebSocket();
-    
-    // Start pump.fun program logs subscription (تسک ۱)
-    await this.startPumpLogsSubscription();
-    
-    // Start memory cleanup interval (every 10 minutes)
-    this.cleanupInterval = setInterval(() => {
-      this.cleanupSeenTokens();
-    }, 10 * 60 * 1000);
-    
-    // Start statistics logging
-    this.startStatsLogging();
-    
-    console.log('✅ Bot started successfully! Waiting for new tokens...');
-  }
-
-  /**
-   * Stop the bot
-   */
-  async stop(): Promise<void> {
-    console.log('🛑 Stopping PumpFun Sniper Bot...');
-    
-    this.isActive = false;
-    
-    // Stop pump.fun logs subscription (تسک ۱)
-    if (this.logsSubscriptionId !== null) {
-      try {
-        await this.connection.removeOnLogsListener(this.logsSubscriptionId);
-        this.logsSubscriptionId = null;
-        console.log('🔌 Pump.fun logs subscription stopped');
-      } catch (error) {
-        console.error('❌ Error stopping logs subscription:', error);
-      }
-    }
-    
-    // Clear cleanup interval
-    if (this.cleanupInterval) {
-      clearInterval(this.cleanupInterval);
-      this.cleanupInterval = undefined;
-    }
-    
-    if (this.ws) {
-      this.ws.close();
-      this.ws = undefined;
-    }
-    
-    // Log final session summary
-    this.tradeLogger.logSessionSummary();
-    
-    this.logFinalStats();
-    console.log('✅ Bot stopped successfully');
-    
-    // Display log file path
-    console.log(`📝 Detailed trade log saved to: ${this.tradeLogger.getLogFilePath()}`);
-    
-    // Display last purchased token if any
-    const lastToken = this.tradeLogger.getLastPurchasedToken();
-    if (lastToken) {
-      console.log(`🪙 Last Purchased Token: ${lastToken}`);
-    }
-  }
-
-  /**
-   * Connect to PumpPortal WebSocket
-   */
- private async connectWebSocket(): Promise<void> {
-  if (!this.isActive) return;
-
-  try {
-    console.log('📡 Connecting to PumpPortal WebSocket...');
-    
-    this.ws = new WebSocket('wss://pumpportal.fun/api/data');
-    
-    this.ws.on('open', () => {
-      console.log('✅ WebSocket connected to PumpPortal');
-      this.reconnectAttempts = 0;
-      this.reconnectDelay = 1000;
-      this.isReconnecting = false;
+    try {
+      console.log('📡 Connecting to PumpPortal WebSocket...');
       
-      // Subscribe to new token events
-      if (this.ws) {
-        this.ws.send(JSON.stringify({
-          method: "subscribeNewToken"
-        }));
-        console.log('📊 Subscribed to new token events');
-      }
-    });
+      this.ws = new WebSocket('wss://pumpportal.fun/api/data');
+      
+      this.ws.on('open', () => {
+        console.log('✅ WebSocket connected to PumpPortal');
+        this.reconnectAttempts = 0;
+        this.reconnectDelay = 1000;
+        this.isReconnecting = false;
+        
+        // Start heartbeat monitoring
+        this.startHeartbeat();
+        
+        if (this.ws) {
+          this.ws.send(JSON.stringify({
+            method: "subscribeNewToken"
+          }));
+          console.log('📊 Subscribed to new token events');
+        }
+      });
 
-    this.ws.on('message', async (data: WebSocket.Data) => {
-      try {
-        const rawMessage = JSON.parse(data.toString());
-        await this.handleTokenDetection(rawMessage);
-      } catch (error) {
-        console.error('❌ Error processing WebSocket message:', error);
-      }
-    });
+      this.ws.on('message', async (data: WebSocket.Data) => {
+        try {
+          this.wsStats.messagesReceived++;
+          this.messageCountSinceLastCalc++;
+          
+          const message = JSON.parse(data.toString());
+          const validatedMessage = await this.validatePumpPortalMessage(message);
+          
+          if (validatedMessage.isValid) {
+            await this.handleTokenDetection(validatedMessage.message);
+            this.wsStats.messagesProcessed++;
+          } else {
+            console.warn(`⚠️ Invalid message received: ${validatedMessage.errors.join(', ')}`);
+            this.wsStats.messagesFailed++;
+          }
+        } catch (error) {
+          console.error('❌ Error processing WebSocket message:', error);
+          this.wsStats.messagesFailed++;
+        }
+      });
 
-    this.ws.on('close', (code: number, reason: Buffer) => {
-      console.log(`📡 WebSocket closed: ${code} - ${reason.toString()}`);
-      if (this.isActive && !this.isReconnecting) {
+      this.ws.on('close', (code: number, reason: Buffer) => {
+        console.log(`📡 WebSocket closed: ${code} - ${reason.toString()}`);
+        this.stopHeartbeat();
+        if (this.isActive && !this.isReconnecting) {
+          this.scheduleReconnect();
+        }
+      });
+
+      this.ws.on('error', (error: Error) => {
+        console.error('❌ WebSocket error:', error);
+        this.stopHeartbeat();
+        if (this.isActive && !this.isReconnecting) {
+          this.scheduleReconnect();
+        }
+      });
+
+    } catch (error) {
+      console.error('❌ Failed to connect WebSocket:', error);
+      if (this.isActive) {
         this.scheduleReconnect();
       }
-    });
-
-    this.ws.on('error', (error: Error) => {
-      console.error('❌ WebSocket error:', error);
-      if (this.isActive && !this.isReconnecting) {
-        this.scheduleReconnect();
-      }
-    });
-
-  } catch (error) {
-    console.error('❌ Failed to connect WebSocket:', error);
-    if (this.isActive) {
-      this.scheduleReconnect();
     }
   }
-}
 
   /**
-   * Handle new token detection from PumpPortal WebSocket
+   * ✅ Start heartbeat for WebSocket connection
+   */
+  private startHeartbeat(): void {
+    this.stopHeartbeat();
+    this.heartbeatInterval = setInterval(() => {
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        try {
+          this.ws.ping();
+        } catch (error) {
+          console.error('❌ Heartbeat ping failed:', error);
+        }
+      }
+    }, 30000);
+  }
+
+  /**
+   * ✅ Stop heartbeat
+   */
+  private stopHeartbeat(): void {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = undefined;
+    }
+  }
+
+  /**
+   * ✅ Validate PumpPortal message with comprehensive checks
+   */
+  private async validatePumpPortalMessage(message: any): Promise<{ 
+    isValid: boolean; 
+    message: PumpPortalMessage; 
+    errors: string[] 
+  }> {
+    const errors: string[] = [];
+    
+    // Check required fields
+    if (!message.txType) errors.push('Missing txType');
+    if (!message.signature) errors.push('Missing signature');
+    if (!message.mint) errors.push('Missing mint');
+    if (!message.bondingCurveKey) errors.push('Missing bondingCurveKey');
+    
+    // Validate txType
+    if (message.txType && !['create', 'buy', 'sell'].includes(message.txType)) {
+      errors.push(`Invalid txType: ${message.txType}`);
+    }
+    
+    // Validate mint address format
+    if (message.mint) {
+      try {
+        new PublicKey(message.mint);
+      } catch {
+        errors.push(`Invalid mint address: ${message.mint}`);
+      }
+    }
+    
+    // Validate bonding curve address format
+    if (message.bondingCurveKey) {
+      try {
+        new PublicKey(message.bondingCurveKey);
+      } catch {
+        errors.push(`Invalid bonding curve address: ${message.bondingCurveKey}`);
+      }
+    }
+    
+    // Validate market cap
+    if (message.marketCapSol) {
+      const marketCap = parseFloat(message.marketCapSol);
+      if (isNaN(marketCap) || marketCap < 0) {
+        errors.push(`Invalid market cap: ${message.marketCapSol}`);
+      }
+    }
+    
+    // Validate timestamp
+    if (message.createdTimestamp) {
+      const timestamp = message.createdTimestamp;
+      if (isNaN(timestamp) || timestamp <= 0 || timestamp > Date.now() * 2) {
+        errors.push(`Invalid created timestamp: ${timestamp}`);
+      }
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      message: message as PumpPortalMessage,
+      errors
+    };
+  }
+
+  /**
+   * ✅ Handle new token detection with enhanced validation
    */
   private async handleTokenDetection(message: PumpPortalMessage): Promise<void> {
     try {
@@ -630,102 +628,143 @@ async testWebSocketSpeed(): Promise<void> {
       let tokenCreatedTime: number;
       let secondsSinceCreation: number;
       
-      // Validate and handle createdTimestamp
       if (message.createdTimestamp && !isNaN(message.createdTimestamp) && message.createdTimestamp > 0) {
-        tokenCreatedTime = message.createdTimestamp * 1000; // Convert to milliseconds
+        tokenCreatedTime = message.createdTimestamp * 1000;
         const timeSinceCreation = currentTime - tokenCreatedTime;
         secondsSinceCreation = Math.floor(timeSinceCreation / 1000);
         
-        // Ensure positive values
         if (secondsSinceCreation < 0) {
           secondsSinceCreation = 0;
         }
       } else {
-        // Fallback: treat as fresh token if timestamp is invalid
         tokenCreatedTime = currentTime;
         secondsSinceCreation = 0;
-        console.log(`Warning: Invalid createdTimestamp, treating as fresh token`);
+        console.log(`⚠️ Invalid createdTimestamp, treating as fresh token`);
       }
       
-      console.log(`\nNEW TOKEN DETECTED: ${mintStr}`);
-      console.log(`   Name: ${message.name || 'Unknown'}`);
-      console.log(`   Symbol: ${message.symbol || 'Unknown'}`);
-      console.log(`   Market Cap: ${message.marketCapSol} SOL`);
-      console.log(`   Created: ${secondsSinceCreation}s ago`);
+      console.log(`\n🎯 NEW TOKEN DETECTED: ${mintStr}`);
+      console.log(`   📛 Name: ${message.name || 'Unknown'}`);
+      console.log(`   🔤 Symbol: ${message.symbol || 'Unknown'}`);
+      console.log(`   💰 Market Cap: ${message.marketCapSol} SOL`);
+      console.log(`   ⏰ Created: ${secondsSinceCreation}s ago`);
 
       // Check if we've already seen this token
       if (this.seenTokens.has(mintStr)) {
+        console.log(`🔄 Token already processed, skipping: ${mintStr}`);
         return;
       }
       this.seenTokens.add(mintStr);
 
       // Age filter
-      if (secondsSinceCreation > this.filters.maxAgeSeconds) {
-        console.log(`Token too old: ${secondsSinceCreation}s (max: ${this.filters.maxAgeSeconds}s)`);
+      if (this.filters.maxAgeSeconds && secondsSinceCreation > this.filters.maxAgeSeconds) {
+        console.log(`🚫 Token too old: ${secondsSinceCreation}s (max: ${this.filters.maxAgeSeconds}s)`);
         return;
       }
 
-      // Market cap filter (optional)
+      // Market cap filter
       if (this.filters.maxMarketCap) {
         const marketCap = parseFloat(message.marketCapSol);
         if (marketCap > this.filters.maxMarketCap) {
-          console.log(`Market cap too high: ${marketCap} SOL (max: ${this.filters.maxMarketCap})`);
+          console.log(`🚫 Market cap too high: ${marketCap} SOL (max: ${this.filters.maxMarketCap})`);
           return;
         }
       }
 
-      // Create TokenInfo from WebSocket message (much more reliable than log parsing!)
+      // Additional validation checks
+      const validationResult = await this.validateTokenInfo(message);
+      if (!validationResult.isValid) {
+        console.log(`🚫 Token validation failed: ${validationResult.errors.join(', ')}`);
+        return;
+      }
+
+      // Create TokenInfo from WebSocket message
       const tokenInfo: TokenInfo = {
         mint: mint,
         name: message.name || 'Unknown',
         symbol: message.symbol || 'Unknown', 
         uri: message.metadata || '',
         bondingCurve: new PublicKey(message.bondingCurveKey),
-        creator: new PublicKey('11111111111111111111111111111111'), // Will be extracted from signature
+        creator: new PublicKey('11111111111111111111111111111111'),
         createdTimestamp: tokenCreatedTime,
-        signature: message.signature // This is the key!
+        signature: message.signature,
+        secondsSinceCreation: secondsSinceCreation
       };
 
       // Add to job queue for processing
       this.jobQueue.push(tokenInfo);
-      console.log(`Token added to job queue. Queue size: ${this.jobQueue.length}`);
+      console.log(`✅ Token added to job queue. Queue size: ${this.jobQueue.length}`);
       
       // Launch worker if available
       this.launchWorker();
       
     } catch (error) {
-      console.error('Error handling token detection:', error);
+      console.error('❌ Error handling token detection:', error);
     }
   }
 
   /**
-   * Launch a worker to process jobs from the queue (Worker Pool Architecture)
+   * ✅ Enhanced token validation
+   */
+  private async validateTokenInfo(message: PumpPortalMessage): Promise<{ isValid: boolean; errors: string[] }> {
+    const errors: string[] = [];
+    
+    try {
+      // Validate bonding curve account exists
+      const bondingCurve = new PublicKey(message.bondingCurveKey);
+      const bondingCurveInfo = await this.connection.getAccountInfo(bondingCurve);
+      
+      if (!bondingCurveInfo) {
+        errors.push('Bonding curve account not found');
+      }
+      
+      // Validate market cap is reasonable
+      const marketCap = parseFloat(message.marketCapSol);
+      if (marketCap > 1000) { // Arbitrary high limit
+        errors.push(`Market cap too high: ${marketCap} SOL`);
+      }
+      
+      // Validate name and symbol length
+      if (message.name && message.name.length > 50) {
+        errors.push('Name too long');
+      }
+      
+      if (message.symbol && message.symbol.length > 10) {
+        errors.push('Symbol too long');
+      }
+      
+    } catch (error) {
+      errors.push(`Validation error: ${error.message}`);
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  }
+
+  /**
+   * Launch a worker to process jobs from the queue
    */
   private launchWorker(): void {
-    // بررسی ظرفیت کارگرها
     if (this.activeWorkers >= this.maxConcurrentWorkers) {
       console.log(`🚧 Max workers (${this.maxConcurrentWorkers}) already active`);
       return;
     }
     
-    // بررسی وجود کار در صف
     if (this.jobQueue.length === 0) {
       console.log(`📭 Job queue is empty`);
       return;
     }
     
-    // بیدار کردن یک کارگر جدید
     this.activeWorkers++;
     console.log(`🚀 Launching worker ${this.activeWorkers}/${this.maxConcurrentWorkers}`);
     
-    // شروع پردازش غیرهمزمان
     this.processJob().catch(error => {
       console.error('❌ Worker error:', error);
     }).finally(() => {
       this.activeWorkers--;
       console.log(`✅ Worker finished. Active: ${this.activeWorkers}/${this.maxConcurrentWorkers}`);
       
-      // تلاش برای راه‌اندازی کارگر بعدی اگر کار باقی مانده
       if (this.jobQueue.length > 0) {
         this.launchWorker();
       }
@@ -745,14 +784,13 @@ async testWebSocketSpeed(): Promise<void> {
     console.log(`\n⚡ Worker processing token: ${mintStr}`);
     console.log(`   📋 Remaining in queue: ${this.jobQueue.length}`);
 
-    // ✅ **گام کلیدی: استخراج Creator واقعی با استفاده از امضای تراکنش**
+    // Extract creator from signature with retry logic
     let creator: PublicKey | null = null;
     const maxRetries = 3;
-    const retryDelay = 500; // 500ms delay برای کاهش RPC pressure
+    const retryDelay = 500;
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        // استفاده از signature واقعی از پیام pump portal
         const signature = tokenInfo.signature;
         if (!signature) {
           throw new Error('No signature available for creator extraction');
@@ -777,78 +815,25 @@ async testWebSocketSpeed(): Promise<void> {
     if (!creator) {
       console.warn(`⚠️ Could not extract creator for mint ${mintStr} after ${maxRetries} attempts.`);
       console.log(`🔄 Using fallback creator strategy for continuing purchase...`);
-      // استفاده از fallback creator برای ادامه فرآیند خرید
-      creator = new PublicKey('11111111111111111111111111111112'); // System Program as fallback
+      creator = new PublicKey('11111111111111111111111111111112');
     }
 
     // Update tokenInfo with extracted creator
     const completeTokenInfo: TokenInfo = {
       ...tokenInfo,
       creator: creator,
-      signature: tokenInfo.signature // Preserve the signature for enhanced creator vault finding
+      signature: tokenInfo.signature
     };
 
     // Execute auto-buy
     console.log(`🚀 TRIGGERING AUTO-BUY for ${mintStr}`);
     console.log(`   ⏰ Time since launch: ${tokenInfo.secondsSinceCreation}s`);
-    console.log(`   🎯 Buy timing: ${tokenInfo.secondsSinceCreation}s post-launch`);
     this.stats.buyAttempts++;
     
     const result = await this.autoBuyer.executeBuy(completeTokenInfo);
     
     // Process result
     this.processBuyResult(result, completeTokenInfo);
-  }
-
-  /**
-   * Apply filters to determine if token should be bought
-   */
-  private passesFilters(message: PumpPortalMessage): boolean {
-    // Age filter - Check if token is too old
-    if (this.filters.maxAgeSeconds) {
-      const currentTime = Date.now();
-      
-      // Validate createdTimestamp
-      if (message.createdTimestamp && !isNaN(message.createdTimestamp) && message.createdTimestamp > 0) {
-        const tokenCreatedTime = message.createdTimestamp * 1000; // Convert to milliseconds
-        const timeSinceCreation = currentTime - tokenCreatedTime;
-        const secondsSinceCreation = Math.floor(timeSinceCreation / 1000);
-        
-        // Only apply age filter if we have valid timestamp and positive age
-        if (secondsSinceCreation > 0 && secondsSinceCreation > this.filters.maxAgeSeconds) {
-          console.log(`🚫 Token too old: ${secondsSinceCreation}s > ${this.filters.maxAgeSeconds}s since creation`);
-          return false;
-        }
-      }
-      // If timestamp is invalid, we'll allow it through (treated as fresh)
-    }
-
-    // Market cap filter
-    if (this.filters.maxMarketCap) {
-      const marketCap = parseFloat(message.marketCapSol);
-      if (marketCap > this.filters.maxMarketCap) {
-        console.log(`🚫 Market cap too high: ${marketCap} > ${this.filters.maxMarketCap}`);
-        return false;
-      }
-    }
-
-    // Name filter
-    if (this.filters.nameFilter && message.name) {
-      if (!this.filters.nameFilter.test(message.name)) {
-        console.log(`🚫 Name doesn't match filter: ${message.name}`);
-        return false;
-      }
-    }
-
-    // Symbol filter  
-    if (this.filters.symbolFilter && message.symbol) {
-      if (!this.filters.symbolFilter.test(message.symbol)) {
-        console.log(`🚫 Symbol doesn't match filter: ${message.symbol}`);
-        return false;
-      }
-    }
-
-    return true;
   }
 
   /**
@@ -888,48 +873,180 @@ async testWebSocketSpeed(): Promise<void> {
   }
 
   /**
-   * Schedule WebSocket reconnection with exponential backoff
+   * ✅ Improved WebSocket reconnection with exponential backoff
    */
-
-
   private async reconnectWebSocket(): Promise<void> {
-  if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-    console.error("❌ Max reconnection attempts reached. Stopping reconnection.");
-    return;
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      console.error("❌ Max reconnection attempts reached. Stopping reconnection.");
+      await this.stop();
+      return;
+    }
+    
+    const delay = Math.min(this.reconnectDelay * Math.pow(1.5, this.reconnectAttempts), 60000);
+    this.reconnectAttempts++;
+    
+    console.log(`🔄 Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+    
+    await new Promise(resolve => setTimeout(resolve, delay));
+    await this.connectWebSocket();
   }
-  
-  // بهبود exponential backoff با محدودیت منطقی
-  const delay = Math.min(this.reconnectDelay * Math.pow(2, this.reconnectAttempts), 30000);
-  this.reconnectAttempts++;
-  
-  console.log(`🔄 Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
-  
-  await new Promise(resolve => setTimeout(resolve, delay));
-  await this.connectWebSocket();
-}
 
   private scheduleReconnect(): void {
-  if (!this.isActive || this.isReconnecting) return;
-  
-  this.isReconnecting = true;
-  
-  if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-    console.error('💥 Max reconnection attempts reached. Bot stopping...');
-    this.stop();
-    return;
+    if (!this.isActive || this.isReconnecting) return;
+    
+    this.isReconnecting = true;
+    
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      console.error('💥 Max reconnection attempts reached. Bot stopping...');
+      this.stop();
+      return;
+    }
+
+    console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts + 1}/${this.maxReconnectAttempts} in ${this.reconnectDelay}ms`);
+    
+    setTimeout(() => {
+      if (this.isActive) {
+        this.reconnectWebSocket().finally(() => {
+          this.isReconnecting = false;
+        });
+      }
+    }, this.reconnectDelay);
+    
+    // Exponential backoff with reasonable limits
+    this.reconnectDelay = Math.min(this.reconnectDelay * 1.5, 60000);
   }
 
-  console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts + 1}/${this.maxReconnectAttempts} in ${this.reconnectDelay}ms`);
-  
-  setTimeout(() => {
+  /**
+   * Start the bot with WebSocket connection
+   */
+  async start(): Promise<void> {
     if (this.isActive) {
-      this.reconnectWebSocket();
+      console.log('⚠️ Bot is already active');
+      return;
     }
-  }, this.reconnectDelay);
-  
-  // Exponential backoff: 1s, 2s, 4s, 8s, 16s, 30s (max)
-  this.reconnectDelay = Math.min(this.reconnectDelay * 2, 30000);
-}
+
+    console.log('🚀 Starting PumpFun Sniper Bot...');
+    this.isActive = true;
+    this.stats.startTime = Date.now();
+    
+    await this.connectWebSocket();
+    
+    // Start pump.fun program logs subscription
+    await this.startPumpLogsSubscription();
+    
+    // Start memory cleanup interval
+    this.cleanupInterval = setInterval(() => {
+      this.cleanupSeenTokens();
+    }, 10 * 60 * 1000);
+    
+    // Start statistics logging
+    this.startStatsLogging();
+    
+    // Start WebSocket monitoring
+    this.startWebSocketMonitoring();
+    
+    console.log('✅ Bot started successfully! Waiting for new tokens...');
+  }
+
+  /**
+   * Stop the bot
+   */
+  async stop(): Promise<void> {
+    console.log('🛑 Stopping PumpFun Sniper Bot...');
+    
+    this.isActive = false;
+    this.stopHeartbeat();
+    
+    // Stop pump.fun logs subscription
+    if (this.logsSubscriptionId !== null) {
+      try {
+        await this.connection.removeOnLogsListener(this.logsSubscriptionId);
+        this.logsSubscriptionId = null;
+        console.log('🔌 Pump.fun logs subscription stopped');
+      } catch (error) {
+        console.error('❌ Error stopping logs subscription:', error);
+      }
+    }
+    
+    // Clear cleanup interval
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = undefined;
+    }
+    
+    if (this.ws) {
+      this.ws.close();
+      this.ws = undefined;
+    }
+    
+    // Log final session summary
+    this.tradeLogger.logSessionSummary();
+    
+    this.logFinalStats();
+    console.log('✅ Bot stopped successfully');
+    
+    // Display log file path
+    console.log(`📝 Detailed trade log saved to: ${this.tradeLogger.getLogFilePath()}`);
+    
+    // Display last purchased token if any
+    const lastToken = this.tradeLogger.getLastPurchasedToken();
+    if (lastToken) {
+      console.log(`🪙 Last Purchased Token: ${lastToken}`);
+    }
+  }
+
+  /**
+   * ✅ Enhanced pump.fun program logs subscription with error handling
+   */
+  private async startPumpLogsSubscription(): Promise<void> {
+    try {
+      console.log('📡 Starting pump.fun program logs subscription...');
+      
+      this.logsSubscriptionId = this.connection.onLogs(
+        PUMP_FUN_PROGRAM,
+        async (logs, context) => {
+          try {
+            if (this.validateLogs(logs.logs)) {
+              console.log(`🎯 Create instruction detected: ${logs.signature}`);
+              
+              try {
+                const tokenInfo = await this.extractFromLogs(logs.logs, logs.signature);
+                if (tokenInfo) {
+                  console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
+                  console.log(`   📛 Name: ${tokenInfo.name}`);
+                  console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
+                  
+                  // Add to queue for processing
+                  this.jobQueue.push(tokenInfo);
+                  this.launchWorker();
+                } else {
+                  console.log(`⚠️ Failed to extract token info from logs`);
+                }
+              } catch (error) {
+                console.error(`❌ Error in extractFromLogs: ${error}`);
+              }
+            }
+          } catch (error) {
+            console.error("❌ Error processing logs:", error);
+          }
+        },
+        "confirmed"
+      );
+      
+      console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
+    } catch (error) {
+      console.error('❌ Error starting pump.fun logs subscription:', error);
+      // Retry after delay
+      setTimeout(() => this.startPumpLogsSubscription(), 5000);
+    }
+  }
+
+  /**
+   * Validate logs structure
+   */
+  private validateLogs(logs: string[]): boolean {
+    return logs && logs.length > 0 && logs.some(log => log.includes("Instruction: Create"));
+  }
 
   /**
    * Start periodic statistics logging
@@ -944,15 +1061,14 @@ async testWebSocketSpeed(): Promise<void> {
       this.stats.uptime = Date.now() - this.stats.startTime;
       this.logCurrentStats();
       
-      // ✅ تسک ۳: Performance metrics logging
       console.log(`\n⚡ === PERFORMANCE METRICS ===`);
       console.log(`   🚀 Active Workers: ${this.activeWorkers}/${this.maxConcurrentWorkers}`);
       console.log(`   📋 Queue Length: ${this.jobQueue.length}`);
       console.log(`   🔄 Tokens in Cache: ${this.seenTokens.size}`);
-      console.log(`   📡 WebSocket Status: ${this.logsSubscriptionId ? 'Connected' : 'Disconnected'}`);
+      console.log(`   📡 WebSocket Status: ${this.ws?.readyState === WebSocket.OPEN ? 'Connected' : 'Disconnected'}`);
       console.log(`   💾 Memory Usage: ${(process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2)} MB`);
       console.log(`==============================\n`);
-    }, 60000); // Log every minute
+    }, 60000);
   }
 
   /**
@@ -995,170 +1111,14 @@ async testWebSocketSpeed(): Promise<void> {
    */
   private cleanupSeenTokens(): void {
     const beforeCount = this.seenTokens.size;
-    // Keep only recent tokens (clear all for simplicity, or keep last 1000)
     if (this.seenTokens.size > 1000) {
       this.seenTokens.clear();
       console.log(`🧹 Cleaned up seen tokens. Before: ${beforeCount}, After: ${this.seenTokens.size}`);
     }
     
-    // ✅ تسک ۴: Clean HTTP cache as well
     this.cleanCache();
     console.log(`🧹 HTTP cache cleaned. Current size: ${this.httpCache.size}`);
   }
-
-  /**
-   * Build and send buy transaction with dynamic creator vault (تسک ۳)
-   */
-  private async buildAndSendBuyTx(creator: PublicKey, creatorVault: PublicKey, originSignature: string): Promise<void> {
-    console.time('transactionBuild');
-    const startTime = Date.now();
-    
-    try {
-      console.log(`🏗️ Building buy transaction...`);
-      console.log(`   👤 Creator: ${creator.toBase58()}`);
-      console.log(`   🏦 Creator Vault: ${creatorVault.toBase58()}`);
-      console.log(`   📜 Origin Signature: ${originSignature}`);
-      
-      // استخراج mint address از transaction اصلی
-      const originTx = await this.getTransactionWithRetry(originSignature, 3);
-      
-      if (!originTx) {
-        throw new Error('Could not fetch origin transaction for mint extraction');
-      }
-      
-      // فرض می‌کنیم mint address آخرین account ایجاد شده است
-      const mintAddress = originTx.transaction.message.staticAccountKeys[1]; // یا پیدا کردن از logs
-      
-      console.log(`🪙 Token mint: ${mintAddress.toBase58()}`);
-      
-      // ساخت TokenInfo برای AutoBuyer
-      const tokenInfo: TokenInfo = {
-        mint: mintAddress,
-        bondingCurve: creatorVault, // موقتاً از creatorVault استفاده می‌کنیم
-        associatedBondingCurve: creatorVault,
-        creator: creator,
-        name: 'Dynamic Token',
-        symbol: 'DYN',
-        createdTimestamp: Date.now(),
-        signature: originSignature
-      };
-      
-      // استفاده از AutoBuyer موجود برای خرید
-      console.log(`💰 Initiating purchase with dynamic creator vault...`);
-      const result = await this.autoBuyer.executeBuy(tokenInfo);
-      
-      if (result.success) {
-        console.log(`✅ Purchase successful!`);
-        console.log(`   📜 Signature: ${result.signature}`);
-        console.log(`   🪙 Tokens received: ${result.tokensReceived?.toString()}`);
-        this.stats.successfulBuys++;
-      } else {
-        console.log(`❌ Purchase failed: ${result.error}`);
-      }
-      
-      this.stats.buyAttempts++;
-      
-      const buildTime = Date.now() - startTime;
-      console.log(`🏗️ Transaction build completed in: ${buildTime}ms`);
-      
-    } catch (error) {
-      console.error('❌ Error in buildAndSendBuyTx:', error);
-      console.log(`🕐 Transaction build failed after: ${Date.now() - startTime}ms`);
-    } finally {
-      console.timeEnd('transactionBuild');
-    }
-  }
-
-  /**
-   * Enhanced RPC call with retry mechanism (تسک ۵)
-   */
-  private async getTransactionWithRetry(signature: string, maxRetries: number = 3): Promise<any> {
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      try {
-        console.log(`🔄 Fetching transaction (attempt ${attempt}/${maxRetries}): ${signature}`);
-        
-        const tx = await this.connection.getTransaction(signature, { 
-          maxSupportedTransactionVersion: 0,
-          commitment: 'confirmed'
-        });
-        
-        if (tx) {
-          console.log(`✅ Transaction fetched successfully on attempt ${attempt}`);
-          return tx;
-        } else {
-          console.log(`⚠️ Transaction not found on attempt ${attempt}`);
-        }
-        
-      } catch (error) {
-        console.error(`❌ RPC error on attempt ${attempt}:`, error);
-        
-        if (attempt === maxRetries) {
-          throw error;
-        }
-        
-        // Exponential backoff
-        const delay = Math.pow(2, attempt - 1) * 100;
-        console.log(`⏳ Retrying in ${delay}ms...`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-      }
-    }
-    
-    throw new Error(`Failed to fetch transaction after ${maxRetries} attempts`);
-  }
-
-  // اضافه کردن تابع validateLogs
-private validateLogs(logs: string[]): boolean {
-  return logs && logs.length > 0 && logs.some(log => log.includes("Instruction: Create"));
-}
-
-  /**
-   * Start pump.fun program logs subscription (تسک ۱)
-   */
- private async startPumpLogsSubscription(): Promise<void> {
-  try {
-    console.log('📡 Starting pump.fun program logs subscription...');
-    
-    this.logsSubscriptionId = this.connection.onLogs(
-      PUMP_FUN_PROGRAM,
-      async (logs, context) => {
-        try {
-          // اضافه کردن validation قبل از پردازش
-          if (this.validateLogs(logs.logs)) {
-            console.log(`🎯 Create instruction detected: ${logs.signature}`);
-            
-            try {
-              // Extract token info directly from logs
-              const tokenInfo = await this.extractFromLogs(logs.logs, logs.signature);
-              if (tokenInfo) {
-                console.log(`✅ Token extracted from logs: ${tokenInfo.mint.toString()}`);
-                console.log(`   📛 Name: ${tokenInfo.name}`);
-                console.log(`   🔤 Symbol: ${tokenInfo.symbol}`);
-                
-                // Add to queue for processing
-                this.jobQueue.push(tokenInfo);
-                // Start processing if worker available
-                this.launchWorker();
-              } else {
-                console.log(`⚠️ Failed to extract token info from logs (skipping invalid token)`);
-              }
-            } catch (error) {
-              console.error(`❌ Error in extractFromLogs: ${error}`);
-            }
-          }
-        } catch (error) {
-          console.error("Error processing logs:", error);
-        }
-      },
-      "confirmed"
-    );
-    
-    console.log(`✅ Pump.fun logs subscription started (ID: ${this.logsSubscriptionId})`);
-  } catch (error) {
-    console.error('❌ Error starting pump.fun logs subscription:', error);
-    // اضافه کردن منطق retry
-    setTimeout(() => this.startPumpLogsSubscription(), 5000);
-  }
-}
 
   /**
    * Get current bot statistics
