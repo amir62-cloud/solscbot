@@ -30,11 +30,16 @@ export declare class PumpFunBot {
     private autoBuyer;
     private priorityFeeManager?;
     private tradeLogger;
+    private wsStats;
+    private messageRates;
+    private lastRateCalculation;
+    private messageCountSinceLastCalc;
     private ws?;
     private reconnectAttempts;
     private maxReconnectAttempts;
     private reconnectDelay;
     private isReconnecting;
+    private heartbeatInterval?;
     private logsSubscriptionId;
     private isActive;
     private stats;
@@ -49,21 +54,76 @@ export declare class PumpFunBot {
     private filters;
     constructor(connection: Connection, wallet: Keypair, config?: Partial<AutoBuyConfig>, priorityFeeManager?: PriorityFeeManager);
     /**
-     * ✅ Extract token creation info from logs using enhanced parsing (تسک ۲)
+     * ✅ Extract token creation info from logs using enhanced parsing
      */
     private extractFromLogs;
+    /**
+     * ✅ WebSocket monitoring
+     */
+    private startWebSocketMonitoring;
+    private calculateMessageRates;
+    private logWebSocketStats;
+    /**
+     * ✅ Measure message processing time
+     */
+    private measureMessageProcessing;
     /**
      * Fallback method when transaction fetch fails
      */
     private fallbackExtraction;
     /**
-     * ✅ Cached HTTP request with TTL (تسک ۴)
+     * ✅ Cached HTTP request with TTL
      */
     private cachedRequest;
+    /**
+     * ✅ WebSocket speed test
+     */
+    testWebSocketSpeed(): Promise<void>;
     /**
      * Clean expired cache entries
      */
     private cleanCache;
+    /**
+     * ✅ Enhanced WebSocket connection with robust error handling
+     */
+    connectWebSocket(): Promise<void>;
+    /**
+     * ✅ Start heartbeat for WebSocket connection
+     */
+    private startHeartbeat;
+    /**
+     * ✅ Stop heartbeat
+     */
+    private stopHeartbeat;
+    /**
+     * ✅ Validate PumpPortal message with comprehensive checks
+     */
+    private validatePumpPortalMessage;
+    /**
+     * ✅ Handle new token detection with enhanced validation
+     */
+    private handleTokenDetection;
+    /**
+     * ✅ Enhanced token validation
+     */
+    private validateTokenInfo;
+    /**
+     * Launch a worker to process jobs from the queue
+     */
+    private launchWorker;
+    /**
+     * Process a single job from the queue with retry logic
+     */
+    private processJob;
+    /**
+     * Process auto-buy result and update statistics
+     */
+    private processBuyResult;
+    /**
+     * ✅ Improved WebSocket reconnection with exponential backoff
+     */
+    private reconnectWebSocket;
+    private scheduleReconnect;
     /**
      * Start the bot with WebSocket connection
      */
@@ -73,34 +133,13 @@ export declare class PumpFunBot {
      */
     stop(): Promise<void>;
     /**
-     * Connect to PumpPortal WebSocket
+     * ✅ Enhanced pump.fun program logs subscription with error handling
      */
-    private connectWebSocket;
+    private startPumpLogsSubscription;
     /**
-     * Handle new token detection from PumpPortal WebSocket
+     * Validate logs structure
      */
-    private handleTokenDetection;
-    /**
-     * Launch a worker to process jobs from the queue (Worker Pool Architecture)
-     */
-    private launchWorker;
-    /**
-     * Process a single job from the queue with retry logic
-     */
-    private processJob;
-    /**
-     * Apply filters to determine if token should be bought
-     */
-    private passesFilters;
-    /**
-     * Process auto-buy result and update statistics
-     */
-    private processBuyResult;
-    /**
-     * Schedule WebSocket reconnection with exponential backoff
-     */
-    private reconnectWebSocket;
-    private scheduleReconnect;
+    private validateLogs;
     /**
      * Start periodic statistics logging
      */
@@ -121,19 +160,6 @@ export declare class PumpFunBot {
      * Clean up seen tokens to prevent memory leaks
      */
     private cleanupSeenTokens;
-    /**
-     * Build and send buy transaction with dynamic creator vault (تسک ۳)
-     */
-    private buildAndSendBuyTx;
-    /**
-     * Enhanced RPC call with retry mechanism (تسک ۵)
-     */
-    private getTransactionWithRetry;
-    private validateLogs;
-    /**
-     * Start pump.fun program logs subscription (تسک ۱)
-     */
-    private startPumpLogsSubscription;
     /**
      * Get current bot statistics
      */

@@ -1,6 +1,6 @@
 import { Connection, PublicKey } from '@solana/web3.js';
 import BN from 'bn.js';
-import { PUMP_FUN_IDL } from '../../idl';
+
 
 /**
  * Bonding curve state structure
